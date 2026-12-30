@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -75,10 +76,10 @@ const open = () =>
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0";
 
 /** What Next hands onRequestError besides the error. */
-const REQUEST = { path: "/staff/politicians/people/4127", method: "GET", headers: {} };
+const REQUEST = { path: staffHref.politician(4127), method: "GET", headers: {} };
 const where = (routeType: "render" | "route" | "action" | "proxy", routePath: string) =>
   ({ routerKind: "App Router", routePath, routeType, revalidateReason: undefined }) as const;
-const PAGE = where("render", "/staff/politicians/people/[id]");
+const PAGE = where("render", `${staffHref.politicians}/[id]`);
 
 const thrown = (error: unknown, context = PAGE) => keepRequestError(error, REQUEST, context);
 
@@ -125,7 +126,7 @@ describeWithDatabase("errors the server throws", () => {
     expect(await rows()).toEqual([
       {
         kind: "render",
-        route: "/staff/politicians/people/[id]",
+        route: `${staffHref.politicians}/[id]`,
         name: "TypeError",
         code: null,
         words: "No politician <n>",
@@ -142,7 +143,7 @@ describeWithDatabase("errors the server throws", () => {
   it("keeps apart errors that differ by where they were, what ran, their class or their words", async () => {
     await thrown(new Error("It broke"));
     await thrown(new Error("It broke"), where("render", "/staff/supporters/campaigns/letters/[id]"));
-    await thrown(new Error("It broke"), where("action", "/staff/politicians/people/[id]"));
+    await thrown(new Error("It broke"), where("action", `${staffHref.politicians}/[id]`));
     await thrown(new RangeError("It broke"));
     await thrown(new Error("It broke another way"));
     expect((await rows()).map((row) => row.count)).toEqual([1, 1, 1, 1, 1]);
@@ -209,7 +210,7 @@ describeWithDatabase("errors the server throws", () => {
     await thrown(new Error("No politician 4127"));
     await thrown(new Error("No politician 4128"));
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen");
-    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
+    const link = `https://pauseai.uk${staffHref.error(id)}`;
     const place = `${copy.kinds.render} /staff/politicians/people/[id]`;
     expect(sent).toEqual([
       expect.objectContaining({
@@ -236,7 +237,7 @@ describeWithDatabase("errors the server throws", () => {
       body(
         notice.server.again(SITE, 2, 3),
         [`${copy.kinds.render} /staff/politicians/people/[id]`, "It broke"],
-        `https://pauseai.uk/staff/admin/errors/${id}`,
+        `https://pauseai.uk${staffHref.error(id)}`,
       ),
     ]);
     // The one notification, emailed again.
@@ -454,7 +455,7 @@ describeWithDatabase("errors from browsers", () => {
     name: "TypeError",
     words,
     stack: "TypeError: x is undefined\n    at a (https://pauseai.uk/_next/static/chunks/4f2a.js:1:2345)",
-    path: "/staff/politicians/people/4127?tab=letters",
+    path: `${staffHref.politician(4127)}?tab=letters`,
   });
 
   it("keeps one by its page's steady path, with the browser's name and version", async () => {
@@ -463,7 +464,7 @@ describeWithDatabase("errors from browsers", () => {
     expect(await rows()).toEqual([
       {
         kind: "browser-page",
-        route: "/staff/politicians/people/<n>",
+        route: `${staffHref.politicians}/<n>`,
         name: "TypeError",
         code: null,
         words: "can't access property <n> of x",
@@ -485,10 +486,10 @@ describeWithDatabase("errors from browsers", () => {
     await keepBrowserError(report("ResizeObserver loop", "browser-other"), FIREFOX);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen ORDER BY id");
     const place = `${copy.kinds["browser-page"]} /staff/politicians/people/<n>`;
-    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
+    const link = `https://pauseai.uk${staffHref.error(id)}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: notice.browser.title(SITE, "/staff/politicians/people/<n>"),
+        Subject: notice.browser.title(SITE, `${staffHref.politicians}/<n>`),
         TextBody: body(notice.browser.first, [place], link),
       }),
     ]);

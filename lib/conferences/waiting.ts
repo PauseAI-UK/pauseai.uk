@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { GuestStatus } from "@/lib/events/guests";
 import type { SupporterSource } from "@/lib/supporters/supporters";
 import type { SignupAnswer } from "./signups";
@@ -72,5 +73,5 @@ export type PlaceReview = {
 
 /** The review of conference `id`'s places, at the person whose key is `who`, or at the first. */
 export function reviewHref(id: number, who?: string): string {
-  return `/staff/outreach/conferences/${id}/review${who ? `?who=${encodeURIComponent(who)}` : ""}`;
+  return `${staffHref.reviewConference(id)}${who ? `?who=${encodeURIComponent(who)}` : ""}`;
 }

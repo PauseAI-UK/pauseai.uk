@@ -1,4 +1,5 @@
 // DatedRows in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import { staffHref } from "@/lib/staff-links";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { Muted } from "@/components/ui/Text";
 import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "./DatedRows";
@@ -9,18 +10,18 @@ const list = (
   <DatedRows>
     <RowGroup>
       <DatedRow when="No letters yet" standing={null}>
-        <RowTitle href="/staff/supporters/campaigns/stop-the-race">Stop the race</RowTitle>
+        <RowTitle href={staffHref.campaign("stop-the-race")}>Stop the race</RowTitle>
         <Muted>From supporters</Muted>
       </DatedRow>
     </RowGroup>
     <RowGroup id="example-october" heading="October 2026">
       <DatedRow when="22 Oct" standing={<StandingSentence tone="grey">Sent to 212</StandingSentence>}>
-        <RowTitle href="/staff/politicians/mailings/1">Invitation to the winter reception</RowTitle>
+        <RowTitle href={staffHref.mailing(1)}>Invitation to the winter reception</RowTitle>
         <Muted>PauseAI UK</Muted>
       </DatedRow>
       <DatedRow when="18 Oct" standing={<StandingSentence tone="red">Stopped: 40 of 86 sent</StandingSentence>}>
         <RowTitle
-          href="/staff/politicians/mailings/2"
+          href={staffHref.mailing(2)}
           mark={<span aria-hidden="true">✉</span>}
           after={<Muted>(2 variants)</Muted>}
         >
@@ -48,7 +49,7 @@ export const datedRowsGallery: Example[] = [
           <StaffPage as="div">
             <RowGroup id="example-group" heading="November 2026">
               <DatedRow when="3 Nov" standing={null}>
-                <RowTitle href="/staff/politicians/mailings/3">A mailing</RowTitle>
+                <RowTitle href={staffHref.mailing(3)}>A mailing</RowTitle>
               </DatedRow>
             </RowGroup>
           </StaffPage>
@@ -69,7 +70,7 @@ export const datedRowsGallery: Example[] = [
                 when="27 Feb – 2 Mar 2027"
                 standing={<StandingSentence tone="grey">212 going</StandingSentence>}
               >
-                <RowTitle href="/staff/outreach/conferences/1">PauseCon 2027</RowTitle>
+                <RowTitle href={staffHref.conference(1)}>PauseCon 2027</RowTitle>
                 <Muted>5 events</Muted>
               </DatedRow>
             </ul>
@@ -87,9 +88,9 @@ export const datedRowsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <div style={{ display: "grid", gap: "var(--space-2)" }}>
-              <RowTitle href="/staff/politicians/mailings/1">Invitation to the winter reception</RowTitle>
+              <RowTitle href={staffHref.mailing(1)}>Invitation to the winter reception</RowTitle>
               <RowTitle
-                href="/staff/politicians/mailings/2"
+                href={staffHref.mailing(2)}
                 mark={<span aria-hidden="true">✉</span>}
                 after={<Muted>(2 variants)</Muted>}
               >

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
@@ -26,7 +27,7 @@ const wordsOf = ({ account, lettersInbox }: { account: string; lettersInbox: boo
   title: words.title(account),
   detail: words.detail(lettersInbox),
   action: words.action(account),
-  href: "/staff/me",
+  href: staffHref.me,
 });
 
 /** Ends each of `open` whose Gmail is connected again. */

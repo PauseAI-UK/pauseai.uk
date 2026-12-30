@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Country, Organisation } from "@/lib/organisations";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
@@ -180,7 +181,7 @@ function Reason({ permission, organisation }: { permission: ContactPermission; o
   return (
     <span className={styles.reason}>
       {blocked && words ? `${words} · ` : words}
-      {blocked && <StaffLink href="/staff/supporters/blocked-addresses">{copy.seeBlocked}</StaffLink>}
+      {blocked && <StaffLink href={staffHref.blockedAddresses}>{copy.seeBlocked}</StaffLink>}
     </span>
   );
 }

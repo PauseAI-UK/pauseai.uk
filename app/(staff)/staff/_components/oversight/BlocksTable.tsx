@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import ChannelIcon from "@/components/ui/ChannelIcon";
@@ -96,14 +97,14 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
         ...b.politicians.map((p, i) => (
           <span key={`p${p.id}`}>
             {i > 0 && ", "}
-            <StaffLink href={`/staff/politicians/people/${p.id}`}>{p.name}</StaffLink>
+            <StaffLink href={staffHref.politician(p.id)}>{p.name}</StaffLink>
             <TestTag isTest={p.isTest} />
           </span>
         )),
         ...b.supporters.map((s, i) => (
           <span key={`s${s.id}`}>
             {(i > 0 || b.politicians.length > 0) && ", "}
-            <StaffLink href={`/staff/supporters/people/${s.id}`}>{supporterName(s)}</StaffLink>
+            <StaffLink href={staffHref.supporter(s.id)}>{supporterName(s)}</StaffLink>
           </span>
         )),
       ],
@@ -137,7 +138,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
       cell: (b) => {
         const words = detailWords(b);
         if (b.copy) return <CutLink href={copyPath(b.copy)} words={b.copy.title} />;
-        if (b.letter) return <CutLink href={`/staff/supporters/campaigns/letters/${b.letter.id}`} words={words!} />;
+        if (b.letter) return <CutLink href={staffHref.supporterLetter(b.letter.id)} words={words!} />;
         return words && <Cut words={words} />;
       },
     },

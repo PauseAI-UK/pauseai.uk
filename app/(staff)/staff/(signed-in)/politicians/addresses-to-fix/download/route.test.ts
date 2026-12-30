@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
@@ -23,10 +24,7 @@ describeWithDatabase("GET /staff/politicians/addresses-to-fix/download", () => {
       reason: "No such mailbox",
       canReset: true,
     });
-    const res = await downloadAs(
-      GET,
-      "https://pauseai.uk/staff/politicians/addresses-to-fix/download?format=json&kind=hard",
-    );
+    const res = await downloadAs(GET, `https://pauseai.uk${staffHref.addressesToFixDownload}?format=json&kind=hard`);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Disposition")).toMatch(/_bounced_/);
   });

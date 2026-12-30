@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
@@ -64,9 +65,9 @@ describe("correspondenceThreads", () => {
       kept: messages({ letters: { 1: [step(1, "supporter"), step(9, "them", { name: "Polly" })] } }),
     });
     expect(list.map(({ key, href, at: when }) => [key, href, when])).toEqual([
-      ["letter-1", "/staff/supporters/campaigns/letters/1", at(9)],
-      ["one-off-4", "/staff/politicians/correspondence/one-off/4", at(4)],
-      ["letter-3", "/staff/politicians/mailings/9/letters/3", at(3)],
+      ["letter-1", staffHref.supporterLetter(1), at(9)],
+      ["one-off-4", staffHref.oneOff(4), at(4)],
+      ["letter-3", staffHref.mailingLetter(9, 3), at(3)],
     ]);
     expect(list[0]).toMatchObject({ status: "sent", noReply: false });
     expect(list[2]).toMatchObject({ status: null });
@@ -134,7 +135,7 @@ describe("correspondenceThreads", () => {
       key: "letter-2",
       kind: "campaign",
       title: "Email your MP",
-      href: "/staff/supporters/campaigns/letters/2",
+      href: staffHref.supporterLetter(2),
       status: "bounced",
       someoneElse: false,
       at: at(2),
@@ -147,7 +148,7 @@ describe("correspondenceThreads", () => {
     const steps = { 4: [step(4, "other", { name: "Vera" })] };
     const theirs = threads({ oneOffs: [oneOff({ someoneElse: true })], kept: messages({ oneOffs: steps }) });
     expect(theirs[0].noReply).toBe(false);
-    expect(theirs[0].href).toBe("/staff/politicians/correspondence/one-off/4");
+    expect(theirs[0].href).toBe(staffHref.oneOff(4));
     expect(threads({ oneOffs: [oneOff()] })[0].noReply).toBe(true);
   });
 });

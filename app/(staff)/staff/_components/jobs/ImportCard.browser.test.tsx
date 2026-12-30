@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -11,7 +12,7 @@ describe("ImportCard", () => {
       <ImportCards>
         <ImportCard
           title="An import"
-          href="/staff/admin/scheduled-jobs/luma"
+          href={staffHref.scheduledJob("luma")}
           icon={<ImportIcon source="luma" />}
           tags={<span>Check only</span>}
           intro={<a href="https://luma.com">Luma</a>}
@@ -28,7 +29,7 @@ describe("ImportCard", () => {
     await expect.element(heading).toBeVisible();
     await expect
       .element(heading.getByRole("link", { name: "An import" }))
-      .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
+      .toHaveAttribute("href", staffHref.scheduledJob("luma"));
     await expect.element(page.getByRole("link", { name: "Luma" })).toHaveAttribute("href", "https://luma.com");
     await expect.element(page.getByText("Not imported yet.")).toBeVisible();
     // The title's link covers the card; the description's own link sits above it.

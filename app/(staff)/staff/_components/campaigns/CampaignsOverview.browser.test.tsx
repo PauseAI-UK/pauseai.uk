@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -37,12 +38,8 @@ describe("CampaignsOverview", () => {
       .all()
       .map((h) => h.element().textContent);
     expect(headings).toEqual(["October 2026", "2025"]);
-    await expect
-      .element(link(exampleCampaign.title))
-      .toHaveAttribute("href", `/staff/supporters/campaigns/${exampleCampaign.slug}`);
-    await expect
-      .element(link(exampleCampaign.askTitle!))
-      .toHaveAttribute("href", `/staff/politicians/asks/${exampleCampaign.ask}`);
+    await expect.element(link(exampleCampaign.title)).toHaveAttribute("href", staffHref.campaign(exampleCampaign.slug));
+    await expect.element(link(exampleCampaign.askTitle!)).toHaveAttribute("href", staffHref.ask(exampleCampaign.ask!));
     expect(document.body.textContent).toContain(`${copy.fromSupporters} · ${copy.lettersTo(12, 9)}`);
     expect(document.body.textContent).toContain("18 Jun – 22 Oct");
     expect(document.body.textContent).toContain("20 May – 17 Jun 2025");

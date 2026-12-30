@@ -1,10 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { notify } from "@/lib/email/notify.server";
 import { defineKind, ended } from "@/lib/notifications/records.server";
 import { now } from "@/lib/now";
 import { query } from "@/lib/server/db.server";
 import { waitingRoomCopy } from "./waiting-room-copy";
-import { WAITING_ROOM_PATH } from "./waiting-room";
 
 // Which tab of the waiting room each person is on, and the notification
 // that counts those in To check: apart from what the waiting room does
@@ -57,7 +57,7 @@ export const waitingRoomWaits = defineKind({
     title: notified.title,
     detail: notified.detail(people),
     action: notified.action,
-    href: WAITING_ROOM_PATH,
+    href: staffHref.waitingRoom,
   }),
   sweep: () => countWaitingRoom(),
 });

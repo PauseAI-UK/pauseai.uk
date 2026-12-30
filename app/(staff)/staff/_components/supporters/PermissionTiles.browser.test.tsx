@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
@@ -260,7 +261,7 @@ describe("PermissionTiles", () => {
     }
     await expect
       .element(page.getByRole("link", { name: copy.seeBlocked }).first())
-      .toHaveAttribute("href", "/staff/supporters/blocked-addresses");
+      .toHaveAttribute("href", staffHref.blockedAddresses);
   });
 
   it("words every reason it can give, with when", async () => {

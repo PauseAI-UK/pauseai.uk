@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -49,12 +50,10 @@ describe("SupporterBroadcasts", () => {
         ]}
       />,
     );
-    await expect
-      .element(page.getByRole("link", { name: "March day" }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5");
+    await expect.element(page.getByRole("link", { name: "March day" })).toHaveAttribute("href", staffHref.broadcast(5));
     await expect
       .element(page.getByRole("link", { name: copy.threadLink }).first())
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5/21");
+      .toHaveAttribute("href", staffHref.broadcastCopy(5, 21));
     // One went to each of the two that went; the one stopped has no page of its own.
     await expect.poll(() => page.getByRole("link", { name: copy.threadLink }).elements().length).toBe(2);
     await expect.element(page.getByRole("link", { name: copy.untitled })).toBeVisible();

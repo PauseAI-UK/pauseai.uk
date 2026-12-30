@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { partWords, unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -126,19 +127,17 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     await says(unmarked(emailCopy.gmail.kept));
     await expect
       .element(link(partWords(emailCopy.gmail.kept, "one-off")))
-      .toHaveAttribute("href", "/staff/politicians/correspondence?type=one-off");
+      .toHaveAttribute("href", `${staffHref.correspondence}?type=one-off`);
     await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} />);
     expect(link(partWords(emailCopy.gmail.kept, "one-off")).query()).toBeNull();
     await says(unmarked(emailCopy.gmail.notKept, PAGES));
-    await expect
-      .element(link(shellCopy.nav.parts["politicians/mailings"]))
-      .toHaveAttribute("href", "/staff/politicians/mailings");
+    await expect.element(link(shellCopy.nav.parts["politicians/mailings"])).toHaveAttribute("href", staffHref.mailings);
     // hello@'s sends the broadcasts too.
     await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} me="hello@pauseai.uk" sendsBroadcasts />);
     await says(unmarked(emailCopy.gmail.notKeptBroadcasts, PAGES));
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts");
+      .toHaveAttribute("href", staffHref.broadcasts);
     await rerender(<MyGmail organisation={PAUSEAI_UK_ORGANISATION} {...props} lettersInbox />);
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
   });
@@ -158,7 +157,7 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     await says(unmarked(emailCopy.gmail.notKeptBroadcastsAlone, PAGES));
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts");
+      .toHaveAttribute("href", staffHref.broadcasts);
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
     await rerender(<MyGmail organisation={WITH_BROADCASTS} {...props} me={`jo@${ALLIANCE_HOST}`} />);
     expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -14,11 +15,11 @@ describe("EmailBlockFilters", () => {
       backend: "gmail",
       found: "letter",
     });
-    await render(<EmailBlockFilters search={search} numbers={false} action="/staff/politicians/addresses-to-fix" />);
+    await render(<EmailBlockFilters search={search} numbers={false} action={staffHref.addressesToFix} />);
     const { columns, kinds, foundBy, from } = emailCopy.emails;
     await expect.element(page.getByRole("searchbox", { name: columns.address })).toHaveValue("example.org");
     expect(page.getByRole("searchbox").element().closest("form")!.getAttribute("action")).toBe(
-      "/staff/politicians/addresses-to-fix",
+      staffHref.addressesToFix,
     );
     // In their columns' order.
     expect(chips()).toEqual([

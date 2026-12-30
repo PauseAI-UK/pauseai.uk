@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -74,8 +75,8 @@ describe("StaffAccountsTable", () => {
     expect(heading(columns.lastSeen).element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
     await expect
       .element(heading(columns.lastSeen))
-      .toHaveAttribute("href", "/staff/admin/accounts?sort=lastSeen&dir=asc");
-    await expect.element(heading(columns.who)).toHaveAttribute("href", "/staff/admin/accounts?sort=email&dir=asc");
+      .toHaveAttribute("href", `${staffHref.accounts}?sort=lastSeen&dir=asc`);
+    await expect.element(heading(columns.who)).toHaveAttribute("href", `${staffHref.accounts}?sort=email&dir=asc`);
     const headings = [...document.querySelectorAll("thead th")];
     expect(headings.map((th) => th.querySelector("a") !== null)).toEqual([true, false, false, false, true]);
     expect(headings.slice(1, 4).map((th) => th.textContent)).toEqual([
@@ -105,7 +106,7 @@ describe("StaffAccountsTable", () => {
     expect(cells("samuel.whitlock@pauseai.uk").slice(1, 4)).toEqual(["Samuel Whitlock", "–", "–"]);
     await expect
       .element(page.getByRole("link", { name: "jo@pauseai.uk" }))
-      .toHaveAttribute("href", "/staff/admin/accounts/jo%40pauseai.uk");
+      .toHaveAttribute("href", staffHref.account("jo@pauseai.uk"));
     const cell = page.getByRole("cell", { name: "22 Oct 2026, 10:15", exact: true });
     expect(getComputedStyle(cell.element()).verticalAlign).toBe("middle");
     // The last row: everyone else at pauseai.uk, who can log in.

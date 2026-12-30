@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import { now } from "@/lib/now";
@@ -23,7 +24,7 @@ export default async function AsksPage({ searchParams }: { searchParams: Promise
       <PageHead
         intro={asksCopy.asks.intro}
         action={
-          <StaffLink className={buttonClass({ variant: "primary", fit: true })} href="/staff/politicians/asks/new">
+          <StaffLink className={buttonClass({ variant: "primary", fit: true })} href={staffHref.newAsk}>
             {asksCopy.asks.newTitle}
           </StaffLink>
         }

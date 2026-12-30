@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ADMIN, notifications } from "@/tests/notifications";
@@ -39,7 +40,7 @@ describeWithDatabase("a Gmail disconnected", () => {
         title: emailCopy.gmailDisconnected.title("letters@pauseai.uk"),
         detail: emailCopy.gmailDisconnected.detail(true),
         action: emailCopy.gmailDisconnected.action("letters@pauseai.uk"),
-        href: "/staff/me",
+        href: staffHref.me,
         tone: "red",
         yours: false,
         // The admin's, not folded as the inbox account's.

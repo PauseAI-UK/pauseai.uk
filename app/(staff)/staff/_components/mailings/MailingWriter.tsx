@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import { PROVIDERS } from "@/lib/providers";
 import { useOrganisation } from "@/components/layout/Organisation";
 import type { JSONContent } from "@tiptap/react";
@@ -130,7 +131,7 @@ function Warning({
         <ul id={listId} className={styles.whoList} hidden={!open}>
           {who.map((one) => (
             <li key={one.id}>
-              <a href={`/staff/politicians/people/${one.id}`}>{one.name}</a>
+              <a href={staffHref.politician(one.id)}>{one.name}</a>
               {one.detail && <Muted> {one.detail}</Muted>}
             </li>
           ))}
@@ -241,7 +242,7 @@ export default function MailingWriter({
     throw error;
   };
   // The draft's own page, which Connect Gmail and the Asks page come back to.
-  const writerPath = `/staff/politicians/mailings/${id}`;
+  const writerPath = staffHref.mailing(id);
   const tell = useTellPage();
   // Leave them out, from when it's done until the draft comes again.
   const [leaving, leave] = useLeaving();
@@ -279,10 +280,10 @@ export default function MailingWriter({
     ? { ask: values.ask, answer: [INVITED, NEVER_ASKED].map((way) => pairedValue(values.ask!, way)) }
     : {};
   const whoPath = !data.filter.picked
-    ? filtersPath("/staff/politicians/people", { ...data.filter.params, mailing: String(id) })
+    ? filtersPath(staffHref.politicians, { ...data.filter.params, mailing: String(id) })
     : data.filter.picked.ids.length === 0
-      ? filtersPath("/staff/politicians/people", { ...yetToAnswer, mailing: String(id) })
-      : filtersPath("/staff/politicians/people", { mailing: String(id), tab: "ticked" });
+      ? filtersPath(staffHref.politicians, { ...yetToAnswer, mailing: String(id) })
+      : filtersPath(staffHref.politicians, { mailing: String(id), tab: "ticked" });
 
   const body = useMemo(() => checkMailingDoc(values.body) ?? EMPTY_MAILING_DOC, [values.body]);
   // Before an hour's chosen, the day picked, or the first it can go, and no hour.
@@ -346,12 +347,12 @@ export default function MailingWriter({
             </div>
             <Hint>
               <a
-                href={`/staff/politicians/asks/new?${new URLSearchParams({ back: writerPath })}`}
+                href={`${staffHref.newAsk}?${new URLSearchParams({ back: writerPath })}`}
                 data-pending={asking || undefined}
                 onClick={(event) => {
                   event.preventDefault();
                   goToAsk();
-                  leaveSaved(`/staff/politicians/asks/new?${new URLSearchParams({ back: writerPath })}`);
+                  leaveSaved(`${staffHref.newAsk}?${new URLSearchParams({ back: writerPath })}`);
                 }}
               >
                 {copy.newAsk}
@@ -449,7 +450,7 @@ export default function MailingWriter({
             {/* Connecting is done on the account's own page, logged in as it. */}
             {!data.senders.some((one) => one.email === data.me) && (
               <p>
-                <StaffLink href="/staff/me#gmail">{copy.connectOne}</StaffLink>
+                <StaffLink href={`${staffHref.me}#gmail`}>{copy.connectOne}</StaffLink>
               </p>
             )}
           </div>
@@ -479,7 +480,7 @@ export default function MailingWriter({
             <p className={styles.label}>{copy.attachments}</p>
             <MailingFiles
               files={attachments}
-              base={`/staff/politicians/mailings/${id}/files`}
+              base={staffHref.mailingFiles(id)}
               onAdd={attach}
               onRemove={detach}
               problem={fileProblem}

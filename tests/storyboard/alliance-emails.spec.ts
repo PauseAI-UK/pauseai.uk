@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { unmarked } from "@/lib/marked";
 import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings";
@@ -78,7 +79,7 @@ test("March to Freeze AI's Postmark server", async ({ page, flowDatabase }) => {
     "An admin at March to Freeze AI opens its Keys. Its Postmark card says there's no server token yet, so nothing can be emailed.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/keys");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.keys);
   const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.postmark.name}$`) });
   await expect(card.getByText(keysCopy.outside.postmark.stands.none)).toBeVisible();
   await inView(card);
@@ -112,7 +113,7 @@ test("An email to March to Freeze AI's Updates", async ({ page, flowDatabase }) 
     "Staff at March to Freeze AI start a new broadcast. It can only be an email, as March to Freeze AI has no way to send texts, and its one list is Updates.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/broadcasts/new");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.newBroadcast);
   const channel = page.getByRole("radiogroup", { name: copy.consentChannel });
   await expect(channel.getByRole("radio")).toHaveCount(1);
   await channel.getByRole("radio", { name: copy.channels.email }).click();
@@ -144,7 +145,7 @@ test("An email to March to Freeze AI's Updates", async ({ page, flowDatabase }) 
   await emailFrame(page, email, "The test copy, with March to Freeze AI's address");
 
   story("Its Sent emails list the test copy.");
-  await page.goto(`${addressOf(alliance)}/staff/admin/sent-emails`);
+  await page.goto(`${addressOf(alliance)}${staffHref.sentEmails}`);
   await expect(page.getByText("March news").first()).toBeVisible();
   await frame(page, "March to Freeze AI's Sent emails");
 });
@@ -217,7 +218,7 @@ test("March to Freeze AI's blocked addresses", async ({ page, flowDatabase }) =>
   });
   addRowTo(flowDatabase, "email_blocks", { address: DANA, problem_id: bounce.id, org_id: alliance.id });
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/blocked-addresses");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.blockedAddresses);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shellCopy.nav.parts["supporters/blocked-addresses"]);
   await expect(page.getByText(DANA).first()).toBeVisible();
   await frame(page, "March to Freeze AI's blocked addresses");
@@ -229,7 +230,7 @@ test("March to Freeze AI's mailbox", async ({ page, flowDatabase }) => {
   );
   const hello = `hello@${ALLIANCE_HOST}`;
   addStaffAccountAt(flowDatabase, alliance, hello, []);
-  await logInAsStaff(page, addressOf(alliance), hello, "/staff/me");
+  await logInAsStaff(page, addressOf(alliance), hello, staffHref.me);
   const gmail = emailCopy.gmail;
   await expect(page.getByRole("heading", { name: gmail.title })).toBeVisible();
   await frame(page, "Your account, with Connect Gmail");
@@ -244,7 +245,7 @@ test("March to Freeze AI's mailbox", async ({ page, flowDatabase }) => {
     `A PauseAI UK staff member working at March to Freeze AI opens Your account there. It has no Gmail, as only a ${ALLIANCE_HOST} mailbox connects there.`,
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters/people"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/me");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.me);
   await expect(page.getByRole("heading", { level: 1, name: accountsCopy.me.title })).toBeVisible();
   await expect(page.getByRole("heading", { name: gmail.title })).toHaveCount(0);
   await frame(page, "Your account, with no Gmail");

@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
@@ -25,7 +26,7 @@ import { shellCopy } from "./copy";
 export type StaffPage = "home" | "me" | StaffPartId;
 
 /** Your own page: your Gmail and your sessions. */
-const ME_PATH = "/staff/me";
+const ME_PATH = staffHref.me;
 
 /** What the navigation marks at `path`: the home page, your own page, or the part it's in. */
 export function staffPageAt(path: string): StaffPage | undefined {

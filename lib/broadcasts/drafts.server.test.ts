@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
@@ -543,7 +544,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       expect.objectContaining({
         To: `${JO}, ${SAM}`,
         Subject: words.title("See you there."),
-        TextBody: emailText(words.detail(SAM), [SAID], words.action, `/staff/supporters/broadcasts/${id}`),
+        TextBody: emailText(words.detail(SAM), [SAID], words.action, staffHref.broadcast(id)),
       }),
     ]);
     // Once only, and the words stay as sent.
@@ -1155,7 +1156,7 @@ describeWithDatabase("broadcasts to supporters", () => {
         textVersion: { variant: { id: theirs, status: "rejected" } },
       });
       const words = broadcastsCopy.notifications;
-      const link = `/staff/supporters/broadcasts/${id}`;
+      const link = staffHref.broadcast(id);
       expect(sent()[0].TextBody).toBe(
         emailText(
           words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
@@ -1662,7 +1663,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await submitTemplate(id, JO);
     const template = (await getWrittenBroadcast(id))!.variant!.id;
     const sent = outbox();
-    const link = `/staff/supporters/broadcasts/${id}`;
+    const link = staffHref.broadcast(id);
     const words = broadcastsCopy.notifications;
     expect(await reviewTemplate(template, { approved: true })).toBe(true);
     expect(sent()).toEqual([
@@ -1706,7 +1707,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await reviewTemplate(template, { approved: false, reason: "SCAM" })).toBe(true);
     expect(await getWrittenBroadcast(id)).toMatchObject({ state: "draft", waitingSince: null, waitReason: null });
     const words = broadcastsCopy.notifications;
-    const link = `/staff/supporters/broadcasts/${id}`;
+    const link = staffHref.broadcast(id);
     expect(sent()[0].TextBody).toBe(
       emailText(
         words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),

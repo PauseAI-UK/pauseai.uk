@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -100,7 +101,7 @@ describeWithDatabase("starting a staff member's run of a job", () => {
     await afterwards();
     expect(await runs()).toEqual([{ job: "import-senedd", status: "failed", startedBy: "jo@pauseai.uk" }]);
     expect(await query("SELECT kind, route FROM errors_seen")).toEqual([
-      { kind: "action", route: "/staff/admin/scheduled-jobs/senedd" },
+      { kind: "action", route: staffHref.scheduledJob("senedd") },
     ]);
   });
 });

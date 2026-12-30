@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
 import { isIn, NEVER_WENT } from "@/lib/letters/status";
@@ -82,7 +83,7 @@ function supporterThread(letter: UnsignedLetter, messages: ThreadStep[]) {
       key: `letter-${letter.id}`,
       kind: "campaign",
       title: letter.campaignTitle,
-      href: `/staff/supporters/campaigns/letters/${letter.id}`,
+      href: staffHref.supporterLetter(letter.id),
       status: letter.status,
     },
     letter.createdAt,
@@ -96,7 +97,7 @@ function pauseaiThread(letter: PauseaiLetter, messages: ThreadStep[], subject: s
       key: `letter-${letter.id}`,
       kind: "mailing",
       title: subject || letter.mailing,
-      href: `/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`,
+      href: staffHref.mailingLetter(letter.mailingId, letter.id),
       status: null,
     },
     letter.at,
@@ -110,7 +111,7 @@ function oneOffThread(row: OneOffThreadRow, messages: ThreadStep[]) {
       key: `one-off-${row.id}`,
       kind: "oneOff",
       title: row.subject,
-      href: `/staff/politicians/correspondence/one-off/${row.id}`,
+      href: staffHref.oneOff(row.id),
       status: null,
       someoneElse: row.someoneElse,
     },

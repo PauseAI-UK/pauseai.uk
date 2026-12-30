@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { onLiveSiteAt } from "@/tests/site";
@@ -153,7 +154,7 @@ describeWithDatabase("notifications", () => {
     const [strip] = await stripsOf({ kinds: [addressBlocked] }, SAM);
     expect(strip).toMatchObject({
       title: words.title("Testy McTestface MP"),
-      href: `/staff/politicians/people/${mp}`,
+      href: staffHref.politician(mp),
       tone: "red",
       yours: true,
       count: 1,
@@ -224,7 +225,7 @@ describeWithDatabase("notifications", () => {
     const kind = defineKind({
       kind: "unmatched-mail",
       look: async () => "found",
-      words: () => ({ title: "Mail", detail: "", action: "Open", href: "/staff/politicians/correspondence" }),
+      words: () => ({ title: "Mail", detail: "", action: "Open", href: staffHref.correspondence }),
       sweep: async () => undefined,
     });
     const told = async () => {
@@ -265,13 +266,13 @@ describeWithDatabase("notifications", () => {
     const errors = defineKind({
       kind: "error-seen",
       look: async () => "found",
-      words: () => ({ title: "Error", detail: "", action: "See", href: "/staff/admin/errors" }),
+      words: () => ({ title: "Error", detail: "", action: "See", href: staffHref.errors }),
       sweep: async () => undefined,
     });
     await notify(errors, { nothing: true }, {});
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toContain(`See: ${ALLIANCE_ORIGIN}/staff/admin/errors`);
-    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}/staff/me#notifications`);
+    expect(sent[0].TextBody).toContain(`See: ${ALLIANCE_ORIGIN}${staffHref.errors}`);
+    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}${staffHref.me}#notifications`);
   });
 
   it("is theirs only who can open its part, and a Gmail's only its owner's", async () => {
@@ -282,7 +283,7 @@ describeWithDatabase("notifications", () => {
     const errors = defineKind({
       kind: "error-seen",
       look: async () => "found",
-      words: () => ({ title: "Error", detail: "", action: "See", href: "/staff/admin/errors" }),
+      words: () => ({ title: "Error", detail: "", action: "See", href: staffHref.errors }),
       sweep: async () => undefined,
     });
     await notify(errors, { nothing: true }, {});
@@ -399,7 +400,7 @@ describeWithDatabase("notifications", () => {
         title: `Template ${id}`,
         detail: "Approved",
         action: "See",
-        href: "/staff/supporters/broadcasts",
+        href: staffHref.broadcasts,
       }),
       sweep: async () => undefined,
     });
@@ -429,7 +430,7 @@ describeWithDatabase("notifications", () => {
         title: `Error ${errorId}`,
         detail: `Since: ${facts.happenings ?? "new"}`,
         action: "See",
-        href: "/staff/admin/errors",
+        href: staffHref.errors,
       }),
       sweep: async () => undefined,
     });

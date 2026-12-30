@@ -1,5 +1,6 @@
 // GmailConnect in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin
 // group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { staffHref } from "@/lib/staff-links";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "../ui/StaffPage";
 import { GmailConnect, GmailOutcome, SentToday } from "./GmailConnect";
@@ -13,7 +14,7 @@ export const gmailConnectGallery: Example[] = [
         label: "What connecting means, said before going to Google",
         render: () => (
           <StaffPage as="div">
-            <GmailConnect back="/staff/politicians/mailings/12" />
+            <GmailConnect back={staffHref.mailing(12)} />
           </StaffPage>
         ),
       },
@@ -21,7 +22,7 @@ export const gmailConnectGallery: Example[] = [
         label: "The same for the letters inbox: what it does with supporters' letters, and its own limit",
         render: () => (
           <StaffPage as="div">
-            <GmailConnect back="/staff/me" lettersInbox />
+            <GmailConnect back={staffHref.me} lettersInbox />
           </StaffPage>
         ),
       },

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Refused } from "@/lib/form-result";
 import type { SpamReason } from "@/lib/content/spam-check";
 
@@ -18,15 +19,12 @@ export function isWaitingState(value: string): value is WaitingState {
   return (WAITING_STATES as readonly string[]).includes(value);
 }
 
-/** The waiting room's staff page; its tabs are `?show=` a state. */
-export const WAITING_ROOM_PATH = "/staff/supporters/waiting-room";
-
 /** A message's bubble in the waiting room, by its ID, for a link to it. */
 export const waitingMessageAnchor = (messageId: number) => `message-${messageId}`;
 
 /** The waiting room opened on person `personId`'s row, and, with `messageId`, at that message. */
 export function waitingPersonPath(personId: number, messageId?: number): string {
-  const path = `${WAITING_ROOM_PATH}?person=${personId}`;
+  const path = `${staffHref.waitingRoom}?person=${personId}`;
   return messageId === undefined ? path : `${path}#${waitingMessageAnchor(messageId)}`;
 }
 

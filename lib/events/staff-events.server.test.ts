@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { onLiveSiteAt } from "@/tests/site";
@@ -244,7 +245,7 @@ describeWithDatabase("staff events", () => {
     await addEvent("evt-1", "2026-11-10T18:00:00Z");
     await setEventOwner("evt-1", "sean@pauseai.uk", "jo@pauseai.uk");
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}/staff/outreach/events?q=Event+evt-1`);
+    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}${staffHref.events}?q=Event+evt-1`);
   });
 
   it("changes an event's owner, logs it, and emails the new owner, whoever chose them, copied to the one before", async () => {
@@ -258,7 +259,7 @@ describeWithDatabase("staff events", () => {
         previous,
         by,
         // The events page, searched for the event, for whoever gets it.
-        link: "https://pauseai.uk/staff/outreach/events?q=Event+evt-1",
+        link: `https://pauseai.uk${staffHref.events}?q=Event+evt-1`,
       });
 
     // A first owner: only them.
@@ -426,7 +427,7 @@ describeWithDatabase("staff events", () => {
     ]);
     expect(sent[0].TextBody).toContain("https://luma.com/evt-london-2");
     // For several, the events page filtered to the owner.
-    expect(sent[0].TextBody).toContain("https://pauseai.uk/staff/outreach/events?owner=joseph%40pauseai.uk");
+    expect(sent[0].TextBody).toContain(`https://pauseai.uk${staffHref.events}?owner=joseph%40pauseai.uk`);
   });
 
   it("leaves an event with no owner when its owner by the rules has no account", async () => {

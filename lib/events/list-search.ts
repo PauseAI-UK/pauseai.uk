@@ -2,6 +2,7 @@
 // (defineStaffList, lib/staff-lists.ts), and what its URL's tab, filters,
 // grouping and sort mean. Its terms are ./list-terms.ts, and its filter bar
 // ./list-filters.ts.
+import { staffHref } from "@/lib/staff-links";
 import { among, anyAndNone, firstOf, notOf, pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf } from "@/lib/staff-lists";
 import { parseSort } from "@/lib/staff-sort";
@@ -11,7 +12,7 @@ import { EVENT_GROUPINGS, EVENT_MARKS, EVENT_SORTS, type EventFilter, type Event
 /** The events list. Its sorts are each tab's (EVENT_SORTS in ./list-terms.ts). */
 export const EVENTS_LIST = defineStaffList({
   name: "events",
-  path: "/staff/outreach/events",
+  path: staffHref.events,
   params: {
     /** "past" for the Past tab; blank for Future. */
     when: "one",

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -26,12 +27,8 @@ describe("the one-off emails", () => {
     await says(exampleOneOffs[0].participants.join(", "));
     const answers = [...document.querySelectorAll("tbody tr")].map((row) => row.querySelectorAll("td")[3].textContent);
     expect(answers.slice(0, 2)).toEqual([lettersCopy.oneOff.answers.yes, lettersCopy.oneOff.answers.no]);
-    await expect
-      .element(link(exampleOneOffs[0].subject))
-      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/1");
-    await expect
-      .element(link(exampleOneOffs[1].subject))
-      .toHaveAttribute("href", "/staff/politicians/correspondence/one-off/2");
+    await expect.element(link(exampleOneOffs[0].subject)).toHaveAttribute("href", staffHref.oneOff(1));
+    await expect.element(link(exampleOneOffs[1].subject)).toHaveAttribute("href", staffHref.oneOff(2));
     await says(exampleOneOffs[1].participants.join(", "));
     await says(lettersCopy.oneOff.noPolitician);
     await expect.element(link(lettersCopy.oneOff.noSubject)).toBeVisible();
@@ -55,7 +52,7 @@ describe("the one-off emails", () => {
     expect(facts()).toBe("Polly Placeholder · Exampleton · Labour");
     await expect
       .element(page.getByRole("banner").getByRole("link", { name: "Polly Placeholder" }))
-      .toHaveAttribute("href", "/staff/politicians/people/1");
+      .toHaveAttribute("href", staffHref.politician(1));
     // Open in Gmail opens the newest message in the mailbox it was read from.
     const newest = exampleOneOffThread.messages_.at(-1)!;
     await expect
@@ -70,7 +67,7 @@ describe("the one-off emails", () => {
     await page.getByText(lettersCopy.letterThread.autoInFull).click();
     await expect.element(page.getByRole("blockquote").filter({ hasText: "Could we meet?" })).toBeVisible();
     for (const name of ["Placeholder, Polly", "polly.placeholder.mp@parliament.uk"]) {
-      await expect.element(link(name)).toHaveAttribute("href", "/staff/politicians/people/1");
+      await expect.element(link(name)).toHaveAttribute("href", staffHref.politician(1));
     }
     await says("Jane Smith <jane.smith@example.com>");
     await says("someone@example.com");
@@ -116,11 +113,11 @@ describe("the one-off emails", () => {
     expect(text[1]).toContain(lettersCopy.oneOff.rebuilt("Jane Smith"));
     expect(text[2]).toContain(lettersCopy.oneOff.forwardedAlone);
     await expect.element(link("pollyplaceholdermp@parliament.uk")).not.toBeInTheDocument();
-    await expect.element(link("Polly Placeholder MP")).toHaveAttribute("href", "/staff/politicians/people/1");
+    await expect.element(link("Polly Placeholder MP")).toHaveAttribute("href", staffHref.politician(1));
     const people = page.getByRole("region", { name: lettersCopy.oneOff.people.title });
     await expect
       .element(people.getByRole("link", { name: "Polly Placeholder" }))
-      .toHaveAttribute("href", "/staff/politicians/people/1");
+      .toHaveAttribute("href", staffHref.politician(1));
   });
 
   it("shows a forward's note over what it carries, and a carried message copied to someone", async () => {

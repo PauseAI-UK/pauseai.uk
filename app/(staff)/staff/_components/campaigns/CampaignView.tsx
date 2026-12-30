@@ -1,9 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../notifications/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import { kindHas } from "@/lib/campaign-kinds";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
@@ -46,7 +46,7 @@ const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSum
     cell: (l) => (
       <span className={styles.who}>
         <span>
-          <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
+          <StaffLink href={staffHref.politician(l.politicianId)}>{l.mpName}</StaffLink>
           <TestTag isTest={l.isTest} />
         </span>
         <Muted>{[l.constituency, l.party].filter(Boolean).join(" · ")}</Muted>
@@ -66,7 +66,7 @@ const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSum
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={staffHref.supporter(l.supporterId)}>{l.senderName}</StaffLink>
         )}
         <Muted>
           <When organisation={organisation} at={l.createdAt} day />
@@ -94,7 +94,7 @@ const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSum
           autoReplied={Boolean(l.autoRepliedAt)}
           sentBy={l.backend === "airtable" ? null : l.backend}
         />
-        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        <StaffLink href={staffHref.supporterLetter(l.id)}>{staffVocabulary.theLetter}</StaffLink>
       </span>
     ),
   },
@@ -149,7 +149,7 @@ export default function CampaignView({
   watch,
   organisation,
 }: CampaignPageProps) {
-  const path = `/staff/supporters/campaigns/${campaign.slug}`;
+  const path = staffHref.campaign(campaign.slug);
   const { page, ...filters } = search;
   void page;
   // The tab the URL chooses, if it's one there is.
@@ -185,7 +185,7 @@ export default function CampaignView({
         <BandFact label={copy.to}>{staffVocabulary.politicians(campaign.politicians)}</BandFact>
         <BandFact label={campaign.ask ? asksCopy.asks.askTo[campaign.askKind!] : mailingsCopy.mailings.fields.ask}>
           {campaign.ask ? (
-            <StaffLink href={askHref(campaign.ask)}>{campaign.askTitle}</StaffLink>
+            <StaffLink href={staffHref.ask(campaign.ask)}>{campaign.askTitle}</StaffLink>
           ) : (
             <CampaignAsk campaign={campaign} />
           )}

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -31,9 +32,7 @@ describe("ErrorsSeen", () => {
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(shellCopy.nav.parts["admin/errors"]);
     await expect.element(page.getByText(copy.total(4))).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: inPage.words }))
-      .toHaveAttribute("href", "/staff/admin/errors/4");
+    await expect.element(page.getByRole("link", { name: inPage.words })).toHaveAttribute("href", staffHref.error(4));
     // A row's cells, in order: last seen, what, its kind, its page or route, first seen, how often.
     const cells = (words: string) =>
       page
@@ -46,7 +45,7 @@ describe("ErrorsSeen", () => {
       "10 Nov 2026, 16:40",
       inPage.words,
       copy.kinds.render,
-      "/staff/politicians/people/[id]",
+      `${staffHref.politicians}/[id]`,
       "3 Nov 2026, 09:12",
       "12",
     ]);
@@ -84,7 +83,7 @@ describe("ErrorsSeen", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/admin/errors?page=2");
+      .toHaveAttribute("href", `${staffHref.errors}?page=2`);
   });
 
   it("has tabs for those to do and those done, the Done tab's pages and empty list its own", async () => {
@@ -101,8 +100,8 @@ describe("ErrorsSeen", () => {
     );
     const tab = (name: string) => page.getByRole("navigation", { name: copy.tabs.label }).getByRole("link", { name });
     await expect.element(tab(copy.tabs.toDo)).toHaveAttribute("aria-current", "page");
-    await expect.element(tab(copy.tabs.toDo)).toHaveAttribute("href", "/staff/admin/errors");
-    await expect.element(tab(copy.tabs.done)).toHaveAttribute("href", "/staff/admin/errors?done=yes");
+    await expect.element(tab(copy.tabs.toDo)).toHaveAttribute("href", staffHref.errors);
+    await expect.element(tab(copy.tabs.done)).toHaveAttribute("href", `${staffHref.errors}?done=yes`);
     await expect.element(tab(copy.tabs.done)).not.toHaveAttribute("aria-current");
 
     await rerender(
@@ -134,7 +133,7 @@ describe("ErrorsSeen", () => {
     expect(heads.slice(-2)).toEqual([copy.columns.doneBy, copy.columns.doneAt]);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/admin/errors?done=yes&page=2");
+      .toHaveAttribute("href", `${staffHref.errors}?done=yes&page=2`);
 
     await rerender(
       <ErrorsSeen
@@ -157,7 +156,7 @@ describe("ErrorSeenView", () => {
     await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent(inPage.words);
     const fact = (label: string) => page.getByText(label, { exact: true }).element().parentElement!.textContent;
     expect(fact(copy.one.kind)).toBe(`${copy.one.kind}${copy.kinds.render}`);
-    expect(fact(copy.one.page)).toBe(`${copy.one.page}/staff/politicians/people/[id]`);
+    expect(fact(copy.one.page)).toBe(`${copy.one.page}${staffHref.politicians}/[id]`);
     expect(fact(copy.one.className)).toContain("error");
     expect(fact(copy.one.code)).toContain("23505 notes_pkey");
     expect(fact(copy.one.last)).toContain("10 Nov 2026, 16:40");

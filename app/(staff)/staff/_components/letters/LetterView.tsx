@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import type { ReactNode } from "react";
@@ -102,7 +103,7 @@ export default function LetterView({
           </>
         }
         facts={[
-          <StaffLink key="politician" href={`/staff/politicians/people/${letter.politicianId}`}>
+          <StaffLink key="politician" href={staffHref.politician(letter.politicianId)}>
             {letter.mpName}
           </StaffLink>,
           politician.constituency,

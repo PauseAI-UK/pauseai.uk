@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { leavePage, reloadPage } from "./leave-page.client";
 
@@ -7,8 +8,8 @@ describe("leavePage", () => {
   it("goes to the page in the browser", () => {
     const assign = vi.fn();
     vi.stubGlobal("window", { location: { assign } });
-    leavePage("/staff/politicians/asks/new");
-    expect(assign).toHaveBeenCalledWith("/staff/politicians/asks/new");
+    leavePage(staffHref.newAsk);
+    expect(assign).toHaveBeenCalledWith(staffHref.newAsk);
   });
 });
 

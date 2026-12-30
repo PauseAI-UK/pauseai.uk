@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -190,7 +191,7 @@ describeWithDatabase("runPressSurvey", () => {
     expect(sent.map((email) => email.Subject)).toEqual([`${pressCopy.waiting.title} (2)`]);
     expect(sent[0].TextBody).toContain("The Example Gazette: Protesters march on Whitehall");
     expect(sent[0].TextBody).toContain("https://www.examplegazette.co.uk/news/march");
-    expect(sent[0].TextBody).toContain("https://pauseai.uk/staff/outreach/press");
+    expect(sent[0].TextBody).toContain(`https://pauseai.uk${staffHref.press}`);
 
     // A second call that day searches nothing, finds nothing unread, and tells staff of nothing new.
     expect(await runPressSurvey("nightly", 0)).toMatchObject({ searched: 0, found: 0, read: 0, told: 0 });

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { codeOf } from "@/lib/conferences/conference-code";
@@ -88,7 +89,7 @@ function signupColumns(
         signup.supporter === null ? (
           signup.name
         ) : (
-          <StaffLink href={`/staff/supporters/people/${signup.supporter}`}>{signup.name}</StaffLink>
+          <StaffLink href={staffHref.supporter(signup.supporter)}>{signup.name}</StaffLink>
         ),
     },
     ...signupEventColumns<ConferenceSignup>(events, organisation),

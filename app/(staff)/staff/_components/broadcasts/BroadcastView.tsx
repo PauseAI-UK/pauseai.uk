@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import Watching, { type Watch } from "../notifications/Watching";
@@ -231,7 +232,7 @@ function recipientColumns(
       cell: (r) => (
         <span className={styles.stack}>
           {r.supporterId ? (
-            <StaffLink href={`/staff/supporters/people/${r.supporterId}`}>{r.name ?? NO_NAME}</StaffLink>
+            <StaffLink href={staffHref.supporter(r.supporterId)}>{r.name ?? NO_NAME}</StaffLink>
           ) : (
             copy.erased
           )}
@@ -255,7 +256,7 @@ function recipientColumns(
             )}
             {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill), organisation))}</Muted>}
             {copyWent(r) && (
-              <StaffLink href={`/staff/supporters/broadcasts/${broadcast.id}/${r.copyId}`}>{copy.threadLink}</StaffLink>
+              <StaffLink href={staffHref.broadcastCopy(broadcast.id, r.copyId)}>{copy.threadLink}</StaffLink>
             )}
           </span>
         );
@@ -311,7 +312,7 @@ function BroadcastWords({
         >
           <MailingLetter doc={written.body} fields={fields} conditions={parts} />
           {written.attachments.length > 0 && (
-            <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
+            <MailingFiles files={written.attachments} base={staffHref.broadcastFiles(written.id)} />
           )}
         </MailEmail>
       </Card>
@@ -356,7 +357,7 @@ export default function BroadcastView({
   // waiting, as Postmark's tries can't be stopped.
   const delayed = summary.pause?.kind === "delayed";
   const written = delayed ? { ...data.written, state: "sending" as const } : data.written;
-  const path = `/staff/supporters/broadcasts/${written.id}`;
+  const path = staffHref.broadcast(written.id);
   const scheduled = written.state === "scheduled";
   // What the recipients' links keep of the URL: the tab, and the sort where it isn't the list's own.
   const shown = tab === "all" ? "" : tab;

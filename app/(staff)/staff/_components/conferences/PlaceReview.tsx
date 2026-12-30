@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { Fragment } from "react";
 import { buttonClass } from "@/components/ui/Button";
@@ -14,7 +15,6 @@ import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import { eventsCopy } from "../events/copy";
 import { GUEST_TONES } from "../events/EventRecord";
-import { eventHref } from "@/lib/staff-sections";
 import { conferencesCopy } from "./copy";
 import { Decide, Decisions, type DecideAction } from "./Decide";
 import styles from "./PlaceReview.module.css";
@@ -170,7 +170,7 @@ function Person({
             person.supporter === null ? (
               person.name
             ) : (
-              <StaffLink href={`/staff/supporters/people/${person.supporter}`}>{person.name}</StaffLink>
+              <StaffLink href={staffHref.supporter(person.supporter)}>{person.name}</StaffLink>
             )
           }
           corner={<Steps id={conference.id} review={review} />}
@@ -255,7 +255,7 @@ function Person({
                     )
                   }
                 >
-                  <StaffLink href={eventHref(place.event)}>{place.eventName}</StaffLink>
+                  <StaffLink href={staffHref.event(place.event)}>{place.eventName}</StaffLink>
                 </Row>
               ))}
             </Rows>

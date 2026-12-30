@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import { countedReplies } from "@/lib/email/notify.server";
@@ -30,7 +31,7 @@ export const campaignReplies = defineKind({
     title: words.title(campaign.title),
     detail: words.detail,
     action: words.action,
-    href: `/staff/supporters/campaigns/${campaign.slug}?tab=look`,
+    href: `${staffHref.campaign(campaign.slug)}?tab=look`,
   }),
   sweep: () => countCampaignReplies(),
 });

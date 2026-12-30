@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -31,7 +32,7 @@ export default async function ConferencesPage() {
         <PageHead
           intro={copy.intro}
           action={
-            <ButtonLink variant="primary" fit href="/staff/outreach/conferences/new">
+            <ButtonLink variant="primary" fit href={staffHref.newConference}>
               {conferencesCopy.conferenceForm.newTitle}
             </ButtonLink>
           }

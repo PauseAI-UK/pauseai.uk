@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { hasPart, type Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import type { SupporterBroadcastRow } from "@/lib/broadcasts/supporter-pages.server";
@@ -23,7 +24,7 @@ const COLUMNS = (organisation: Organisation): ListColumn<SupporterBroadcastRow>[
       <span className={styles.stack}>
         {/* Its channel's picture before its name, as on the list of broadcasts; the line under says it in words. */}
         <IconText tall icon={<ChannelIcon channel={m.channel} size={16} />}>
-          <StaffLink href={`/staff/supporters/broadcasts/${m.messageId}`}>{m.title || copy.untitled}</StaffLink>
+          <StaffLink href={staffHref.broadcast(m.messageId)}>{m.title || copy.untitled}</StaffLink>
         </IconText>
         <Muted>
           {copy.channels[m.channel]}
@@ -41,7 +42,7 @@ const COLUMNS = (organisation: Organisation): ListColumn<SupporterBroadcastRow>[
         <span className={styles.stack}>
           <CopyStatus copyOf={m} />
           {copyWent(m) && (
-            <StaffLink href={`/staff/supporters/broadcasts/${m.messageId}/${m.copyId}`}>{copy.threadLink}</StaffLink>
+            <StaffLink href={staffHref.broadcastCopy(m.messageId, m.copyId)}>{copy.threadLink}</StaffLink>
           )}
         </span>
       );

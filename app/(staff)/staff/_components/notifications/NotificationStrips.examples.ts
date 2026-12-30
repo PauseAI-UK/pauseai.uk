@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { NotificationStrip } from "@/lib/notifications/records.server";
 
 /**
@@ -11,7 +12,7 @@ export const exampleStrips: NotificationStrip[] = [
     title: 'Check "PauseCon doors" replies',
     detail: "Answer them, and record if they responded to the ask.",
     action: "See replies",
-    href: "/staff/politicians/mailings/1?tab=look",
+    href: `${staffHref.mailing(1)}?tab=look`,
     tone: "blue",
     yours: true,
     count: 2,
@@ -27,7 +28,7 @@ export const exampleStrips: NotificationStrip[] = [
     title: "The import 'Luma events' failed",
     detail: "Fix the problem and get the run to work to clear this notification.",
     action: "See its runs",
-    href: "/staff/admin/scheduled-jobs/luma",
+    href: staffHref.scheduledJob("luma"),
     tone: "red",
     yours: false,
     count: 1,

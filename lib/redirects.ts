@@ -3,6 +3,7 @@
 // organisation's folder. A redirect in next.config.ts would see the address
 // the proxy had made on some hosts, Netlify's among them, and the visitor's
 // on others, so none is there.
+import { staffHref } from "@/lib/staff-links";
 import { FIRST_CAMPAIGN_SLUG } from "@/lib/content/pauseai-uk/campaigns";
 import { MARCH_PATH, MARCH_SHORT_PATH } from "@/lib/content/pauseai-uk/redirect-addresses";
 import type { Organisation } from "@/lib/organisations";
@@ -22,10 +23,10 @@ export type Redirect = { source: string; destination: string; permanent: boolean
 // of their own, which every organisation's staff pages have.
 const EVERY_SITE: Redirect[] = [
   { source: "/images/staff/:path*", destination: `${STAFF_IMAGES}/:path*`, permanent: true },
-  { source: "/staff/supporters/campaigns/letters", destination: "/staff/supporters/campaigns", permanent: true },
+  { source: `${staffHref.campaigns}/letters`, destination: staffHref.campaigns, permanent: true },
   {
-    source: "/staff/politicians/correspondence/one-off",
-    destination: "/staff/politicians/correspondence?type=one-off",
+    source: `${staffHref.correspondence}/one-off`,
+    destination: `${staffHref.correspondence}?type=one-off`,
     permanent: true,
   },
 ];

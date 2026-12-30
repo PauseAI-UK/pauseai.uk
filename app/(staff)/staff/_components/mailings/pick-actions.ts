@@ -6,6 +6,7 @@
 // requireStaff() before anything else (tests/checks/staff-auth.test.ts).
 // Apart from the rest of the mailing pages' actions (./actions.ts), which
 // send and answer, so that the list doesn't reach what sends.
+import { staffHref } from "@/lib/staff-links";
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { ownId, ownNumber } from "@/lib/staff-forms";
@@ -45,7 +46,7 @@ export async function deleteMailingDraft(form: FormData): Promise<FormResult<"no
   const deleted = await deleteDraft(id, email);
   refreshStaff();
   if (!deleted && (await mailingAudience(id))) return refused("not-draft");
-  redirect("/staff/politicians/mailings");
+  redirect(staffHref.mailings);
 }
 
 /** The form's fields but `skip`, as the politicians list's parameters. */
@@ -71,7 +72,7 @@ export async function newMailing(form: FormData): Promise<never> {
   const picks = found ? picksOf(await foundIds(params), params) : picksOf([]);
   const { id } = await createDraft(email, picks, {});
   refreshStaff();
-  redirect(found ? filtersPath("/staff/politicians/people", params, { mailing: String(id) }) : pageOf(id));
+  redirect(found ? filtersPath(staffHref.politicians, params, { mailing: String(id) }) : pageOf(id));
 }
 
 /**
@@ -122,7 +123,7 @@ export async function untickAll(mailing: number): Promise<FormResult<"gone">> {
 export async function pasteNames(form: FormData): Promise<FormResult<"gone">> {
   await requireStaff("politicians/mailings");
   const text = form.get("names");
-  const back = staffBack(String(form.get("back") ?? ""), "/staff/politicians/people");
+  const back = staffBack(String(form.get("back") ?? ""), staffHref.politicians);
   if (typeof text !== "string") throw new Error("Paste names came without the names");
   const url = new URL(back, "http://staff");
   const mailing = Number(url.searchParams.get("mailing"));

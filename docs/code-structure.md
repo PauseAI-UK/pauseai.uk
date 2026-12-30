@@ -298,6 +298,11 @@ text may be written in the page.
   (`lib/organisation-names.ts`). `tests/checks/organisation-names.test.ts`
   fails on "PauseAI UK" or "pauseai.uk" in a copy file or a staff
   component, but for the files it lists as PauseAI UK's own.
+- **A staff page's address** is written only by its helper in `staffHref`
+  (`lib/staff-links.ts`): a link, a redirect, SQL or a test takes it from
+  there, such as `staffHref.supporter(id)`. A new page adds its line, and
+  `tests/checks/staff-addresses.test.ts` fails on an address written out
+  anywhere else.
 - **March to Freeze AI's address** is written only in its entry in
   `lib/organisations.ts`, as it may change. Code and tests take it from
   `ALLIANCE_HOST` or `ALLIANCE_ORIGIN` (`lib/site-hosts.ts`), and

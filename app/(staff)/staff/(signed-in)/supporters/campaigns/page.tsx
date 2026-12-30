@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { now } from "@/lib/now";
@@ -28,7 +29,7 @@ export default async function CampaignsPage() {
         <PageHead
           intro={campaignsCopy.campaigns.intro}
           action={
-            <ButtonLink variant="primary" fit href="/staff/supporters/campaigns/new">
+            <ButtonLink variant="primary" fit href={staffHref.newCampaign}>
               {campaignsCopy.campaignForm.newTitle}
             </ButtonLink>
           }

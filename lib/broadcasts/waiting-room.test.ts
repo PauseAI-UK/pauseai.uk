@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import {
   asksToJoin,
@@ -32,8 +33,8 @@ describe("onlyTheButtons", () => {
 
 describe("waitingPersonPath", () => {
   it("opens the waiting room on someone's row, and at a message, by its bubble's anchor", () => {
-    expect(waitingPersonPath(11)).toBe("/staff/supporters/waiting-room?person=11");
-    expect(waitingPersonPath(11, 36)).toBe(`/staff/supporters/waiting-room?person=11#${waitingMessageAnchor(36)}`);
+    expect(waitingPersonPath(11)).toBe(`${staffHref.waitingRoom}?person=11`);
+    expect(waitingPersonPath(11, 36)).toBe(`${staffHref.waitingRoom}?person=11#${waitingMessageAnchor(36)}`);
   });
 });
 

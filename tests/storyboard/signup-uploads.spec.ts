@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -33,7 +34,7 @@ const SIGNUP_KIND_NAMES = { paper: copy.kind.paper, whatsapp: copy.kind.whatsapp
 
 /** Goes to the page and picks what's being imported, paper sign-ups unless it's a WhatsApp group. */
 async function openImport(page: Page, kind: Kind = "paper") {
-  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
+  await page.goto(`${BASE}${staffHref.importSignups}`);
   await page.getByRole("radio", { name: SIGNUP_KIND_NAMES[kind] }).click();
 }
 
@@ -77,7 +78,7 @@ test("A flyering file, linked to an event", async ({ page, flowDatabase, request
   await importLuma(request, BASE);
   story("Staff open Import sign-ups, under Supporters in the navigation. First it asks where the people signed up.");
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
-  await page.goto(`${BASE}/staff/supporters/people`);
+  await page.goto(`${BASE}${staffHref.supporters}`);
   // On a phone the navigation is behind the bar's menu.
   const navLink = page.getByRole("link", { name: new RegExp(`^${shellCopy.nav.parts["supporters/import-sign-ups"]}`) });
   if (!(await navLink.first().isVisible())) await page.locator("nav details > summary").click();
@@ -126,7 +127,7 @@ test("A flyering file, linked to an event", async ({ page, flowDatabase, request
   await frame(page, "On the supporter's page");
 
   story("The page links to every import so far, by the date on the forms.");
-  await page.goto(`${BASE}/staff/supporters/import-sign-ups`);
+  await page.goto(`${BASE}${staffHref.importSignups}`);
   await page.getByRole("link", { name: copy.uploads.see }).click();
   await expect(page.getByRole("link", { name: "Flyering at Camden Town" })).toBeVisible();
   await frame(page, "Past imports");
@@ -380,7 +381,7 @@ test("March to Freeze AI's list, and a longer copy of it", async ({ page, flowDa
   story(
     "March to Freeze AI has a list of people who signed up on pauseai.info, with a ZIP code for some. Its staff open Import sign-ups, which offers paper forms and a bulk upload, and choose a bulk upload. The file's columns are named as the US names them.",
   );
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.importSignups);
   await expect(page.getByRole("radio", { name: copy.kind.whatsapp })).toHaveCount(0);
   await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await frame(page, "A bulk upload chosen, of paper forms and a bulk upload");
@@ -436,7 +437,7 @@ test("March to Freeze AI's list, and a longer copy of it", async ({ page, flowDa
     email_hash: sql("email_hash('kim.gone@example.com')"),
     org_id: alliance.id,
   });
-  await page.goto(`${addressOf(alliance)}/staff/supporters/import-sign-ups`);
+  await page.goto(`${addressOf(alliance)}${staffHref.importSignups}`);
   await page.getByRole("radio", { name: copy.kind.bulk }).click();
   await choose("treaty-list-longer.csv");
   await expect(page.getByRole("button", { name: copy.preview.importOnly(1) })).toBeVisible();
@@ -454,7 +455,7 @@ test("March to Freeze AI's paper forms", async ({ page, flowDatabase }) => {
   story(
     "March to Freeze AI's volunteers collected sign-ups on paper at a stall in San Francisco. Its staff choose paper forms, and the page asks for a ZIP code and a state, as the US names them.",
   );
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/import-sign-ups");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.importSignups);
   await page.getByRole("radio", { name: copy.kind.paper }).click();
   await page.getByRole("button", { name: copy.help.more }).click();
   await frame(page, "Paper forms: every column name, as the US names them");

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { FIRST_PROVIDER } from "@/lib/providers";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, expect, it, vi } from "vitest";
@@ -105,7 +106,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
         title: words.broadcastWaiting.title("March day"),
         detail: words.broadcastWaiting.detail[reason]("March day"),
         action: words.seeBroadcast,
-        href: `/staff/supporters/broadcasts/${id}`,
+        href: staffHref.broadcast(id),
         extra: words.broadcastWaiting.extra[reason](stops(null, reason), said),
       });
     }
@@ -129,7 +130,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
         "Rate limit hit",
       ),
       action: words.seeBroadcast,
-      href: `/staff/supporters/broadcasts/${told}`,
+      href: staffHref.broadcast(told),
       extra: words.broadcastHeldBack.extra(
         staffTime(finishAt({ dueAt: DUE, finishMinutes: null }), PAUSEAI_UK_ORGANISATION),
       ),
@@ -172,7 +173,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.broadcastGaveUp.title["limit"]("March day"),
       detail: words.broadcastGaveUp.detail("March day", "limit", "whatsapp"),
       action: words.broadcastGaveUp.action,
-      href: `/staff/supporters/broadcasts/${id}`,
+      href: staffHref.broadcast(id),
       extra: [words.broadcastGaveUp.notReached(3)],
     });
     expect(broadcastGaveUp.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([
@@ -213,7 +214,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateSubmitted.title("march, march, for some"),
       detail: words.templateSubmitted.detail("jo@pauseai.uk"),
       action: words.templateSubmitted.action,
-      href: `/staff/supporters/broadcasts/${text}`,
+      href: staffHref.broadcast(text),
       extra: [SAID, SAID],
     });
     // One made in WhatsApp Manager has no one who sent it.
@@ -251,9 +252,9 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateApproved.title("march"),
       detail: words.templateApproved.detail,
       action: words.templateApproved.action,
-      href: `/staff/supporters/broadcasts/${draft}`,
+      href: staffHref.broadcast(draft),
       extra: [SAID],
-      links: [`/staff/supporters/broadcasts/${draft}`],
+      links: [staffHref.broadcast(draft)],
     });
     await notify(templateApproved, { template }, { variant: first });
     await sweepNotifications([templateApproved]);
@@ -276,9 +277,9 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateRejected.title("march"),
       detail: words.templateRejected.detail(rejectionWords("SCAM")),
       action: words.updateTemplate,
-      href: `/staff/supporters/broadcasts/${text}`,
+      href: staffHref.broadcast(text),
       extra: [words.templateRejected.unscheduled(2), SAID],
-      links: [`/staff/supporters/broadcasts/${text}`],
+      links: [staffHref.broadcast(text)],
     });
     expect(templateRejected.words(found, {}, PAUSEAI_UK_ORGANISATION)?.extra).toEqual([SAID]);
     // A variant it isn't asked about, or one in another state, isn't it.
@@ -309,7 +310,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templatePaused.title("march"),
       detail: words.templatePaused.detail("march", 1),
       action: words.updateTemplate,
-      href: `/staff/supporters/broadcasts/${text}`,
+      href: staffHref.broadcast(text),
     });
     expect(templateStopped.words(found, {}, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
       words.templatePaused.detail("march", 0),
@@ -332,7 +333,7 @@ describeWithDatabase("a broadcast's and a template's notifications", () => {
       title: words.templateQuality.title("march"),
       detail: words.templateQuality.detail(true),
       action: words.seeBroadcast,
-      href: `/staff/supporters/broadcasts/${text}`,
+      href: staffHref.broadcast(text),
     });
     expect(templateQuality.words(found, { quality: "YELLOW" }, PAUSEAI_UK_ORGANISATION)?.detail).toBe(
       words.templateQuality.detail(false),

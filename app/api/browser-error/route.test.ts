@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -11,7 +12,7 @@ const REPORT = {
   name: "TypeError",
   words: "can't access property 3 of rows",
   stack: "TypeError: can't access property 3 of rows\n    at a (https://pauseai.uk/_next/static/chunks/4f2a.js:1:2345)",
-  path: "/staff/politicians/people/4127",
+  path: staffHref.politician(4127),
 };
 
 function post(body: unknown, headers: Record<string, string> = OURS) {
@@ -35,7 +36,7 @@ describeWithDatabase("POST /api/browser-error", () => {
     expect(await kept()).toEqual([
       {
         kind: "browser-page",
-        route: "/staff/politicians/people/<n>",
+        route: `${staffHref.politicians}/<n>`,
         name: "TypeError",
         words: "can't access property <n> of rows",
         browser: "Firefox 131",

@@ -1,7 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import { lumaCalendarOf, type Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { EVENTS_LIST } from "@/lib/events/list-search";
-import { eventHref } from "@/lib/staff-sections";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
@@ -127,7 +127,7 @@ export function EventMarks({
 export function EventName({ event }: { event: StaffEvent }) {
   return (
     <span className={styles.name}>
-      <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+      <StaffLink href={staffHref.event(event.id)}>{event.name}</StaffLink>
       <EventMarks event={event} />
     </span>
   );
@@ -171,11 +171,7 @@ export function Hosts({ hosts }: { hosts: EventHost[] }) {
           <Fragment key={i}>
             {i > 0 && ", "}
             <span>
-              {host.supporterId ? (
-                <StaffLink href={`/staff/supporters/people/${host.supporterId}`}>{name}</StaffLink>
-              ) : (
-                name
-              )}
+              {host.supporterId ? <StaffLink href={staffHref.supporter(host.supporterId)}>{name}</StaffLink> : name}
             </span>
           </Fragment>
         );

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -9,7 +10,7 @@ describe("EraseLink", () => {
     await render(<EraseLink supporterId={7} />);
     await expect
       .element(page.getByRole("link", { name: erasureCopy.erase.title }))
-      .toHaveAttribute("href", "/staff/supporters/people/7/erase");
+      .toHaveAttribute("href", staffHref.eraseSupporter(7));
     await expect.element(page.getByText(erasureCopy.erase.note)).toBeVisible();
   });
 });

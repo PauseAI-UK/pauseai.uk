@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { hasPart, isOwnAddress, type Organisation } from "@/lib/organisations";
 import Marked, { type MarkedParts } from "@/components/ui/Marked";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -16,13 +17,9 @@ const copy = emailCopy.gmail;
 
 /** The pages the words on what's kept lead to. */
 const KEPT_UNDER: MarkedParts = {
-  "one-off": (words) => <StaffLink href="/staff/politicians/correspondence?type=one-off">{words}</StaffLink>,
-  mailings: () => (
-    <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>
-  ),
-  broadcasts: () => (
-    <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
-  ),
+  "one-off": (words) => <StaffLink href={`${staffHref.correspondence}?type=one-off`}>{words}</StaffLink>,
+  mailings: () => <StaffLink href={staffHref.mailings}>{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>,
+  broadcasts: () => <StaffLink href={staffHref.broadcasts}>{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>,
 };
 
 /**
@@ -120,7 +117,7 @@ export default function MyGmail({
             </ResultForm>
           </>
         ) : (
-          <GmailConnect back="/staff/me" lettersInbox={lettersInbox} />
+          <GmailConnect back={staffHref.me} lettersInbox={lettersInbox} />
         )}
       </div>
     </Card>

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { sql } from "@/tests/build";
@@ -115,8 +116,8 @@ describeWithDatabase("mailing replies", () => {
         strip.href,
       ]),
     ).toEqual([
-      [words.title("Edinburgh"), 1, true, `/staff/politicians/mailings/${edinburgh.mailing}?tab=look`],
-      [words.title("Debate"), 2, true, `/staff/politicians/mailings/${debate.mailing}?tab=look`],
+      [words.title("Edinburgh"), 1, true, `${staffHref.mailing(edinburgh.mailing)}?tab=look`],
+      [words.title("Debate"), 2, true, `${staffHref.mailing(debate.mailing)}?tab=look`],
     ]);
     // Answering Edinburgh's ends it, at the sweep.
     await reply(edinburgh.letter, "g6", "0 hours", true);

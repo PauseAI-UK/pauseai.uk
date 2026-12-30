@@ -1,8 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import { STAFF_WORDS_LOCALE } from "@/lib/staff-vocabulary";
 import type { Organisation } from "@/lib/organisations";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { askAnswersHref, ASK_STATUSES, askHref, INVITED, type AskStatus } from "@/lib/asks/asks";
+import { askAnswersHref, ASK_STATUSES, INVITED, type AskStatus } from "@/lib/asks/asks";
 import { askedWhen, askGroups } from "@/lib/asks/ask-groups";
 import type { AskWithCounts } from "@/lib/asks/summaries.server";
 import type { AskNotice } from "@/lib/asks/forms";
@@ -106,7 +107,7 @@ function AskRow({ ask, picked, organisation }: { ask: AskWithCounts; picked: boo
         {/* Its kind's picture before its title, as a broadcast's channel is before its; the line above says it in words, with its date. */}
         <h3 className={styles.title}>
           <IconText tall icon={<AskKindIcon kind={ask.kind} size="1.25em" />}>
-            <StaffLink href={askHref(ask.slug)}>{ask.title}</StaffLink>
+            <StaffLink href={staffHref.ask(ask.slug)}>{ask.title}</StaffLink>
           </IconText>
         </h3>
       </div>

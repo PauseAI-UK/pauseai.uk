@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import Marked from "@/components/ui/Marked";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
@@ -9,7 +10,6 @@ import type { FieldChange } from "@/lib/field-changes";
 import { FieldChanges, fieldLabel, fieldValue } from "../politicians/FieldChanges";
 import CampaignName from "../CampaignName";
 import { importPath } from "@/lib/import-runs";
-import { signupUploadPath } from "@/lib/supporters/signup-csv";
 import type { Linked, LoggedChange, Named } from "@/lib/oversight/audit-log.server";
 import type { CampaignTitles } from "@/lib/server/audit.server";
 import { accountHref } from "@/lib/accounts/list-search";
@@ -140,7 +140,7 @@ const politician: LeadOf<"add politician" | "edit politician" | "remove politici
   change,
 ) => ({
   parts: [
-    <Who key="about" named={change.politician} href="/staff/politicians/people" name={details.name} id={details.id} />,
+    <Who key="about" named={change.politician} href={staffHref.politicians} name={details.name} id={details.id} />,
   ],
   fields: ["id", "name"],
 });
@@ -150,7 +150,7 @@ const status: LeadOf<"set status"> = (details, change, organisation) => {
   const { status: answer } = details;
   return {
     parts: [
-      <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,
+      <Who key="about" named={change.politician} href={staffHref.politicians} name="" id={details.politicianId} />,
       <>
         <Marked
           words={answer === null ? politiciansCopy.politician.statusCleared : politiciansCopy.politician.statusSet}
@@ -176,9 +176,9 @@ const status: LeadOf<"set status"> = (details, change, organisation) => {
 const note: LeadOf<"add note" | "edit note" | "delete note"> = (details, change) => ({
   parts: [
     "politicianId" in details ? (
-      <Who named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />
+      <Who named={change.politician} href={staffHref.politicians} name="" id={details.politicianId} />
     ) : (
-      <Who named={change.supporter} href="/staff/supporters/people" name="" id={details.supporterId} />
+      <Who named={change.supporter} href={staffHref.supporters} name="" id={details.supporterId} />
     ),
   ],
   fields: ["noteId", "politicianId", "supporterId"],
@@ -243,7 +243,7 @@ const mailing: LeadOf<
   | "start mailing"
   | "finish mailing"
 > = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/politicians/mailings/${linked.id}`, copy.gone(String(details.id)))],
+  parts: [linkedPart(change, (linked) => staffHref.mailing(linked.id), copy.gone(String(details.id)))],
   fields: ["id"],
 });
 
@@ -260,12 +260,12 @@ const broadcast: LeadOf<
   | "change rolling broadcast times"
   | "unschedule broadcast"
 > = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/supporters/broadcasts/${linked.id}`, copy.gone(String(details.id)))],
+  parts: [linkedPart(change, (linked) => staffHref.broadcast(linked.id), copy.gone(String(details.id)))],
   fields: ["id"],
 });
 
 /** The conversation with a copy of a broadcast, by whom the reply is from. */
-const conversation = (linked: Linked) => `/staff/supporters/broadcasts/${linked.id}/${linked.in}`;
+const conversation = (linked: Linked) => staffHref.broadcastCopy(linked.id, linked.in!);
 
 /** A link to a conversation or thread, in the words the pages that list them use (`words`). */
 const onward = (href: string, words: string) => (
@@ -289,7 +289,7 @@ const broadcastReply: LeadOf<"deal with reply" | "answer reply" | "react to repl
         <Who
           key="about"
           named={change.linked.who}
-          href="/staff/supporters/people"
+          href={staffHref.supporters}
           // A texted copy's address, written as staff pages write a number; an email's as it is.
           name={phoneWords(change.linked.name, organisation.country)}
           id=""
@@ -307,27 +307,24 @@ const broadcastReply: LeadOf<"deal with reply" | "answer reply" | "react to repl
 const letterReply: LeadOf<"nothing to do on letter reply" | "answer letter reply"> = (details, change) => ({
   parts: change.linked
     ? [
-        <Who key="about" named={change.linked.who} href="/staff/politicians/people" name={change.linked.name} id="" />,
-        onward(
-          `/staff/politicians/mailings/${change.linked.id}/letters/${change.linked.in}`,
-          staffVocabulary.theLetter,
-        ),
+        <Who key="about" named={change.linked.who} href={staffHref.politicians} name={change.linked.name} id="" />,
+        onward(staffHref.mailingLetter(change.linked.id, change.linked.in!), staffVocabulary.theLetter),
       ]
     : [copy.gone(String(details.letterId))],
   fields: ["replyId", "letterId", "answerId"],
 });
 
 const ask: LeadOf<"add ask" | "edit ask" | "delete ask"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/politicians/asks/${linked.id}`, details.title, details.title)],
+  parts: [linkedPart(change, (linked) => staffHref.ask(linked.id), details.title, details.title)],
   fields: ["slug", "title"],
 });
 
 const campaign: LeadOf<"add campaign" | "edit campaign" | "delete campaign"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/supporters/campaigns/${linked.id}`, details.title, details.title)],
+  parts: [linkedPart(change, (linked) => staffHref.campaign(linked.id), details.title, details.title)],
   fields: ["slug", "title"],
 });
 
-const conferenceHref = (linked: Linked) => `/staff/outreach/conferences/${linked.id}`;
+const conferenceHref = (linked: Linked) => staffHref.conference(linked.id);
 
 const conference: LeadOf<"add conference" | "edit conference"> = (details, change) => ({
   parts: [linkedPart(change, conferenceHref, details.name, details.name)],
@@ -347,7 +344,7 @@ const bedDecision: LeadOf<"decide conference bed"> = (details, change) => ({
   parts: [
     linkedPart(change, conferenceHref, details.slug),
     change.linked?.who ? (
-      <Who key="who" named={change.linked.who} href="/staff/supporters/people" name="" id={details.signup} />
+      <Who key="who" named={change.linked.who} href={staffHref.supporters} name="" id={details.signup} />
     ) : (
       <>
         <strong>{fieldLabel("signup")}</strong> {copy.gone(String(details.signup))}
@@ -358,7 +355,7 @@ const bedDecision: LeadOf<"decide conference bed"> = (details, change) => ({
 });
 
 const event: LeadOf<"set event owner" | "set event doc"> = (details, change) => ({
-  parts: [linkedPart(change, (linked) => `/staff/outreach/events/${encodeURIComponent(linked.id)}`, details.eventId)],
+  parts: [linkedPart(change, (linked) => staffHref.event(linked.id), details.eventId)],
   fields: ["eventId"],
 });
 
@@ -379,7 +376,7 @@ const optOut: LeadOf<"record opt-out"> = (details, change) => ({
 /** About a politician, and the address added to or removed from theirs. */
 const politicianAddress: LeadOf<"add politician address" | "remove politician address"> = (details, change) => ({
   parts: [
-    <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,
+    <Who key="about" named={change.politician} href={staffHref.politicians} name="" id={details.politicianId} />,
     details.address,
   ],
   fields: ["politicianId", "address"],
@@ -406,7 +403,7 @@ const waitingPerson: LeadOf<
       <Who
         key="about"
         named={person.supporter === null ? null : { id: person.supporter, name: shown }}
-        href="/staff/supporters/people"
+        href={staffHref.supporters}
         name={shown}
         id=""
       />,
@@ -429,7 +426,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "add politician address": politicianAddress,
   "remove politician address": politicianAddress,
   "view supporter": (details, change) => ({
-    parts: [<Who key="about" named={change.supporter} href="/staff/supporters/people" name="" id={details.id} />],
+    parts: [<Who key="about" named={change.supporter} href={staffHref.supporters} name="" id={details.id} />],
     fields: ["id"],
   }),
   "add note": note,
@@ -475,7 +472,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "import web form letters": none,
   "import sign-ups": (details) => ({
     parts: [
-      <StaffLink key="upload" href={signupUploadPath(details.uploadId)}>
+      <StaffLink key="upload" href={staffHref.signupUpload(details.uploadId)}>
         {PAST_IMPORTS}
       </StaffLink>,
     ],

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { partWords, unmarked } from "@/lib/marked";
 import { describe, expect, it, vi } from "vitest";
@@ -60,7 +61,7 @@ describe("KeyCard", () => {
       .toHaveAttribute("href", "https://luma.com/marchtofreezeai");
     await expect
       .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.usedBy, "job") }))
-      .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
+      .toHaveAttribute("href", staffHref.scheduledJob("luma"));
     await expect.element(page.getByText("Pasted by jo@pauseai.uk, 9 Dec 2026, 14:30")).toBeVisible();
     await expect.element(page.getByText(keysCopy.source.none)).toBeVisible();
     await expect.element(page.getByRole("button", { name: keysCopy.paste.replace })).toBeVisible();

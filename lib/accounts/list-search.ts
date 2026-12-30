@@ -1,12 +1,13 @@
 // The staff accounts' list: its page, its URL's parameters and its sortable
 // columns (defineStaffList, lib/staff-lists.ts), and what its URL says.
+import { staffHref } from "@/lib/staff-links";
 import type { GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SortOf } from "@/lib/staff-lists";
 import type { SortSpec } from "@/lib/staff-sort";
 
 /** The staff accounts. It's by address unless another sort is chosen. */
 export const ACCOUNTS_LIST = defineStaffList({
-  path: "/staff/admin/accounts",
+  path: staffHref.accounts,
   params: { notice: "one", sort: "one", dir: "one" },
   sorts: {
     columns: { email: "asc", lastSeen: "desc" },
@@ -30,7 +31,7 @@ export function accountsSearch(params: GivenParams): {
 
 /** A staff member's page, for admins: their address, which is what names their account. */
 export function accountHref(email: string): string {
-  return `/staff/admin/accounts/${encodeURIComponent(email)}`;
+  return staffHref.account(email);
 }
 
 /** The address a staff member's page names, as its URL has it. */

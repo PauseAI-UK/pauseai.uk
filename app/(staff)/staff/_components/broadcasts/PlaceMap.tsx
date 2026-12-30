@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import { createContext, useContext } from "react";
 import type { TextPlace } from "@/lib/broadcasts/text-parts";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -24,7 +25,7 @@ function StreetMap({ place }: { place: TextPlace }) {
           <img
             key={`${tile.x}/${tile.y}`}
             className={styles.tile}
-            src={`/staff/supporters/broadcasts/map-tiles/${around.zoom}/${tile.x}/${tile.y}`}
+            src={staffHref.mapTile(around.zoom, tile.x, tile.y)}
             alt=""
             style={{ left: tile.left, top: tile.top }}
           />

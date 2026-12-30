@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -47,7 +48,7 @@ describe("SupporterLetterThread", () => {
     ]);
     await expect
       .element(page.getByRole("link", { name: "Jane Smith <jane@example.com>" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
     await expect.element(page.getByText(copy.supporterNoText)).toBeVisible();
   });
 

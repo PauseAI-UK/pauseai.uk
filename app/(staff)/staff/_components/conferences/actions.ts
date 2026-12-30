@@ -6,6 +6,7 @@
 // (lib/form-result.ts) or redirects. What a form fills in itself, such as
 // an ID, is thrown on when it isn't that; what staff typed that can't be
 // taken, and a conference that's gone, is a reason.
+import { staffHref } from "@/lib/staff-links";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { conferenceFrom, conferenceSlugFrom } from "@/lib/conferences/forms";
@@ -17,7 +18,7 @@ import { refused, type FormResult } from "@/lib/form-result";
 import { ownId, ownText, ownWatch } from "@/lib/staff-forms";
 import { refreshStaff } from "../ui/refresh-staff";
 
-const LIST = "/staff/outreach/conferences";
+const LIST = staffHref.conferences;
 
 /**
  * New conference: makes it, by its form, and opens its page. Refused

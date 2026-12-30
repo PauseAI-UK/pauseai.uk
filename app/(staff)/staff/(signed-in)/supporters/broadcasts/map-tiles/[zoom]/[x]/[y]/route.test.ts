@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { ALL_BUT_ADMIN, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -7,7 +8,7 @@ import { GET } from "./route";
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 
 const open = (zoom: string, x: string, y: string) =>
-  GET(new Request(`https://pauseai.uk/staff/supporters/broadcasts/map-tiles/${zoom}/${x}/${y}`), {
+  GET(new Request(`https://pauseai.uk${staffHref.mapTile(zoom, x, y)}`), {
     params: Promise.resolve({ zoom, x, y }),
   });
 

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
@@ -7,7 +8,7 @@ import { phoneWords } from "@/lib/phone";
 import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
-import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import { WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { Waiting } from "@/lib/notifications/kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
@@ -149,7 +150,7 @@ function Person({
       half
       title={
         person.supporterId ? (
-          <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>{whoOf(person, organisation)}</StaffLink>
+          <StaffLink href={staffHref.supporter(person.supporterId)}>{whoOf(person, organisation)}</StaffLink>
         ) : (
           whoOf(person, organisation)
         )
@@ -286,7 +287,7 @@ export default function WaitingRoom({
   const tabs = WAITING_STATES.map((key) => ({
     key,
     label: copy.tabs[key],
-    href: key === "held" ? WAITING_ROOM_PATH : `${WAITING_ROOM_PATH}?show=${key}`,
+    href: key === "held" ? staffHref.waitingRoom : `${staffHref.waitingRoom}?show=${key}`,
     // Only those to check are counted, as they wait for staff; none, no count.
     badge: key === "held" ? counts.held || undefined : undefined,
     badgeTone: !waiting || waiting.yours > 0 ? ("orange" as const) : ("grey" as const),

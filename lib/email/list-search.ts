@@ -2,6 +2,7 @@
 // pages, their URL's parameters and sortable columns (defineStaffList,
 // lib/staff-lists.ts), and what the URL's filters mean. What they filter by
 // is ./block-filters.ts.
+import { staffHref } from "@/lib/staff-links";
 import { pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import { BACKENDS, BLOCK_KINDS, FOUND_BY, type BlocksFilter } from "./block-filters";
@@ -22,13 +23,13 @@ const BLOCKS = {
 
 /** Supporters' blocked addresses, and the numbers WhatsApp couldn't reach. */
 export const BLOCKED_ADDRESSES_LIST = defineStaffList({
-  path: "/staff/supporters/blocked-addresses",
+  path: staffHref.blockedAddresses,
   ...BLOCKS,
 });
 
 /** Politicians' blocked addresses. */
 export const ADDRESSES_TO_FIX_LIST = defineStaffList({
-  path: "/staff/politicians/addresses-to-fix",
+  path: staffHref.addressesToFix,
   ...BLOCKS,
 });
 

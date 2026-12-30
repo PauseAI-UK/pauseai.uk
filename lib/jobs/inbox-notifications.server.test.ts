@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -53,7 +54,7 @@ describeWithDatabase("mail in the letters inbox not understood", () => {
       `- a@example.com, "Hi": ${words.reasons.stranger}. https://mail.google.com/mail/?authuser=letters%40pauseai.uk#all/m0`,
     );
     // No button: the list is what it's about, and no page lists it.
-    expect(sent[0].TextBody).not.toContain("/staff/admin/scheduled-jobs");
+    expect(sent[0].TextBody).not.toContain(staffHref.scheduledJobs);
     const strips = await stripsOf({ kinds: [lettersNotUnderstood] }, JO);
     expect(strips).toEqual([
       expect.objectContaining({

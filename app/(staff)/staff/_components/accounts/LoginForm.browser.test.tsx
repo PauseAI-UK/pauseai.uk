@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -22,10 +23,8 @@ describe("LoginForm", () => {
   });
 
   it("passes on the page to go to once logged in", async () => {
-    await render(<LoginForm domains={UK} next="/staff/supporters/campaigns/letters" />);
-    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(
-      "/staff/supporters/campaigns/letters",
-    );
+    await render(<LoginForm domains={UK} next={staffHref.campaign("letters")} />);
+    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(staffHref.campaign("letters"));
   });
 
   it("on a local build, takes an address to print a link for, and says once it's printed", async () => {

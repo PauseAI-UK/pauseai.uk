@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
@@ -8,7 +9,6 @@ import StaffLink from "../ui/StaffLink";
 import TestTag from "../ui/TestTag";
 import { lettersCopy } from "./copy";
 
-const PATH = "/staff/politicians/correspondence/one-off";
 const copy = lettersCopy.oneOff;
 
 /** The list's columns, as the style guide orders them: the thread, who's in it, whether a politician answered, its length and when, then where it was read. */
@@ -17,7 +17,7 @@ const oneOffColumns = (organisation: Organisation): ListColumn<OneOffThreadRow>[
     key: "subject",
     label: copy.columns.subject,
     words: "line",
-    cell: (t) => <StaffLink href={`${PATH}/${t.id}`}>{t.subject || copy.noSubject}</StaffLink>,
+    cell: (t) => <StaffLink href={staffHref.oneOff(t.id)}>{t.subject || copy.noSubject}</StaffLink>,
   },
   {
     key: "politician",
@@ -29,7 +29,7 @@ const oneOffColumns = (organisation: Organisation): ListColumn<OneOffThreadRow>[
       ) : (
         t.people.map((person) => (
           <div key={person.id}>
-            <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
+            <StaffLink href={staffHref.politician(person.id)}>{person.name}</StaffLink>
             <TestTag isTest={person.isTest} />
           </div>
         ))

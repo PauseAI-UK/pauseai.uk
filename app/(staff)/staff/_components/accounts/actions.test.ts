@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { gmailAccounts } from "@/lib/email/gmail-accounts.server";
@@ -70,13 +71,13 @@ describeWithDatabase("staff accounts' Server Actions", () => {
   it("addStaffAccountNow adds an account, setPermissionsNow sets what it opens, and removeStaffAccountNow removes one, as an admin", async () => {
     await ticks("jo@pauseai.uk", ["admin"]);
     expect(await expectRedirect(() => addStaffAccountNow(form({ email: "Samuel.Whitlock@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts/samuel.whitlock%40pauseai.uk",
+      staffHref.account("samuel.whitlock@pauseai.uk"),
     );
     expect(
       await expectRedirect(() =>
         setPermissionsNow(form({ email: "samuel.whitlock@pauseai.uk", "permission:supporters": "on" })),
       ),
-    ).toBe("/staff/admin/accounts/samuel.whitlock%40pauseai.uk");
+    ).toBe(staffHref.account("samuel.whitlock@pauseai.uk"));
     expect(
       await query(
         "SELECT a.email, p.permissions, a.added_by FROM staff_accounts a JOIN staff_permissions p USING (email) ORDER BY email",
@@ -90,17 +91,17 @@ describeWithDatabase("staff accounts' Server Actions", () => {
     expect(await setPermissionsNow(form({ email: "jo@pauseai.uk" }))).toEqual(refused("last-admin"));
     // Removed, the list says what that leaves them; one that isn't there, the same; the last admin isn't removed.
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts?notice=removed",
+      `${staffHref.accounts}?notice=removed`,
     );
     expect(await expectRedirect(() => removeStaffAccountNow(form({ email: "samuel.whitlock@pauseai.uk" })))).toBe(
-      "/staff/admin/accounts?notice=removed",
+      `${staffHref.accounts}?notice=removed`,
     );
     // Setting what a removed account opens goes to the list, which says it's been removed.
     expect(
       await expectRedirect(() =>
         setPermissionsNow(form({ email: "samuel.whitlock@pauseai.uk", "permission:supporters": "on" })),
       ),
-    ).toBe("/staff/admin/accounts?notice=removed");
+    ).toBe(`${staffHref.accounts}?notice=removed`);
     expect(await removeStaffAccountNow(form({ email: "jo@pauseai.uk" }))).toEqual(refused("last-admin"));
     expect(await query("SELECT count(*)::int AS n FROM staff_accounts")).toEqual([{ n: 1 }]);
     // An address not at pauseai.uk is refused; so is one that's no address at all, or nothing.
@@ -130,7 +131,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
       await query("SELECT count(*)::int AS n FROM staff_sessions WHERE email = 'samuel.whitlock@pauseai.uk'"),
     ).toEqual([{ n: 1 }]);
     await ticks("jo@pauseai.uk", ["admin/accounts"]);
-    expect(await expectRedirect(end)).toBe("/staff/admin/accounts/samuel.whitlock%40pauseai.uk");
+    expect(await expectRedirect(end)).toBe(staffHref.account("samuel.whitlock@pauseai.uk"));
     expect(
       await query("SELECT count(*)::int AS n FROM staff_sessions WHERE email = 'samuel.whitlock@pauseai.uk'"),
     ).toEqual([{ n: 0 }]);
@@ -143,7 +144,7 @@ describeWithDatabase("staff accounts' Server Actions", () => {
 
   it("disconnects your own Gmail", async () => {
     await connectTestGmail("jo@pauseai.uk");
-    expect(await expectRedirect(disconnectMyGmail)).toBe("/staff/me?gmail=disconnected");
+    expect(await expectRedirect(disconnectMyGmail)).toBe(`${staffHref.me}?gmail=disconnected`);
     expect(await gmailAccounts()).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });

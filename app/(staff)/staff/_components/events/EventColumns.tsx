@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import {
@@ -14,7 +15,6 @@ import { among } from "@/lib/list-params";
 import type { EventsSearch } from "@/lib/events/list-search";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
-import { eventHref } from "@/lib/staff-sections";
 import EventsTable, { EventMarks, Missing, Venue } from "./EventsTable";
 import Empty from "../ui/Empty";
 import ExternalLink from "../ui/ExternalLink";
@@ -96,7 +96,7 @@ function List({
       }
     >
       <span className={tableStyles.inline}>
-        <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+        <StaffLink href={staffHref.event(event.id)}>{event.name}</StaffLink>
         <EventMarks event={event} />
       </span>
     </Row>

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
@@ -22,15 +23,13 @@ describeWithDatabase("GET /staff/politicians/people/download", () => {
     await addTestPolitician({ name: "Lord Example", house: "lords", constituency: null, airtableId: "recLord" });
     const csv = await downloadAs(
       GET,
-      "https://pauseai.uk/staff/politicians/people/download?format=csv&house=lords&party=Labour+(Co-op)",
+      `https://pauseai.uk${staffHref.politiciansDownload}?format=csv&house=lords&party=Labour+(Co-op)`,
     );
     expect(csv.headers.get("Content-Disposition")).toMatch(
       /filename="politicians_house_of_lords_party_labour_co_op_\d/,
     );
     expect(await csv.text()).toContain("Lord Example");
-    const cards = await (
-      await downloadAs(GET, "https://pauseai.uk/staff/politicians/people/download?format=vcf")
-    ).text();
+    const cards = await (await downloadAs(GET, `https://pauseai.uk${staffHref.politiciansDownload}?format=vcf`)).text();
     expect(cards).toMatch(/^FN:PauseAI \w{4} - Polly Placeholder$/m);
     expect(cards).toContain("ORG:House of Commons");
   });
@@ -39,7 +38,7 @@ describeWithDatabase("GET /staff/politicians/people/download", () => {
     await addTestPolitician();
     const { id } = await createDraft("jo@pauseai.uk", { list: "politicians", params: {} }, {});
     await keepPasted(id, ["Polly Placeholder MP"]);
-    const url = `https://pauseai.uk/staff/politicians/people/download?mailing=${id}&tab=pasted`;
+    const url = `https://pauseai.uk${staffHref.politiciansDownload}?mailing=${id}&tab=pasted`;
     const csv = await (await downloadAs(GET, `${url}&format=csv`)).text();
     expect(csv).toContain(`${politiciansCopy.choosing.pastedBy.name} “Polly Placeholder MP”`);
     expect(await (await downloadAs(GET, `${url}&format=vcf`)).text()).toMatch(

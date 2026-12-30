@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import type { SendHooks } from "./email.server";
@@ -51,7 +52,7 @@ export const addressBlocked = defineKind({
     title: words.title(blocked.name),
     detail: words.detail,
     action: words.action,
-    href: `/staff/politicians/people/${blocked.id}`,
+    href: staffHref.politician(blocked.id),
     extra: [
       words.address(blocked.address),
       words.said(blocked.reason),

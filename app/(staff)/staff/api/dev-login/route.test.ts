@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -32,8 +33,8 @@ describeWithDatabase("POST /staff/api/dev-login", () => {
 
   it("goes on to the staff page it's given", async () => {
     vi.stubEnv("DATA_FIXTURES", "1");
-    const res = await post(form("jo@pauseai.uk", "/staff/politicians/people?house=lords"));
-    expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/politicians/people?house=lords");
+    const res = await post(form("jo@pauseai.uk", `${staffHref.politicians}?house=lords`));
+    expect(res.headers.get("location")).toBe(`https://pauseai.uk${staffHref.politicians}?house=lords`);
   });
 
   it("refuses an address outside pauseai.uk, a missing one, and a body that isn't a form", async () => {

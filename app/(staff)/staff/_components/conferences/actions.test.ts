@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { http, HttpResponse } from "msw";
@@ -71,7 +72,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
   it("makes a conference and opens its page, for any staff member", async () => {
     const to = await expectRedirect(() => newConference(form(PAUSECON)));
     const [{ id }] = await query<{ id: number }>("SELECT id::int FROM conferences");
-    expect(to).toBe(`/staff/outreach/conferences/${id}`);
+    expect(to).toBe(staffHref.conference(id));
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await conferenceToEdit(id)).toEqual({ id, ...PAUSECON });
   });
@@ -92,7 +93,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
       reason: "no-name",
     });
     expect(await expectRedirect(() => saveConference(form({ id: String(id), name: "PauseCon" })))).toBe(
-      `/staff/outreach/conferences/${id}`,
+      staffHref.conference(id),
     );
     expect(await conferenceToEdit(id)).toEqual({
       id,

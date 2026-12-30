@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextResponse } from "next/server";
@@ -56,7 +57,7 @@ describe("proxy", () => {
   });
 
   it("sends staff pages without a session cookie to the login page, to come back to once logged in", () => {
-    const res = visit("/staff/politicians/people/1?tab=x");
+    const res = visit(`${staffHref.politician(1)}?tab=x`);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
       "https://pauseai.uk/staff/login?next=%2Fstaff%2Fpoliticians%2Fpeople%2F1%3Ftab%3Dx",
@@ -84,19 +85,19 @@ describe("proxy", () => {
   });
 
   it("tells requireStaff() the page asked for, in case the session has ended", () => {
-    const res = visit("/staff/supporters/people?page=2", "staff_session=anything");
-    expect(res.headers.get("x-middleware-request-x-staff-path")).toBe("/staff/supporters/people?page=2");
+    const res = visit(`${staffHref.supporters}?page=2`, "staff_session=anything");
+    expect(res.headers.get("x-middleware-request-x-staff-path")).toBe(`${staffHref.supporters}?page=2`);
   });
 
   it("renews a kept session's cookies for another 30 days on every request, and leaves a browser session's alone", () => {
-    const kept = visit("/staff/supporters/people", "staff_session=tok; staff_keep=1");
+    const kept = visit(staffHref.supporters, "staff_session=tok; staff_keep=1");
     expect(kept.headers.get("x-middleware-next")).toBe("1");
     const cookies = kept.headers.getSetCookie();
     expect(cookies.find((c) => c.startsWith("staff_session="))).toMatch(
       /^staff_session=tok; Path=\/staff; .*Max-Age=2592000/,
     );
     expect(cookies.find((c) => c.startsWith("staff_keep="))).toMatch(/Max-Age=2592000/);
-    expect(visit("/staff/supporters/people", "staff_session=tok").headers.getSetCookie()).toEqual([]);
+    expect(visit(staffHref.supporters, "staff_session=tok").headers.getSetCookie()).toEqual([]);
   });
 });
 
@@ -106,7 +107,7 @@ describe("proxy, by the organisation a request is for", () => {
       [`www.${ALLIANCE_HOST}`, "/", `${ALLIANCE_ORIGIN}/`],
       [`www.${ALLIANCE_HOST}`, "/about", `${ALLIANCE_ORIGIN}/about`],
       [`www.${ALLIANCE_HOST}`, "/robots.txt?a=1", `${ALLIANCE_ORIGIN}/robots.txt?a=1`],
-      [`www.${ALLIANCE_HOST}`, "/staff/supporters/people", `${ALLIANCE_ORIGIN}/staff/supporters/people`],
+      [`www.${ALLIANCE_HOST}`, staffHref.supporters, `${ALLIANCE_ORIGIN}${staffHref.supporters}`],
       ["www.pauseai.uk", "/staff", "https://pauseai.uk/staff"],
       ["www.pauseai.uk", "/stories", "https://pauseai.uk/stories"],
     ]) {
@@ -197,7 +198,7 @@ describe("proxy, by the organisation a request is for", () => {
 
   it("gives an organisation's address the staff check where it has staff pages, sending the login to its own address", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
-    const res = visitAt(ALLIANCE_HOST, "/staff/supporters/people");
+    const res = visitAt(ALLIANCE_HOST, staffHref.supporters);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(`${ALLIANCE_ORIGIN}/staff/login?next=%2Fstaff%2Fsupporters%2Fpeople`);
   });

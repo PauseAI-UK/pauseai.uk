@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import Grid, { Card } from "../ui/Grid";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
@@ -62,7 +63,7 @@ export default function EraseForm({
               <SubmitButton variant="danger" size="small" fit disabled={!sure}>
                 {copy.button}
               </SubmitButton>
-              <StaffLink href={`/staff/supporters/people/${supporterId}`}>{copy.cancel}</StaffLink>
+              <StaffLink href={staffHref.supporter(supporterId)}>{copy.cancel}</StaffLink>
             </Actions>
           </ResultForm>
         </Card>

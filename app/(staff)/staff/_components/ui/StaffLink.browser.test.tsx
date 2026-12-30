@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -31,21 +32,21 @@ describe("StaffLink", () => {
   it("goes to its page as a transition, leaving the menu it's in open until the page arrives", async () => {
     await render(
       <Menu id="choices" label="Choose">
-        <StaffLink href="/staff/supporters/people?activity=member">Members</StaffLink>
+        <StaffLink href={`${staffHref.supporters}?activity=member`}>Members</StaffLink>
       </Menu>,
     );
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("link", { name: "Members" }).click();
-    await vi.waitFor(() => expect(navigation.pushed).toEqual(["/staff/supporters/people?activity=member"]));
+    await vi.waitFor(() => expect(navigation.pushed).toEqual([`${staffHref.supporters}?activity=member`]));
     expect(document.getElementById("choices")!.matches(":popover-open")).toBe(true);
   });
 
   it("prefetches its page whole once it's hovered, focused or touched, its outline before", async () => {
     await render(
       <>
-        <StaffLink href="/staff/politicians/asks">Asks</StaffLink>
-        <StaffLink href="/staff/politicians/mailings">Mailings</StaffLink>
-        <StaffLink href="/staff/supporters/campaigns/letters">Letters</StaffLink>
+        <StaffLink href={staffHref.asks}>Asks</StaffLink>
+        <StaffLink href={staffHref.mailings}>Mailings</StaffLink>
+        <StaffLink href={staffHref.campaign("letters")}>Letters</StaffLink>
       </>,
     );
     const link = (name: string) => page.getByRole("link", { name });

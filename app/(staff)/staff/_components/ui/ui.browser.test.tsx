@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import Tag from "@/components/ui/Tag";
 import type React from "react";
@@ -48,7 +49,7 @@ describe("ExternalLink", () => {
   });
 
   it("refuses a staff page, which StaffLink goes to", () => {
-    expect(() => renderToString(<ExternalLink href="/staff/me">My account</ExternalLink>)).toThrow(/use StaffLink/);
+    expect(() => renderToString(<ExternalLink href={staffHref.me}>My account</ExternalLink>)).toThrow(/use StaffLink/);
   });
 });
 
@@ -286,8 +287,8 @@ describe("Tabs", () => {
         label="House"
         current="lords"
         tabs={[
-          { key: "", label: "All", href: "/staff/politicians/people" },
-          { key: "lords", label: "Lords", href: "/staff/politicians/people?house=lords" },
+          { key: "", label: "All", href: staffHref.politicians },
+          { key: "lords", label: "Lords", href: `${staffHref.politicians}?house=lords` },
         ]}
       />,
     );
@@ -296,7 +297,7 @@ describe("Tabs", () => {
     await expect.element(nav.getByRole("link", { name: "Lords" })).toHaveAttribute("aria-current", "page");
     await expect
       .element(nav.getByRole("link", { name: "Lords" }))
-      .toHaveAttribute("href", "/staff/politicians/people?house=lords");
+      .toHaveAttribute("href", `${staffHref.politicians}?house=lords`);
   });
 
   it("shows a tab's count after its words, in a pill, orange, or grey when asked", async () => {

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -253,7 +254,7 @@ describeWithDatabase("importPoliticians", () => {
         title: politiciansCopy.notifications.importHeld.title(title, 21),
         action: politiciansCopy.notifications.importHeld.action,
         tone: "amber",
-        href: "/staff/admin/scheduled-jobs/parliament",
+        href: staffHref.scheduledJob("parliament"),
       }),
     ]);
     // The newer run replaced the older, which can no longer be applied.

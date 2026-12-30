@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -10,7 +11,7 @@ const gmail = emailCopy.gmail;
 
 describe("GmailConnect, SentToday and GmailOutcome", () => {
   it("says what connecting means, then links to Google's consent, coming back to the page", async () => {
-    await render(<GmailConnect back="/staff/me" />);
+    await render(<GmailConnect back={staffHref.me} />);
     await expect.element(page.getByText(gmail.intro)).toBeVisible();
     for (const line of gmail.explain) await expect.element(page.getByRole("listitem").getByText(line)).toBeVisible();
     await expect.element(page.getByText(gmail.limit("1,800"))).toBeVisible();
@@ -20,7 +21,7 @@ describe("GmailConnect, SentToday and GmailOutcome", () => {
   });
 
   it("for the letters inbox: what connecting it means for supporters' letters, and its own limit", async () => {
-    await render(<GmailConnect back="/staff/me" lettersInbox />);
+    await render(<GmailConnect back={staffHref.me} lettersInbox />);
     await expect.element(page.getByText(gmail.intro)).not.toBeInTheDocument();
     for (const line of gmail.lettersInboxExplain) await expect.element(page.getByText(line)).toBeVisible();
     await expect.element(page.getByText(gmail.lettersInboxLimit("1,950"))).toBeVisible();
@@ -32,7 +33,7 @@ describe("GmailConnect, SentToday and GmailOutcome", () => {
     // Kept on this page, as Google's would replace the test's.
     const stay = (event: MouseEvent) => event.preventDefault();
     document.addEventListener("click", stay);
-    await render(<GmailConnect back="/staff/me" />);
+    await render(<GmailConnect back={staffHref.me} />);
     const link = page.getByRole("link", { name: gmail.connect });
     await expect.element(link).not.toHaveAttribute("aria-busy");
     await link.click();

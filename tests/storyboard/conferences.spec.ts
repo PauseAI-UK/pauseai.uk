@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Page } from "@playwright/test";
 import { addPauseCon, PAUSECON, pauseConOnLuma, type LumaPlace, type PauseConDay } from "./conference-steps";
@@ -68,7 +69,7 @@ test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
     ),
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/outreach/conferences`);
+  await page.goto(`${BASE}${staffHref.conferences}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
   await expect(page.getByText(copy.none)).toBeVisible();
   await frame(page, "Conferences, with none yet");
@@ -77,7 +78,7 @@ test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
     "New conference asks for its name. The identifier, which goes in its web addresses and can't change later, is suggested from the name. Under that are our events still to come on Luma, to tick.",
   );
   await page.getByRole("link", { name: form.newTitle }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/outreach/conferences/new`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.newConference}`);
   await page.getByLabel(form.name).fill("PauseCon UK 2027");
   await expect(page.getByRole("textbox", { name: staffVocabulary.publicUrl })).toHaveValue("pausecon-uk-2027");
   await expect(page.getByText(form.nightsNeedEvents)).toBeVisible();
@@ -92,7 +93,7 @@ test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
 
   story("Saved, the conference has a page of its own, with a card of its sign-ups.");
   await press(page.getByRole("button", { name: form.save }));
-  await expect(page).toHaveURL(new RegExp(`^${BASE}/staff/outreach/conferences/\\d+$`));
+  await expect(page).toHaveURL(new RegExp(`^${BASE}${staffHref.conferences}/\\d+$`));
   const staffPage = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PauseCon UK 2027");
   await expect(page.getByRole("region", { name: view.signups.title })).toBeVisible();
@@ -108,7 +109,7 @@ test("Staff set up a conference", async ({ page, request, flowDatabase }) => {
   story(
     "The Conferences page lists it now, under the month it starts in, as the lists of mailings and campaigns are set out. Its row says the days its events span. At its right, as a broadcast's row does, it says how many people have signed up, on Luma or by its form, each person once, and the two waiting for a place, which lead to their review. How many are going to each event is folded away. Its name is the way to its page.",
   );
-  await page.goto(`${BASE}/staff/outreach/conferences`);
+  await page.goto(`${BASE}${staffHref.conferences}`);
   const month = page.getByRole("region", { name: "February 2027" });
   const row = month.getByRole("listitem").filter({ hasText: "PauseCon UK 2027" });
   await expect(row).toContainText("27 Feb – 2 Mar 2027");
@@ -150,7 +151,7 @@ test("Staff change a conference", async ({ page, request, flowDatabase }) => {
   story(
     "Someone then starts a second conference, and types the identifier PauseCon UK 2027 already has. The form refuses it, and keeps what they typed.",
   );
-  await page.goto(`${BASE}/staff/outreach/conferences/new`);
+  await page.goto(`${BASE}${staffHref.newConference}`);
   await page.getByLabel(form.name).fill("PauseCon UK 2027 lobby day");
   await page.getByRole("textbox", { name: staffVocabulary.publicUrl }).fill("pausecon-uk-2027");
   await press(page.getByRole("button", { name: form.save }));

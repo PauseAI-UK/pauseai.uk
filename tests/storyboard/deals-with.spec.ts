@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Page } from "@playwright/test";
 import { addStaffAccount, logInAsStaff, STAFF, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { BASE, expect, frame, story, test } from "./fixtures";
@@ -59,7 +60,7 @@ test("Choosing what you're notified about", async ({ page, flowDatabase }) => {
     "A staff member who can open Supporters, Politicians and Outreach, and Scheduled jobs, opens their own page. Under each section's heading, each part of the site they can open with notifications has a tick for All, a tick for Email, and who else gets all of it. They can't open Errors, so it's not there.",
   );
   colleagues(flowDatabase);
-  await logIn(page, flowDatabase, WITH_SUPPORTERS, "/staff/me");
+  await logIn(page, flowDatabase, WITH_SUPPORTERS, staffHref.me);
   const notifications = card(page);
   await expect(notifications.all(parts["outreach/events"])).not.toBeChecked();
   await expect(notifications.row(parts["admin/errors"])).toHaveCount(0);
@@ -99,7 +100,7 @@ test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
     "The admin is the only one on All for Scheduled jobs. On their own page they untick All for it, and save. It's refused, as nobody would be notified about a failed job.",
   );
   colleagues(flowDatabase);
-  await logInAsStaff(page, BASE, "admin@pauseai.uk", "/staff/me");
+  await logInAsStaff(page, BASE, "admin@pauseai.uk", staffHref.me);
   const notifications = card(page);
   await notifications.all(parts["admin/scheduled-jobs"]).uncheck();
   await notifications.save.click();
@@ -120,7 +121,7 @@ test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
 test("An admin sets who's notified about what", async ({ page, flowDatabase }) => {
   story("An admin opens Staff accounts. Beside what each person can open, it says what they're notified about all of.");
   colleagues(flowDatabase);
-  await logIn(page, flowDatabase, ["admin"], "/staff/admin/accounts");
+  await logIn(page, flowDatabase, ["admin"], staffHref.accounts);
   const samuel = page.getByRole("row").filter({ hasText: "samuel.whitlock@pauseai.uk" });
   await expect(samuel).toContainText(parts["outreach/press"]);
   await frame(page, "Staff accounts");

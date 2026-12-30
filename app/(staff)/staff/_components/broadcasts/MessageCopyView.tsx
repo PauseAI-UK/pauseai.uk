@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { isChat, PROVIDERS } from "@/lib/providers";
 import { letterFor } from "@/lib/mailings/doc";
@@ -298,7 +299,7 @@ export default function MessageCopyView({
       <PageHead
         tags={<CopyStatus copyOf={one} />}
         facts={[
-          one.supporterId ? <StaffLink href={`/staff/supporters/people/${one.supporterId}`}>{name}</StaffLink> : name,
+          one.supporterId ? <StaffLink href={staffHref.supporter(one.supporterId)}>{name}</StaffLink> : name,
           one.place,
         ]}
       >

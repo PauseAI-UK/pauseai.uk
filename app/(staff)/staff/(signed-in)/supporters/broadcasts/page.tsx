@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { broadcastsPage } from "@/lib/broadcasts/pages.server";
@@ -31,7 +32,7 @@ export default async function BroadcastsPage() {
         <PageHead
           intro={broadcastsCopy.broadcastPages.intro(staffNameOf(organisation))}
           action={
-            <ButtonLink variant="primary" fit href="/staff/supporters/broadcasts/new">
+            <ButtonLink variant="primary" fit href={staffHref.newBroadcast}>
               {broadcastsCopy.broadcastPages.newBroadcast}
             </ButtonLink>
           }

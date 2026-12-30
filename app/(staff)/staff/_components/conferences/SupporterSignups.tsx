@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { Fragment } from "react";
 import { Tip } from "@/components/ui/Bubble";
@@ -15,7 +16,6 @@ import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup 
 import { staffDate, staffTime } from "@/lib/staff-time";
 import { supportersCopy } from "../supporters/copy";
 import { GUEST_TONES } from "../events/EventRecord";
-import { eventHref } from "@/lib/staff-sections";
 import { eventsCopy } from "../events/copy";
 import NavIcon from "../shell/NavIcon";
 import { Card } from "../ui/Grid";
@@ -205,7 +205,7 @@ function EventHeading({ event, organisation }: { event: EventColumn; organisatio
   return (
     <th>
       <Tip words={event.name} plain>
-        <StaffLink href={eventHref(event.id)}>
+        <StaffLink href={staffHref.event(event.id)}>
           <span>
             {day}
             <br />
@@ -253,7 +253,7 @@ function eventColumns({ events }: SupporterSignup, organisation: Organisation): 
       key: "event",
       label: theirs.event,
       words: "name",
-      cell: (event) => <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>,
+      cell: (event) => <StaffLink href={staffHref.event(event.id)}>{event.name}</StaffLink>,
     },
     { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt, organisation) },
   ];

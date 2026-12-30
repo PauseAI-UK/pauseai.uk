@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
 import { addRow, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -61,7 +62,7 @@ describeWithDatabase("a job's notifications", () => {
         title: words.importFailed.title(title),
         detail: words.importFailed.detail,
         action: words.see,
-        href: "/staff/admin/scheduled-jobs/luma",
+        href: staffHref.scheduledJob("luma"),
         tone: "red",
         yours: false,
         news: false,

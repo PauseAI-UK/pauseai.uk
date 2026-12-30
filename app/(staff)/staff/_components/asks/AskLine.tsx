@@ -1,6 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
-import { ASK_KINDS, askHref } from "@/lib/asks/asks";
+import { ASK_KINDS } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
 import { staffDateOfDay } from "@/lib/staff-time";
 import AnswerWord from "./AnswerWord";
@@ -14,7 +15,7 @@ function askedLine(ask: Pick<Ask, "kind">): string {
 
 /** The ask's title, leading to its page. */
 export function AskTitle({ ask }: { ask: Pick<Ask, "slug" | "title"> }) {
-  return <StaffLink href={askHref(ask.slug)}>{ask.title}</StaffLink>;
+  return <StaffLink href={staffHref.ask(ask.slug)}>{ask.title}</StaffLink>;
 }
 
 /** An ask as its form previews it, which may not have its date yet. */

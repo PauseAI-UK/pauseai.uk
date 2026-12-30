@@ -1,6 +1,7 @@
 // The politicians list: its page, every parameter its URL takes and its
 // sortable columns (defineStaffList, lib/staff-lists.ts), and what its URL's
 // filters mean and find. Its filter bar is ./list-filters.ts.
+import { staffHref } from "@/lib/staff-links";
 import {
   among,
   anyAndNone,
@@ -20,7 +21,7 @@ import type { AskStanding, PoliticianFilter } from "./records.server";
 
 export const POLITICIANS_LIST = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians/people",
+  path: staffHref.politicians,
   params: {
     q: "one",
     house: "one",

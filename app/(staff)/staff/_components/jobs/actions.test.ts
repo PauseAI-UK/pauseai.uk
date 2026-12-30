@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -93,7 +94,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     );
     expect(await runJobNow("tidy-logs")).toEqual({ ok: true });
     expect(await query("SELECT kind, route, words FROM errors_seen")).toEqual([
-      { kind: "action", route: "/staff/admin/scheduled-jobs/tidying", words: "Netlify answered <n>" },
+      { kind: "action", route: staffHref.scheduledJob("tidying"), words: "Netlify answered <n>" },
     ]);
     expect(await runningNow("tidy-logs")).toBeUndefined();
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
@@ -128,7 +129,7 @@ describeWithDatabase("the scheduled jobs' Server Actions", () => {
     expect(await query("SELECT kind, route, name, words FROM errors_seen")).toEqual([
       {
         kind: "action",
-        route: "/staff/admin/scheduled-jobs/controlai",
+        route: staffHref.scheduledJob("controlai"),
         name: "OutsideFailure",
         words: "ControlAI answered <n> for <url>",
       },

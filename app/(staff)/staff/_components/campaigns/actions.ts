@@ -7,6 +7,7 @@
 // component fills in itself, such as an ID, is thrown on when it isn't that;
 // what staff typed that can't be taken, and a campaign or draft that's
 // gone, is a reason.
+import { staffHref } from "@/lib/staff-links";
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -61,7 +62,7 @@ export async function newCampaign(form: FormData): Promise<FormResult<"no-title"
   const made = await createCampaign(slug, fields, email);
   if (!made.saved) return refused(made.reason);
   refreshStaff();
-  redirect(`/staff/supporters/campaigns/${slug}`);
+  redirect(staffHref.campaign(slug));
 }
 
 /**
@@ -77,7 +78,7 @@ export async function saveCampaign(form: FormData): Promise<FormResult<"no-title
   const result = await editCampaign(slug, fields, email);
   if (!result.saved) return refused(result.reason);
   refreshStaff();
-  redirect(`/staff/supporters/campaigns/${slug}`);
+  redirect(staffHref.campaign(slug));
 }
 
 /** Deletes a campaign staff made, the form's `slug`, and goes to the campaigns page. Refused once letters have been written for it. */
@@ -86,7 +87,7 @@ export async function deleteCampaignNow(form: FormData): Promise<FormResult<"in-
   const result = await deleteCampaign(ownText(form, "slug"), email);
   if (!result.saved) return refused(result.reason);
   refreshStaff();
-  redirect("/staff/supporters/campaigns");
+  redirect(staffHref.campaigns);
 }
 
 /** Saves the changes to a campaign's draft letter, if no one else has saved it since `version`. */
@@ -117,7 +118,7 @@ export async function publishCampaignLetter(
   const result = await publishCampaignDraft(ownNumber(id, "its ID"), ownNumber(version, "its version"), email);
   if (!result.saved) return refused(result.reason);
   refreshStaff();
-  redirect(`/staff/supporters/campaigns/${campaign}`);
+  redirect(staffHref.campaign(campaign));
 }
 
 /** Throws away campaign `slug`'s draft letter, the form's `id`, then goes to the campaign's page. */
@@ -126,7 +127,7 @@ export async function discardCampaignLetter(slug: string, form: FormData): Promi
   const campaign = await ownCampaign(slug);
   await discardCampaignDraft(ownId(form));
   refreshStaff();
-  redirect(`/staff/supporters/campaigns/${campaign}`);
+  redirect(staffHref.campaign(campaign));
 }
 
 /**

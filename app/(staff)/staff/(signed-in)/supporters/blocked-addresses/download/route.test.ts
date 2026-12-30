@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
@@ -27,7 +28,7 @@ describeWithDatabase("GET /staff/supporters/blocked-addresses/download", () => {
     const download = async (filters: string) => {
       const res = await downloadAs(
         GET,
-        `https://pauseai.uk/staff/supporters/blocked-addresses/download?format=json${filters}`,
+        `https://pauseai.uk${staffHref.blockedAddressesDownload}?format=json${filters}`,
         ["supporters"],
       );
       expect(res.status).toBe(200);

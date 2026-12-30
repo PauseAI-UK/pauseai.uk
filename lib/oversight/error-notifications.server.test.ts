@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { expect, it } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -46,13 +47,13 @@ describeWithDatabase("an error seen, as a notification", () => {
         title: "Error on pauseai.uk server: It broke",
         detail: "Something new went wrong on pauseai.uk. You'll be emailed about it again at most once a day.",
         action: words.action,
-        href: `/staff/admin/errors/${server}`,
+        href: staffHref.error(server),
       },
       {
         title: "Browser error on pauseai.uk: /staff/<n>",
         detail: words.browser.again(2, 3),
         action: words.action,
-        href: `/staff/admin/errors/${browser}`,
+        href: staffHref.error(browser),
       },
     ]);
     expect(JSON.stringify(strips)).not.toContain("Secret words");

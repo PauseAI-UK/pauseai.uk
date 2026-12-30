@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { sweepNotifications } from "@/lib/email/notify.server";
@@ -427,7 +428,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id } }, JO)).toEqual([
       expect.objectContaining({
         title: words.title("PauseCon"),
-        href: `/staff/outreach/conferences/${id}/review`,
+        href: staffHref.reviewConference(id),
         count: 2,
         watch: { about: { conference: id }, watching: true },
       }),

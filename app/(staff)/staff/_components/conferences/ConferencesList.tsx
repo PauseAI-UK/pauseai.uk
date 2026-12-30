@@ -1,10 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import { daysSpanned, eventSlot } from "@/lib/conferences/conferences";
 import type { ConferenceSummary } from "@/lib/conferences/records.server";
 import { monthsAndYears } from "@/lib/dated-groups";
 import { reviewHref } from "@/lib/conferences/waiting";
-import { eventHref } from "@/lib/staff-sections";
 import DatedRows, { DatedRow, RowGroup, RowTitle, StandingSentence } from "../ui/DatedRows";
 import { NeedsAndFine } from "../mailings/CopyCounts";
 import Empty from "../ui/Empty";
@@ -14,7 +14,7 @@ const copy = conferencesCopy.conferences;
 
 /** A conference's page on the staff site. */
 export function conferenceHref(id: number): string {
-  return `/staff/outreach/conferences/${id}`;
+  return staffHref.conference(id);
 }
 
 /**
@@ -62,7 +62,7 @@ function Standing({
             n: event.going,
             label: copy.goingTo(eventSlot(event.startAt, organisation)),
             tone: "grey" as const,
-            href: eventHref(event.id),
+            href: staffHref.event(event.id),
           })),
         ]}
       />

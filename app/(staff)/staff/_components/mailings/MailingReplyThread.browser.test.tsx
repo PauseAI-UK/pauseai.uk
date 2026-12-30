@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -25,7 +26,7 @@ const copy = mailingsCopy.answers;
 
 // The page's address, which the place a page says things at its top reads; and a router, for the thread's links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/politicians/mailings/1/letters/2",
+  usePathname: () => staffHref.mailingLetter(1, 2),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

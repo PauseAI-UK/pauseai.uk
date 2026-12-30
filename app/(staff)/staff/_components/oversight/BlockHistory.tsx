@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
@@ -11,7 +12,7 @@ import styles from "./BlockHistory.module.css";
 const copy = emailCopy.emails;
 
 /** A broadcast's copy's page. */
-export const copyPath = (c: NonNullable<Block["copy"]>) => `/staff/supporters/broadcasts/${c.broadcast}/${c.id}`;
+export const copyPath = (c: NonNullable<Block["copy"]>) => staffHref.broadcastCopy(c.broadcast, c.id);
 
 /** What happened, in words, with what whoever told us said, or staff's note. */
 function Happened({ event }: { event: BlockEvent }) {

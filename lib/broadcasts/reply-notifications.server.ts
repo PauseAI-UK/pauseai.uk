@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import { mailingOf } from "@/lib/notifications/lookups.server";
@@ -23,7 +24,7 @@ export const broadcastReplies = defineKind({
     title: words.title(mailing.title),
     detail: words.detail(mailing.channel),
     action: words.action,
-    href: `/staff/supporters/broadcasts/${mailing.id}?tab=look`,
+    href: `${staffHref.broadcast(mailing.id)}?tab=look`,
   }),
   sweep: () => countBroadcastReplies(),
 });

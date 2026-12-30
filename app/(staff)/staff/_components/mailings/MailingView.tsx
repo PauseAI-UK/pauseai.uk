@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { PROVIDERS } from "@/lib/providers";
 import StaffLink from "../ui/StaffLink";
@@ -6,7 +7,6 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import { checkMailingDoc } from "@/lib/mailings/doc";
 import { answerLabels, MAILING_FIELDS } from "@/lib/mailings/fields";
 import { politicianLabels } from "@/lib/politicians/letter-fields";
@@ -84,7 +84,7 @@ function recipientColumns(mailing: Mailing, organisation: Organisation): ListCol
       cell: (r) => (
         <span className={styles.who}>
           <span>
-            <StaffLink href={`/staff/politicians/people/${r.politicianId}`}>{r.name}</StaffLink>
+            <StaffLink href={staffHref.politician(r.politicianId)}>{r.name}</StaffLink>
             <TestTag isTest={r.isTest} />
           </span>
           <Muted>
@@ -117,7 +117,7 @@ function recipientColumns(mailing: Mailing, organisation: Organisation): ListCol
           />
           <Muted>{staffDate(r.repliedAt ?? r.sentAt ?? mailing.updatedAt, organisation)}</Muted>
           {!r.skipReason && (
-            <StaffLink href={`/staff/politicians/mailings/${mailing.id}/letters/${r.letterId}`}>
+            <StaffLink href={staffHref.mailingLetter(mailing.id, r.letterId)}>
               {r.repliedAt ? staffVocabulary.letterAndReplies(Math.max(r.replies, 1)) : staffVocabulary.theLetter}
             </StaffLink>
           )}
@@ -336,7 +336,7 @@ export default function MailingView({
   watch?: Watch;
   organisation: Organisation;
 }) {
-  const path = `/staff/politicians/mailings/${mailing.id}`;
+  const path = staffHref.mailing(mailing.id);
   const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab));
   const state = written?.state;
   // A mailing with a bar under its band says how it stands there, not in a tag.
@@ -381,7 +381,7 @@ export default function MailingView({
           {who ?? staffVocabulary.politicians(mailing.to)}
         </BandFact>
         <BandFact label={mailing.askKind ? asksCopy.asks.askTo[mailing.askKind] : mailingsCopy.mailings.fields.ask}>
-          {mailing.ask && <StaffLink href={askHref(mailing.ask)}>{mailing.askTitle}</StaffLink>}
+          {mailing.ask && <StaffLink href={staffHref.ask(mailing.ask)}>{mailing.askTitle}</StaffLink>}
         </BandFact>
         <MailingWhen organisation={organisation} mailing={mailing} written={written} />
       </Band>
@@ -401,7 +401,7 @@ export default function MailingView({
             >
               <MailingLetter doc={written.body} {...letterLabels(asks)} />
               {written.attachments.length > 0 && (
-                <MailingFiles files={written.attachments} base={`/staff/politicians/mailings/${written.id}/files`} />
+                <MailingFiles files={written.attachments} base={staffHref.mailingFiles(written.id)} />
               )}
             </MailEmail>
           </Card>

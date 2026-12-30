@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { listAsks } from "@/lib/asks/records.server";
@@ -42,7 +43,7 @@ export default async function LetterPage({ params }: Params) {
     <Page
       kind="item"
       under="supporters/campaigns"
-      via={[{ href: `/staff/supporters/campaigns/${letter.campaign}`, label: letter.campaignTitle }]}
+      via={[{ href: staffHref.campaign(letter.campaign), label: letter.campaignTitle }]}
       here={lettersCopy.letters.crumb}
     >
       <LetterView

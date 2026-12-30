@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -124,7 +125,7 @@ describe("the supporters list", () => {
       await expect.element(page.getByText(copy.choosingNew)).not.toBeInTheDocument();
       await expect
         .element(page.getByRole("link", { name: copy.choosingCancel }))
-        .toHaveAttribute("href", "/staff/supporters/broadcasts/3");
+        .toHaveAttribute("href", staffHref.broadcast(3));
       await expect.element(page.getByText(copy.choosingCount(430))).toBeVisible();
       await expect.element(button(copy.useThese(430))).toBeVisible();
     });

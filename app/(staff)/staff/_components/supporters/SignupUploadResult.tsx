@@ -1,8 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import Table from "@/components/ui/Table";
 import Tag from "@/components/ui/Tag";
 import type { getSignupUpload, SignupUploadPerson, SignupUploadSummary } from "@/lib/supporters/signup-uploads.server";
-import { SIGNUP_KIND, signupFields, signupUploadPath, type SignupKind } from "@/lib/supporters/signup-csv";
+import { SIGNUP_KIND, signupFields, type SignupKind } from "@/lib/supporters/signup-csv";
 import { signupFieldLabel } from "./SignupUploadHelp";
 import { staffDateOfDay, staffTime } from "@/lib/staff-time";
 import { Muted } from "@/components/ui/Text";
@@ -10,7 +11,6 @@ import { monthsAndYears } from "@/lib/dated-groups";
 import Counts from "../ui/Counts";
 import Empty from "../ui/Empty";
 import Grid, { Card, spanClass } from "../ui/Grid";
-import { eventHref } from "@/lib/staff-sections";
 import PageHead from "../ui/PageHead";
 import SignupKindIcon from "./SignupKindIcon";
 import { LumaReading } from "./SignupUploadPreview";
@@ -73,7 +73,7 @@ export function SignupUploadHead({
         SIGNUP_KIND[upload.kind].dated && words.signedOn(staffDateOfDay(upload.signedOn, organisation)),
         upload.eventName && (
           <>
-            {words.event} <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
+            {words.event} <StaffLink href={staffHref.event(upload.eventId!)}>{upload.eventName}</StaffLink>
           </>
         ),
         upload.note && (whatsapp ? words.group(upload.note) : note(upload.note)),
@@ -120,7 +120,7 @@ export default function SignupUploadResult({
                 <tr key={person.entryId}>
                   <td>
                     {person.supporterId ? (
-                      <StaffLink href={`/staff/supporters/people/${person.supporterId}`}>
+                      <StaffLink href={staffHref.supporter(person.supporterId)}>
                         {person.name || supportersCopy.supporters.noName}
                       </StaffLink>
                     ) : (
@@ -177,7 +177,7 @@ export function SignupUploadsList({
             <h2 id={`uploads-${group.key}`}>{group.heading}</h2>
             <ul className={styles.rows}>
               {group.items.map((upload) => {
-                const href = signupUploadPath(upload.id);
+                const href = staffHref.signupUpload(upload.id);
                 return (
                   <li key={upload.id} className={styles.row}>
                     <span className={styles.when}>
@@ -197,7 +197,7 @@ export function SignupUploadsList({
                         {upload.eventName && (
                           <>
                             {" · "}
-                            <StaffLink href={eventHref(upload.eventId!)}>{upload.eventName}</StaffLink>
+                            <StaffLink href={staffHref.event(upload.eventId!)}>{upload.eventName}</StaffLink>
                           </>
                         )}
                         {" · "}

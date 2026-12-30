@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { messageCopy } from "@/lib/broadcasts/pages.server";
@@ -30,7 +31,7 @@ export default async function MessageCopyPage({ params }: Params) {
     <Page
       kind="item"
       under="supporters/broadcasts"
-      via={[{ href: `/staff/supporters/broadcasts/${one.messageId}`, label: one.title }]}
+      via={[{ href: staffHref.broadcast(one.messageId), label: one.title }]}
       here={broadcastsCopy.broadcastPages.copyCrumb(one.channel)}
     >
       <MessageCopyView

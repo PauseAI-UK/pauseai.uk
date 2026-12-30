@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import Marked from "@/components/ui/Marked";
 import type { Organisation } from "@/lib/organisations";
 import Image from "next/image";
@@ -77,7 +78,7 @@ function LetterFacts({ letter, status }: { letter: UnsignedLetter; status: boole
       <CampaignName slug={letter.campaign} title={letter.campaignTitle} />
       {status && <> · {statusOf(letter.status)}</>}
       {" · "}
-      <StaffLink href={`/staff/supporters/campaigns/letters/${letter.id}`}>{staffVocabulary.theLetter}</StaffLink>
+      <StaffLink href={staffHref.supporterLetter(letter.id)}>{staffVocabulary.theLetter}</StaffLink>
     </Muted>
   );
 }
@@ -127,15 +128,13 @@ function pauseaiEntries(letters: PauseaiLetter[]): Entry[] {
     what: (
       <>
         {copy.history["pauseai-letter"]}{" "}
-        <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}`}>{letter.mailing}</StaffLink>
+        <StaffLink href={staffHref.mailing(letter.mailingId)}>{letter.mailing}</StaffLink>
         <Muted>
           {letter.personalised && ` · ${copy.personalised}`}
           {" · "}
           {statusOf(letter.status)}
           {" · "}
-          <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`}>
-            {staffVocabulary.theLetter}
-          </StaffLink>
+          <StaffLink href={staffHref.mailingLetter(letter.mailingId, letter.id)}>{staffVocabulary.theLetter}</StaffLink>
         </Muted>
       </>
     ),
@@ -205,7 +204,7 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       // An unblock has a note, and a block the kind of problem.
       return (
         <>
-          <StaffLink href={`/staff/politicians/addresses-to-fix?q=${encodeURIComponent(text("address"))}`}>
+          <StaffLink href={`${staffHref.addressesToFix}?q=${encodeURIComponent(text("address"))}`}>
             {text("address")}
           </StaffLink>
           <Muted> · {kind || text("note")}</Muted>
@@ -285,7 +284,7 @@ function PoliticianBand({
               label: copy.band.asksAgreed(asksAgreed(politician.statuses)),
               // Good news, so green, as an answered letter's count is; none stays grey.
               tone: "green",
-              href: `/staff/politicians/people/${politician.id}#asks-title`,
+              href: `${staffHref.politician(politician.id)}#asks-title`,
             },
             ...emailCounts,
           ]}
@@ -399,9 +398,7 @@ export default function PoliticianDetails({
             {from ? copy.emailFrom(from) : lettersCopy.oneOff.title}: {thread.subject || lettersCopy.oneOff.noSubject}
             <Muted>
               {" · "}
-              <StaffLink href={`/staff/politicians/correspondence/one-off/${thread.id}`}>
-                {lettersCopy.allLetters.theThread}
-              </StaffLink>
+              <StaffLink href={staffHref.oneOff(thread.id)}>{lettersCopy.allLetters.theThread}</StaffLink>
             </Muted>
           </>
         ),
@@ -450,13 +447,13 @@ export default function PoliticianDetails({
       key: "to-them",
       n: politician.emailsToThem,
       label: copy.band.emailsToThem,
-      href: `/staff/politicians/people/${politician.id}#correspondence-title`,
+      href: `${staffHref.politician(politician.id)}#correspondence-title`,
     },
     {
       key: "from-them",
       n: politician.emailsFromThem,
       label: copy.band.emailsFromThem,
-      href: `/staff/politicians/people/${politician.id}${onlyReplies ? "" : "?correspondence=replies"}`,
+      href: `${staffHref.politician(politician.id)}${onlyReplies ? "" : "?correspondence=replies"}`,
       current: onlyReplies,
     },
   ].filter((count) => count.n > 0);
@@ -506,9 +503,7 @@ export default function PoliticianDetails({
                       words={copy.blocked.wrong.text}
                       parts={{
                         email: (words) => (
-                          <StaffLink href={`/staff/politicians/people/${politician.id}?aliases=open`}>
-                            {words}
-                          </StaffLink>
+                          <StaffLink href={`${staffHref.politician(politician.id)}?aliases=open`}>{words}</StaffLink>
                         ),
                       }}
                     />
@@ -540,12 +535,12 @@ export default function PoliticianDetails({
                     {
                       key: "all",
                       label: copy.correspondence.allEmails,
-                      href: `/staff/politicians/people/${politician.id}#correspondence-title`,
+                      href: `${staffHref.politician(politician.id)}#correspondence-title`,
                     },
                     {
                       key: "replies",
                       label: copy.correspondence.repliesOnly,
-                      href: `/staff/politicians/people/${politician.id}?correspondence=replies#correspondence-title`,
+                      href: `${staffHref.politician(politician.id)}?correspondence=replies#correspondence-title`,
                     },
                   ]}
                 />

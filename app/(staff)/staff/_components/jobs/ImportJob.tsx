@@ -1,6 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import { hasPart, hasPlace, lumaCalendarOf, postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
-import { askHref, CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
+import { CONTROLAI_LETTER_ASK, CONTROLAI_STATEMENT_ASK, EDM_ASK } from "@/lib/asks/asks";
 import { EDM_PAGE } from "@/lib/asks/edm";
 import { CIVICRM_HOME } from "@/lib/supporters/civicrm-links";
 import Marked from "@/components/ui/Marked";
@@ -93,7 +94,7 @@ type About = { words: string; links: Record<string, Linked>; button: string };
 const outside = (href: string): Linked => ({ href, place: "outside" });
 
 /** The page of the ask an import marks politicians as having signed. */
-const askPage = (ask: string): Linked => ({ href: askHref(ask), place: "politicians/asks" });
+const askPage = (ask: string): Linked => ({ href: staffHref.ask(ask), place: "politicians/asks" });
 
 /** A body's import's description and button, with its API's documentation linked. */
 function politicianImport(job: PoliticianImportJob): About {
@@ -107,9 +108,9 @@ function politicianImport(job: PoliticianImportJob): About {
 
 /** What the sending sends, in the order its description lists them. */
 const SENDS = {
-  campaigns: { href: "/staff/supporters/campaigns", place: "supporters/campaigns" },
-  mailings: { href: "/staff/politicians/mailings", place: "politicians/mailings" },
-  broadcasts: { href: "/staff/supporters/broadcasts", place: "supporters/broadcasts" },
+  campaigns: { href: staffHref.campaigns, place: "supporters/campaigns" },
+  mailings: { href: staffHref.mailings, place: "politicians/mailings" },
+  broadcasts: { href: staffHref.broadcasts, place: "supporters/broadcasts" },
 } as const satisfies Record<string, Linked>;
 
 /** The sending's description at `organisation`, which lists only the kinds it has. */
@@ -153,7 +154,7 @@ const ABOUT: Record<
   },
   "import-press": {
     words: pressCopy.job.intro,
-    links: { press: { href: "/staff/outreach/press", place: "outreach/press" } },
+    links: { press: { href: staffHref.press, place: "outreach/press" } },
     button: pressCopy.job.importNow,
   },
   "import-civicrm": {
@@ -164,7 +165,7 @@ const ABOUT: Record<
   "tidy-logs": {
     words: jobsCopy.tidying.intro,
     links: {
-      "audit-log": { href: "/staff/admin/audit-log", place: "admin/audit-log" },
+      "audit-log": { href: staffHref.auditLog, place: "admin/audit-log" },
       errors: { href: ERRORS_LIST.path, place: "admin/errors" },
     },
     button: jobsCopy.tidying.tidyNow,
@@ -190,7 +191,7 @@ export function about(job: ImportJob, organisation: Organisation): About {
     "read-gmail": {
       // Its letters to politicians, whose replies it reads, as it does their threads and the letters inbox.
       words: hasPart(organisation, "politicians/mailings") ? gmail.intro : gmail.introBroadcasts,
-      links: { source: { href: "/staff/me", place: "me" } },
+      links: { source: { href: staffHref.me, place: "me" } },
       button: gmail.readNow,
     },
     "send-mailings": { words: sendingWords(organisation), links: SENDS, button: jobsCopy.sending.sendNow },

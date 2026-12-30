@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -194,7 +195,7 @@ describe("LetterHistory", () => {
     ]);
     await expect
       .element(history().getByRole("link", { name: "jo@example.org" }))
-      .toHaveAttribute("href", "/staff/politicians/addresses-to-fix?q=jo%40example.org");
+      .toHaveAttribute("href", `${staffHref.addressesToFix}?q=jo%40example.org`);
     await expect.element(page.getByText("odd", { exact: true })).toBeVisible();
   });
 

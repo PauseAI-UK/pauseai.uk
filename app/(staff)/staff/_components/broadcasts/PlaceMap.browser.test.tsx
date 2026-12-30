@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -26,6 +27,6 @@ describe("PlaceMap", () => {
     await expect.element(page.getByText("© OpenStreetMap")).toBeVisible();
     const tiles = [...container.querySelectorAll("img")].map((tile) => tile.getAttribute("src"));
     expect(tiles).toHaveLength(9);
-    expect(tiles[4]).toBe("/staff/supporters/broadcasts/map-tiles/16/32744/21794");
+    expect(tiles[4]).toBe(staffHref.mapTile(16, 32744, 21794));
   });
 });

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { ALL_EMAILS_LIST, type AllEmailsSort } from "@/lib/letters/list-search";
@@ -29,9 +30,9 @@ const when = (at: Date | null, organisation: Organisation) => (at ? staffTime(at
 
 /** A row's own page: a thread's, or a letter's, under its mailing for one of PauseAI's. */
 function pathOf(letter: AnyLetter): string {
-  if (letter.kind === "one-off") return `/staff/politicians/correspondence/one-off/${letter.id}`;
-  if (letter.kind === "pauseai") return `/staff/politicians/mailings/${letter.mailingId}/letters/${letter.id}`;
-  return `/staff/supporters/campaigns/letters/${letter.id}`;
+  if (letter.kind === "one-off") return staffHref.oneOff(letter.id);
+  if (letter.kind === "pauseai") return staffHref.mailingLetter(letter.mailingId, letter.id);
+  return staffHref.supporterLetter(letter.id);
 }
 
 /** How a row stands: a thread's kind, as it has no status, or a letter's status. */
@@ -68,7 +69,7 @@ function To({ letter }: { letter: AnyLetter }) {
   if (letter.kind !== "one-off") {
     return letter.people.map((person) => (
       <div key={person.id}>
-        <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
+        <StaffLink href={staffHref.politician(person.id)}>{person.name}</StaffLink>
       </div>
     ));
   }
@@ -80,7 +81,7 @@ function To({ letter }: { letter: AnyLetter }) {
       ) : person.politicianId === null ? (
         person.name
       ) : (
-        <StaffLink href={`/staff/politicians/people/${person.politicianId}`}>{person.name}</StaffLink>
+        <StaffLink href={staffHref.politician(person.politicianId)}>{person.name}</StaffLink>
       )}
     </div>
   ));
@@ -112,7 +113,7 @@ function Topic({ letter }: { letter: AnyLetter }) {
   if (letter.kind === "pauseai") {
     return (
       <>
-        <StaffLink href={`/staff/politicians/mailings/${letter.mailingId}`}>{letter.mailingTitle}</StaffLink>{" "}
+        <StaffLink href={staffHref.mailing(letter.mailingId)}>{letter.mailingTitle}</StaffLink>{" "}
         <Tag>{copy.topicKinds.mailing}</Tag>
       </>
     );

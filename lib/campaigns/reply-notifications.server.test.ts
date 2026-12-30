@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import {
@@ -105,12 +106,12 @@ describeWithDatabase("campaign replies", () => {
         strip.href,
       ]),
     ).toEqual([
-      [words.title("Regulate AI developers now"), 1, true, "/staff/supporters/campaigns/regulate-letter-pm?tab=look"],
+      [words.title("Regulate AI developers now"), 1, true, `${staffHref.campaign("regulate-letter-pm")}?tab=look`],
       [
         words.title("Support the Artificial Superintelligence Bill"),
         2,
         false,
-        "/staff/supporters/campaigns/support-sobel-bill?tab=look",
+        `${staffHref.campaign("support-sobel-bill")}?tab=look`,
       ],
     ]);
     // Counting a mailing's replies leaves a campaign's alone.

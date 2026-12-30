@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { chooseDay } from "@/tests/browser/date-picker";
@@ -398,13 +399,13 @@ describe("MailingWriter", () => {
     await page.getByRole("button", { name: copy.whoTheyAre }).first().click();
     await expect
       .element(page.getByRole("link", { name: "Ned Noaddress" }))
-      .toHaveAttribute("href", "/staff/politicians/people/9");
+      .toHaveAttribute("href", staffHref.politician(9));
     await expect.element(page.getByText(copy.leftOutReasons.blocked)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.changeWho }))
       .toHaveAttribute(
         "href",
-        "/staff/politicians/people?house=commons&party=%21Labour&ask=frontier-ai-letter&mailing=12",
+        `${staffHref.politicians}?house=commons&party=%21Labour&ask=frontier-ai-letter&mailing=12`,
       );
   });
 
@@ -426,7 +427,7 @@ describe("MailingWriter", () => {
     await toggle.click();
     await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
     const polly = page.getByRole("link", { name: "Polly Placeholder" });
-    await expect.element(polly).toHaveAttribute("href", "/staff/politicians/people/7");
+    await expect.element(polly).toHaveAttribute("href", staffHref.politician(7));
     // Her answer after her name.
     expect(polly.element().parentElement!.textContent).toBe(`Polly Placeholder ${asksCopy.statuses.signed}`);
     await toggle.click();
@@ -442,7 +443,7 @@ describe("MailingWriter", () => {
     await buttons.first().click();
     await expect.poll(() => actions.leaveOut.mock.calls).toEqual([[12, [9, 10]]]);
     expect(actions.save).toHaveBeenCalled();
-    await expect.poll(() => leavePage.mock.calls).toEqual([["/staff/politicians/mailings/12"]]);
+    await expect.poll(() => leavePage.mock.calls).toEqual([[staffHref.mailing(12)]]);
     // Both wait for the draft to come again, as either may have changed who it's to.
     await expect.element(buttons.last()).toBeDisabled();
   });
@@ -487,12 +488,12 @@ describe("MailingWriter", () => {
       .element(page.getByRole("link", { name: copy.chooseWho }))
       .toHaveAttribute(
         "href",
-        "/staff/politicians/people?ask=frontier-ai-letter&answer=frontier-ai-letter.invited&answer=frontier-ai-letter.never&mailing=12",
+        `${staffHref.politicians}?ask=frontier-ai-letter&answer=frontier-ai-letter.invited&answer=frontier-ai-letter.never&mailing=12`,
       );
     await field(copy.ask).selectOptions(copy.noAsk);
     await expect
       .element(page.getByRole("link", { name: copy.chooseWho }))
-      .toHaveAttribute("href", "/staff/politicians/people?mailing=12");
+      .toHaveAttribute("href", `${staffHref.politicians}?mailing=12`);
   });
 
   it("explains the ask behind its ?", async () => {
@@ -787,7 +788,9 @@ describe("MailingWriter", () => {
       ),
     );
     await expect.element(field(copy.fromLegend)).toHaveValue("al@pauseai.uk");
-    await expect.element(from.getByRole("link", { name: copy.connectOne })).toHaveAttribute("href", "/staff/me#gmail");
+    await expect
+      .element(from.getByRole("link", { name: copy.connectOne }))
+      .toHaveAttribute("href", `${staffHref.me}#gmail`);
     // The preview's From: the name the Gmail sends as, or with none, its address alone.
     const preview = region(copy.sections.preview);
     await expect.element(preview.getByText("Al Example <al@pauseai.uk>")).toBeVisible();
@@ -909,7 +912,7 @@ describe("MailingWriter", () => {
     const { view } = await renderWriter({ data: examplePickedList });
     await expect
       .element(page.getByRole("link", { name: copy.changeWho }))
-      .toHaveAttribute("href", "/staff/politicians/people?mailing=12&tab=ticked");
+      .toHaveAttribute("href", `${staffHref.politicians}?mailing=12&tab=ticked`);
     await view.unmount();
     await renderWriter({
       data: { ...examplePickedList, filter: { list: "politicians", params: {}, picked: { ids: [] } } },

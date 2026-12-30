@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { letterThread } from "@/lib/mailings/letter-thread.server";
@@ -51,7 +52,7 @@ export default async function MailingLetterPage({ params }: Params) {
     <Page
       kind="item"
       under="politicians/mailings"
-      via={[{ href: `/staff/politicians/mailings/${letter.mailingId}`, label: letter.mailing }]}
+      via={[{ href: staffHref.mailing(letter.mailingId), label: letter.mailing }]}
       here={lettersCopy.letters.crumb}
     >
       <LetterView

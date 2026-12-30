@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { createHash } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { openLettersCopy as staffCopy } from "@/app/(staff)/staff/_components/open-letters/copy";
@@ -132,7 +133,7 @@ test("A signature on a supporter's page", async ({ page, flowDatabase }) => {
 
   story("Staff open her page, and see her college and that her name shows on the letter's page.");
   addStaffAccount(flowDatabase, staffEmail(), WITH_SUPPORTERS);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.supporters);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { name: staffCopy.title })).toBeVisible();
   await frame(page, "Her page, with the letter she signed");

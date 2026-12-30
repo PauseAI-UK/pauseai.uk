@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { AUDIT_LOG_LIST, type ChangeSort } from "@/lib/oversight/list-search";
@@ -17,7 +18,7 @@ import { oversightCopy } from "@/lib/oversight/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
-const PATH = "/staff/admin/audit-log";
+const PATH = staffHref.auditLog;
 
 /**
  * The audit log's columns: the day and time; who; what; the details, in

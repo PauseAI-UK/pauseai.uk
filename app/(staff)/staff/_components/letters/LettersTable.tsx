@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import CampaignName from "../CampaignName";
@@ -32,8 +33,7 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
     short: true,
     cell: (l) => (
       <>
-        {statusOf(l.status)} ·{" "}
-        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        {statusOf(l.status)} · <StaffLink href={staffHref.supporterLetter(l.id)}>{staffVocabulary.theLetter}</StaffLink>
       </>
     ),
   },
@@ -45,7 +45,7 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={staffHref.supporter(l.supporterId)}>{l.senderName}</StaffLink>
         )}
         <br />
         <Muted>{l.senderEmail}</Muted>
@@ -57,7 +57,7 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
     label: copy.columns.to,
     cell: (l) => (
       <>
-        <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
+        <StaffLink href={staffHref.politician(l.politicianId)}>{l.mpName}</StaffLink>
         <TestTag isTest={l.isTest} />
       </>
     ),

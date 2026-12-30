@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { testSite } from "@/tests/site";
 import { localLogin, printLoginLink, redeemLoginLink } from "./local-login.server";
@@ -9,12 +10,7 @@ const HERE = await testSite("http://localhost:3000");
 /** Prints a link for `email` and returns its token, from what was printed. */
 function printed(email: string, now = NOW): string | undefined {
   const info = vi.spyOn(console, "info").mockImplementation(() => {});
-  printLoginLink(
-    email,
-    { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
-    HERE,
-    now,
-  );
+  printLoginLink(email, { remember: true, next: staffHref.campaign("letters"), domains: ["pauseai.uk"] }, HERE, now);
   const line = String(info.mock.calls.at(-1)?.[0] ?? "");
   info.mockRestore();
   return line.match(/token=([\w-]+)$/)?.[1];
@@ -41,7 +37,7 @@ describe("logging in on a local build", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     printLoginLink(
       "jo@pauseai.uk",
-      { remember: true, next: "/staff/supporters/campaigns/letters", domains: ["pauseai.uk"] },
+      { remember: true, next: staffHref.campaign("letters"), domains: ["pauseai.uk"] },
       HERE,
       NOW,
     );
@@ -53,7 +49,7 @@ describe("logging in on a local build", () => {
     expect(redeemLoginLink(token, NOW + 60_000)).toEqual({
       email: "jo@pauseai.uk",
       remember: true,
-      next: "/staff/supporters/campaigns/letters",
+      next: staffHref.campaign("letters"),
     });
     expect(redeemLoginLink(token, NOW + 60_000)).toBeUndefined();
   });

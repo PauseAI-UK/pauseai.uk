@@ -28,6 +28,7 @@ const STAYS: Record<string, string[]> = {
     "politician-flags",
     "saved-filters",
     "staff-forms",
+    "staff-links",
     "staff-list",
     "staff-list-filters",
     "staff-lists",

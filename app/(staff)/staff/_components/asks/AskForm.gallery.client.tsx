@@ -1,6 +1,7 @@
 "use client";
 
 // AskForm's examples, which log a save or a delete (AskForm.gallery.tsx).
+import { staffHref } from "@/lib/staff-links";
 import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import AskForm from "./AskForm";
 import { exampleEditableAsk } from "./AsksList.examples";
@@ -25,7 +26,7 @@ export function AskFormExample({ ask }: { ask: "new" | "added" | "answered" | "n
       {(log) => (
         <AskForm
           ask={asks[ask]}
-          back="/staff/politicians/asks"
+          back={staffHref.asks}
           save={loggedDone(log, "save")}
           remove={loggedDone(log, "delete")}
         />

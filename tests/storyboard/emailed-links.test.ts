@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { expect, it } from "vitest";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
@@ -27,11 +28,11 @@ it("finds an email's links to another organisation's address on the build, in it
       email(
         alliance,
         "Unsubscribe: http://localhost:4278/contact-preferences",
-        '<a href="http://localhost:4278/contact-preferences">Unsubscribe</a> <a href="http://localhost:4278/staff/me">Settings</a>',
+        `<a href="http://localhost:4278/contact-preferences">Unsubscribe</a> <a href="http://localhost:4278${staffHref.me}">Settings</a>`,
       ),
       addressOf,
     ),
-  ).toEqual(["http://localhost:4278/contact-preferences", "http://localhost:4278/staff/me"]);
+  ).toEqual(["http://localhost:4278/contact-preferences", `http://localhost:4278${staffHref.me}`]);
   expect(strayLinks(email("PauseAI UK <hello@pauseai.uk>", "See http://127.0.0.2:4278/"), addressOf)).toEqual([
     "http://127.0.0.2:4278/",
   ]);

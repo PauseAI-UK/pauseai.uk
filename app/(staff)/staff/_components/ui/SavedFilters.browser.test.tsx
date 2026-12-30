@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
@@ -45,7 +46,7 @@ const FILTERS = [
 async function bar(values: Record<string, string | string[]>, state: Partial<SavedFiltersState> = {}, did = actions()) {
   await render(
     <FilterBar
-      path="/staff/politicians/people"
+      path={staffHref.politicians}
       values={values}
       search={{ name: "q", label: "Search" }}
       filters={FILTERS}
@@ -54,7 +55,7 @@ async function bar(values: Record<string, string | string[]>, state: Partial<Sav
         list: "politicians",
         state: { rows: [], params: {}, ...state },
         values,
-        path: "/staff/politicians/people",
+        path: staffHref.politicians,
         name: filteredName(["House of Commons", "", "Party: Labour"]),
         summary: (params) => [String(params.party), ""],
         actions: did,
@@ -118,7 +119,7 @@ describe("SavedFilters' chip", () => {
     await name.fill("My own name");
     await page.getByRole("dialog").or(page.getByText(copy.saveTitle)).first().click();
     const form = name.element().closest("form")!;
-    expect(new FormData(form).get("back")).toBe("/staff/politicians/people?party=Labour&house=commons");
+    expect(new FormData(form).get("back")).toBe(`${staffHref.politicians}?party=Labour&house=commons`);
     expect(new FormData(form).get("list")).toBe("politicians");
     form.requestSubmit();
     await expect.poll(() => (did.save as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
@@ -140,7 +141,7 @@ describe("SavedFilters' chip", () => {
     // Clear filters unloads it: it isn't in `keep`.
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/politicians/people");
+      .toHaveAttribute("href", staffHref.politicians);
     expect(button.element().querySelector("svg")?.getAttribute("fill")).toBe("currentColor");
   });
 
@@ -153,7 +154,7 @@ describe("SavedFilters' chip", () => {
     await saveMenu().click();
     await expect
       .element(page.getByRole("link", { name: copy.undo }))
-      .toHaveAttribute("href", "/staff/politicians/people?party=Labour&mailing=12&saved=7");
+      .toHaveAttribute("href", `${staffHref.politicians}?party=Labour&mailing=12&saved=7`);
     await page.getByRole("button", { name: copy.saveAsNew }).click();
     await expect.element(page.getByRole("textbox", { name: copy.name })).toBeVisible();
     await page.getByRole("button", { name: copy.cancel }).click();
@@ -161,7 +162,7 @@ describe("SavedFilters' chip", () => {
     await expect.poll(() => (did.update as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
     const sent = (did.update as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
     expect(sent.get("id")).toBe("7");
-    expect(sent.get("back")).toBe("/staff/politicians/people?party=Labour&nation=scotland&saved=7&mailing=12");
+    expect(sent.get("back")).toBe(`${staffHref.politicians}?party=Labour&nation=scotland&saved=7&mailing=12`);
   });
 
   it("keeps a long name to its longest width, and 'edited' whole", async () => {
@@ -184,7 +185,7 @@ describe("SavedFilters' list", () => {
     const link = page.getByRole("link", { name: /Conservatives who replied/ });
     await says(/Conservatives who replied/, "jane.smith+1@pauseai.uk · ");
     await says(/Conservatives who replied/, "Labour");
-    await expect.element(link).toHaveAttribute("href", "/staff/politicians/people?party=Labour&mailing=12&saved=1");
+    await expect.element(link).toHaveAttribute("href", `${staffHref.politicians}?party=Labour&mailing=12&saved=1`);
     await expect.element(page.getByText(copy.count(2))).toBeVisible();
     const wide = document.querySelector<HTMLElement>("#saved-filters")!;
     expect(wide.getBoundingClientRect().width).toBeGreaterThan(22 * 16);
@@ -244,7 +245,7 @@ describe("SavedFilters' list", () => {
     const removed = (did.remove as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
     expect(removed.get("id")).toBe("2");
     expect(removed.get("list")).toBe("politicians");
-    expect(removed.get("back")).toBe("/staff/politicians/people?mailing=12");
+    expect(removed.get("back")).toBe(`${staffHref.politicians}?mailing=12`);
   });
 });
 
@@ -304,12 +305,12 @@ describe("each list's saved filters", () => {
     await chip().click();
     await says(/One/, `${staffVocabulary.search}: jo`);
     expect(page.getByRole("link", { name: /One/ }).element().getAttribute("href")).toBe(
-      "/staff/supporters/people?q=jo&saved=1",
+      `${staffHref.supporters}?q=jo&saved=1`,
     );
     await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: copy.save, exact: true }).click();
     const form = page.getByRole("textbox", { name: copy.name }).element().closest("form")!;
-    expect(new FormData(form).get("back")).toBe("/staff/supporters/people?near=Leeds");
+    expect(new FormData(form).get("back")).toBe(`${staffHref.supporters}?near=Leeds`);
   });
 
   it("on events, say the Past tab and the grouping, and start named after them and the filters", async () => {

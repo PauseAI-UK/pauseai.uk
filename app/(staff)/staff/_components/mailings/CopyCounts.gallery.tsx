@@ -1,5 +1,6 @@
 // CopyCounts in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff mailings and events group
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-mailings-events.tsx).
+import { staffHref } from "@/lib/staff-links";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { wentAndGone } from "../letters/CopyStatus";
 import { CountGroups, EveryCount, NeedsAndFine } from "./CopyCounts";
@@ -17,9 +18,7 @@ export const copyCountsGallery: Example[] = [
     variants: [
       {
         label: "A mailing's counts, those that went and those that didn't, each under its total",
-        render: () => (
-          <CountGroups groups={wentAndGone(countsOpening("/staff/politicians/mailings/4", mailingCounts(sent)))} />
-        ),
+        render: () => <CountGroups groups={wentAndGone(countsOpening(staffHref.mailing(4), mailingCounts(sent)))} />,
       },
     ],
   },
@@ -31,10 +30,10 @@ export const copyCountsGallery: Example[] = [
         label: "What needs a look, then the rest folded behind how many are fine; and one with nothing to look at",
         render: () => (
           <div style={{ display: "grid", gap: "1rem", justifyItems: "end" }}>
-            <NeedsAndFine counts={countsOpening("/staff/politicians/mailings/4", mailingCounts(sent))} />
+            <NeedsAndFine counts={countsOpening(staffHref.mailing(4), mailingCounts(sent))} />
             <NeedsAndFine
               counts={countsOpening(
-                "/staff/politicians/mailings/7",
+                staffHref.mailing(7),
                 mailingCounts({ ...sent, id: 7, states: { ...sent.states, unreached: 0 } }),
               )}
             />
@@ -51,7 +50,7 @@ export const copyCountsGallery: Example[] = [
         label: "Every count, none folded, as the mailings page shows them",
         render: () => (
           <div style={{ display: "grid", justifyItems: "end" }}>
-            <EveryCount counts={countsOpening("/staff/politicians/mailings/4", mailingCounts(sent))} />
+            <EveryCount counts={countsOpening(staffHref.mailing(4), mailingCounts(sent))} />
           </div>
         ),
       },

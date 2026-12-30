@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -44,13 +45,13 @@ describe("LettersTable", () => {
     // The campaign leads to its page here, the MP to their page, the sender to their supporter.
     await expect
       .element(page.getByRole("link", { name: pm.title }).first())
-      .toHaveAttribute("href", `/staff/supporters/campaigns/${pm.slug}`);
+      .toHaveAttribute("href", staffHref.campaign(pm.slug));
     await expect
       .element(page.getByRole("link", { name: letter.mpName }).first())
-      .toHaveAttribute("href", "/staff/politicians/people/3");
+      .toHaveAttribute("href", staffHref.politician(3));
     await expect
       .element(page.getByRole("link", { name: letter.senderName }).first())
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
     await expect.element(page.getByRole("cell", { name: /^Gone, from pauseai.info/ })).toBeInTheDocument();
     // How much of each is the sender's own words.
     await expect.element(page.getByRole("cell", { name: "18%", exact: true })).toBeInTheDocument();
@@ -58,12 +59,12 @@ describe("LettersTable", () => {
     expect(document.body.textContent).toContain("odd");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.theLetter }).nth(1))
-      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/2");
+      .toHaveAttribute("href", staffHref.supporterLetter(2));
     // Its history is on its page; when it was sent, or a dash.
     expect(document.body.textContent).not.toContain("strange");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.theLetter }).first())
-      .toHaveAttribute("href", "/staff/supporters/campaigns/letters/1");
+      .toHaveAttribute("href", staffHref.supporterLetter(1));
     await expect
       .element(page.getByRole("cell", { name: staffTime(letter.sentAt!, PAUSEAI_UK_ORGANISATION), exact: true }))
       .toBeInTheDocument();

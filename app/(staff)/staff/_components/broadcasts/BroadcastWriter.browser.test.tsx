@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { PROVIDERS } from "@/lib/providers";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -546,7 +547,7 @@ describe("BroadcastWriter, by email", () => {
     await page.getByRole("link", { name: mailingsCopy.mailingPages.changeWho }).click();
     await vi.waitFor(() =>
       expect(leavePage).toHaveBeenCalledWith(
-        "/staff/supporters/people?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3",
+        `${staffHref.supporters}?contact=email%3Anewsletter%3Ayes&near=LS1&broadcast=3`,
       ),
     );
   });

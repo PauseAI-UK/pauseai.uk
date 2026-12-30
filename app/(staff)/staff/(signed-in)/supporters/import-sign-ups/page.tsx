@@ -1,7 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { buttonClass } from "@/components/ui/Button";
 import { signupEventChoices, signupKinds } from "@/lib/supporters/signup-uploads.server";
-import { SIGNUP_UPLOADS_PATH } from "@/lib/supporters/signup-csv";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffToday } from "@/lib/staff-time";
 import SignupUploadForm from "../../../_components/supporters/SignupUploadForm";
@@ -24,7 +24,7 @@ export default async function SignupUploadPage() {
       <PageHead
         intro={copy.intro}
         action={
-          <StaffLink className={buttonClass({ variant: "primary", fit: true })} href={SIGNUP_UPLOADS_PATH}>
+          <StaffLink className={buttonClass({ variant: "primary", fit: true })} href={staffHref.signupUploads}>
             {copy.uploads.see}
           </StaffLink>
         }

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -10,7 +11,7 @@ import { erasureCopy } from "@/lib/erasure/copy";
 
 // The page's address, which the place a page says things at its top reads; and the router its links use.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/people/7/erase",
+  usePathname: () => staffHref.eraseSupporter(7),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
@@ -48,9 +49,7 @@ describe("EraseForm", () => {
     await render(<EraseForm supporter={JANE} action={action} />);
     await expect.element(page.getByRole("heading", { level: 1, name: `${copy.title}: Jane Example` })).toBeVisible();
     await expect.element(button()).toBeDisabled();
-    await expect
-      .element(page.getByRole("link", { name: copy.cancel }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+    await expect.element(page.getByRole("link", { name: copy.cancel })).toHaveAttribute("href", staffHref.supporter(7));
     await reference().fill("ICO-123");
     await page.getByRole("checkbox", { name: copy.confirm }).click();
     await expect.element(button()).toBeEnabled();

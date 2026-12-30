@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { sessionEmail } from "@/lib/accounts/auth.server";
@@ -36,11 +37,11 @@ describeWithDatabase("/staff/api/local-login", () => {
     const { res, token } = await ask({
       email: " Jo@pauseai.uk ",
       remember: "on",
-      next: "/staff/supporters/campaigns/letters",
+      next: staffHref.campaign("letters"),
     });
     expect(res.headers.get("location")).toBe("http://localhost:3000/staff/login?printed=1");
     const used = await GET(new NextRequest(`${BASE}?token=${token}`));
-    expect(used.headers.get("location")).toBe("http://localhost:3000/staff/supporters/campaigns/letters");
+    expect(used.headers.get("location")).toBe(`http://localhost:3000${staffHref.campaigns}/letters`);
     expect(await sessionEmail(used.cookies.get("staff_session")!.value)).toBe("jo@pauseai.uk");
     expect(used.cookies.get("staff_keep")?.value).toBe("1");
   });

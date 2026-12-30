@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
@@ -185,7 +186,7 @@ export function SupporterLetterThread({
     letter.supporterId === null ? (
       sender
     ) : (
-      <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{sender}</StaffLink>
+      <StaffLink href={staffHref.supporter(letter.supporterId)}>{sender}</StaffLink>
     );
   const email = { from, to: mp, at: letter.sentAt, subject: letter.subject || letter.campaignTitle };
   // One sent by Gmail opens there, at the right of the heading, as PauseAI's do.

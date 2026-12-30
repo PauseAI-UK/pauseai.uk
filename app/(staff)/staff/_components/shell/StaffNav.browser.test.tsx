@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -52,7 +53,7 @@ describe("StaffNav", () => {
     expect(nav.querySelector('a[href="/staff"][class*=page]')!.textContent).toBe(shellCopy.nav.home);
     const current = nav.querySelector('a[aria-current="page"]')!;
     expect(current.textContent).toBe(shellCopy.nav.parts["politicians/people"]);
-    expect(current.getAttribute("href")).toBe("/staff/politicians/people");
+    expect(current.getAttribute("href")).toBe(staffHref.politicians);
     expect(nav.querySelector('a[href="/staff/admin/scheduled-jobs"]')!.textContent).toBe(
       shellCopy.nav.parts["admin/scheduled-jobs"],
     );
@@ -72,7 +73,7 @@ describe("StaffNav", () => {
     await menu.getByText(shellCopy.nav.parts["politicians/people"], { exact: true }).first().click();
     await expect
       .element(menu.getByRole("link", { name: shellCopy.nav.parts["admin/scheduled-jobs"] }))
-      .toHaveAttribute("href", "/staff/admin/scheduled-jobs");
+      .toHaveAttribute("href", staffHref.scheduledJobs);
     await expect.element(menu.getByRole("link", { name: shellCopy.nav.parts["admin/scheduled-jobs"] })).toBeVisible();
     await expect.element(menu.getByText("jo@pauseai.uk", { exact: false })).toBeVisible();
     const form = menu.getByRole("button", { name: shellCopy.nav.logout }).element().closest("form")!;
@@ -157,12 +158,12 @@ describe("StaffNav", () => {
       (section) => section.querySelector("h2")?.textContent === shellCopy.nav.sections.supporters,
     )!;
     expect([...supporters.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-      "/staff/supporters/people",
-      "/staff/supporters/campaigns",
-      "/staff/supporters/broadcasts",
-      "/staff/supporters/blocked-addresses",
-      "/staff/supporters/import-sign-ups",
-      "/staff/supporters/waiting-room",
+      staffHref.supporters,
+      staffHref.campaigns,
+      staffHref.broadcasts,
+      staffHref.blockedAddresses,
+      staffHref.importSignups,
+      staffHref.waitingRoom,
     ]);
   });
 });
@@ -197,7 +198,7 @@ describe("StaffNav on a phone", () => {
 
 describe("StaffNav in the signed-in pages' layout", () => {
   it("marks the page the URL is, or is under, and closes the phone's menu when the page changes", async () => {
-    navigation.pathname = "/staff/supporters/people/3/letters";
+    navigation.pathname = staffHref.supporterLetters(3);
     const nav = () => (
       <StaffNav email="jo@pauseai.uk" permissions={["supporters", "politicians", "outreach", "admin/scheduled-jobs"]} />
     );
@@ -207,7 +208,7 @@ describe("StaffNav in the signed-in pages' layout", () => {
     const menu = () => page.getByRole("group").element() as HTMLDetailsElement;
     await page.getByRole("group").getByText(shellCopy.nav.parts["supporters/people"], { exact: true }).first().click();
     expect(menu().open).toBe(true);
-    navigation.pathname = "/staff/supporters/campaigns/letters/7";
+    navigation.pathname = staffHref.supporterLetter(7);
     await rerender(nav());
     expect(current()).toBe(shellCopy.nav.parts["supporters/campaigns"]);
     expect(menu().open).toBe(false);
@@ -215,8 +216,8 @@ describe("StaffNav in the signed-in pages' layout", () => {
 
   it("marks home at /staff and your own page at yours", async () => {
     expect(staffPageAt("/staff")).toBe("home");
-    expect(staffPageAt("/staff/me")).toBe("me");
-    expect(staffPageAt("/staff/politicians/addresses-to-fix")).toBe("politicians/addresses-to-fix");
+    expect(staffPageAt(staffHref.me)).toBe("me");
+    expect(staffPageAt(staffHref.addressesToFix)).toBe("politicians/addresses-to-fix");
     expect(staffPageAt("/staff/login")).toBeUndefined();
   });
 });
@@ -240,8 +241,8 @@ describe("StaffNav's marks", () => {
       />,
     );
     const tagged = [...document.querySelectorAll("nav a")].filter((a) => a.textContent?.endsWith(shellCopy.nav.newTag));
-    expect(tagged.map((a) => a.getAttribute("href"))).toContain("/staff/supporters/campaigns");
-    expect(tagged.map((a) => a.getAttribute("href"))).not.toContain("/staff/supporters/people");
+    expect(tagged.map((a) => a.getAttribute("href"))).toContain(staffHref.campaigns);
+    expect(tagged.map((a) => a.getAttribute("href"))).not.toContain(staffHref.supporters);
   });
 
   it("counts what waits beside each page: theirs in orange, then others' after a plus in grey, or grey alone; theirs again in the phone's bar", async () => {

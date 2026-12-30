@@ -3,6 +3,7 @@
 // back to the page it started from (app/(staff)/staff/api/gmail/); and the
 // daily limit.
 
+import { staffHref } from "@/lib/staff-links";
 import { staffBack } from "@/lib/staff-back";
 
 /**
@@ -32,7 +33,7 @@ export type GmailConnectOutcome = "connected" | "other-account" | "refused" | "f
 
 /** A staff page to go back to: one of ours, never another site; the page of your own otherwise. */
 export function backPath(back: string | null | undefined): string {
-  return staffBack(back, "/staff/me");
+  return staffBack(back, staffHref.me);
 }
 
 /** Where connecting from `back` starts. */

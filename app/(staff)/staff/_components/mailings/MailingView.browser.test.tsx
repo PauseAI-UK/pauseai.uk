@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -81,10 +82,10 @@ describe("MailingView", () => {
     // Each count leads to those recipients, none chosen; a count of none isn't shown.
     await expect
       .element(page.getByRole("link", { name: `2 ${states.counts.unreached}` }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4?tab=unreached");
+      .toHaveAttribute("href", `${staffHref.mailing(4)}?tab=unreached`);
     await expect
       .element(page.getByRole("link", { name: `5 ${states.counts.sent}` }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4?tab=sent");
+      .toHaveAttribute("href", `${staffHref.mailing(4)}?tab=sent`);
     expect(document.querySelectorAll("a[aria-current]")).toHaveLength(0);
     await expect.element(page.getByText(states.counts["not-sent"]!)).not.toBeInTheDocument();
     // Each recipient: their seat and party, their answer, one tag of how it went, and their letter.
@@ -94,7 +95,7 @@ describe("MailingView", () => {
     await expect.element(recipient("Polly").getByText(states.tags.sent!, { exact: true })).not.toBeInTheDocument();
     await expect
       .element(recipient("Polly").getByRole("link", { name: staffVocabulary.letterAndReplies(2) }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4/letters/11");
+      .toHaveAttribute("href", staffHref.mailingLetter(4, 11));
     await expect.element(recipient("Morag")).toMatchTextContent(states.tags["unreached:bounced"]!);
     await expect.element(recipient("Morag").getByRole("link", { name: staffVocabulary.theLetter })).toBeInTheDocument();
     // One skipped says why, with no letter to go to.
@@ -130,11 +131,11 @@ describe("MailingView", () => {
     await expect.element(page.getByRole("heading", { name: states.tabs.replied })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.showEveryone }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4");
+      .toHaveAttribute("href", staffHref.mailing(4));
     // The count chosen, pressed again, shows everyone, as the list's own link does.
     const chosen = page.getByRole("link", { name: `2 ${states.counts.replied}` });
     await expect.element(chosen).toHaveAttribute("aria-current", "true");
-    await expect.element(chosen).toHaveAttribute("href", "/staff/politicians/mailings/4");
+    await expect.element(chosen).toHaveAttribute("href", staffHref.mailing(4));
     // Replied, as Airtable recorded it, with no reply kept: still one.
     await expect.element(recipient("Polly")).toMatchTextContent(states.tags.replied!);
     await expect
@@ -166,10 +167,10 @@ describe("MailingView", () => {
     await expect.element(page.getByText(mailingsCopy.mailings.notSent)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `3 ${states.counts["not-sent"]}` }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4");
+      .toHaveAttribute("href", staffHref.mailing(4));
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.previous }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4?tab=not-sent");
+      .toHaveAttribute("href", `${staffHref.mailing(4)}?tab=not-sent`);
   });
 
   it("scheduled: when it sends, Change the time in London's hours and minutes, and Stop; no counts yet", async () => {
@@ -348,7 +349,7 @@ describe("MailingView, for a mailing imported from Airtable", () => {
       .toMatchTextContent(lettersCopy.letters.personalised);
     await expect
       .element(page.getByRole("link", { name: "Morag Example" }))
-      .toHaveAttribute("href", "/staff/politicians/people/8");
+      .toHaveAttribute("href", staffHref.politician(8));
   });
 
   it("with an ask, its bar", async () => {
@@ -361,7 +362,7 @@ describe("MailingView, for a mailing imported from Airtable", () => {
     await expect.element(page.getByText(mailings.recipientsCount(250))).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", `/staff/politicians/mailings/${exampleMailing.id}?page=3`);
+      .toHaveAttribute("href", `${staffHref.mailing(exampleMailing.id)}?page=3`);
   });
 });
 

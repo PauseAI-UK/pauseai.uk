@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
@@ -18,7 +19,7 @@ describeWithDatabase("GET /staff/politicians/correspondence/download", () => {
   /** The rows a download gives, as JSON. */
   const download = async (search: string) =>
     (await (
-      await downloadAs(GET, `https://pauseai.uk/staff/politicians/correspondence/download?format=json&${search}`)
+      await downloadAs(GET, `https://pauseai.uk${staffHref.correspondenceDownload}?format=json&${search}`)
     ).json()) as Record<string, unknown>[];
 
   it("gives every email the filters find, past the first page, naming no supporter, each download logged", async () => {
@@ -43,7 +44,7 @@ describeWithDatabase("GET /staff/politicians/correspondence/download", () => {
   });
 
   it("gives nothing for a format it hasn't", async () => {
-    const response = await downloadAs(GET, "https://pauseai.uk/staff/politicians/correspondence/download?format=vcf");
+    const response = await downloadAs(GET, `https://pauseai.uk${staffHref.correspondenceDownload}?format=vcf`);
     expect(response.status).toBe(404);
   });
 });

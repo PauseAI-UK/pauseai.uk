@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { PROVIDERS } from "@/lib/providers";
 import { describe, expect, it, vi } from "vitest";
@@ -35,7 +36,7 @@ import { BroadcastViewExample } from "./BroadcastView.gallery.client";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace); and a router, for its links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/broadcasts/3",
+  usePathname: () => staffHref.broadcast(3),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));
@@ -132,20 +133,20 @@ describe("a broadcast's page", () => {
       .element(
         page.getByRole("link", { name: `${exampleBroadcastSent.summary.states.sent} ${stateWords.counts.sent}` }),
       )
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=sent");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=sent`);
     await expect.element(page.getByRole("link", { name: stateWords.counts.read })).not.toBeInTheDocument();
     await expect.element(page.getByText(copy.emailTitle)).toBeVisible();
     await expect.element(page.getByText(copy.facts.to(290), { exact: true })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "Jane Example" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
     await expect.element(page.getByText("Leeds")).toBeVisible();
     await expect.element(page.getByText(copy.erased)).toBeVisible();
     await expect.element(page.getByText(stateWords.tags["not-sent:blocked"]!)).toBeVisible();
     await expect.element(page.getByText(stateWords.tags["not-sent:unsubscribed"]!)).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.threadLink }).first())
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5/21");
+      .toHaveAttribute("href", staffHref.broadcastCopy(5, 21));
     await expect.element(page.getByRole("link", { name: supportersCopy.supporters.noName })).toBeVisible();
   });
 
@@ -165,7 +166,7 @@ describe("a broadcast's page", () => {
       .toBeVisible();
     await expect
       .element(page.getByRole("link", { name: new RegExp(stateWords.counts.error!) }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5");
+      .toHaveAttribute("href", staffHref.broadcast(5));
   });
 
   it("leads to a copy only once it has gone", async () => {
@@ -210,10 +211,10 @@ describe("a broadcast's page", () => {
     const heading = (name: string) => page.getByRole("link", { name, exact: true });
     await expect
       .element(heading(copy.columns.changed))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=error&sort=changed&dir=desc");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=error&sort=changed&dir=desc`);
     await expect
       .element(heading(copy.columns.who))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=error&sort=who&dir=desc");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=error&sort=who&dir=desc`);
     await rerender(
       <BroadcastView
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -227,7 +228,7 @@ describe("a broadcast's page", () => {
     expect(heading(copy.columns.changed).element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?sort=changed&dir=desc&page=2");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?sort=changed&dir=desc&page=2`);
   });
 
   it("has nothing to sort one scheduled by", async () => {
@@ -258,7 +259,7 @@ describe("a broadcast's page", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?page=2");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?page=2`);
   });
 
   it("shows an email's files and who it's from without a name", async () => {
@@ -406,7 +407,7 @@ describe("a broadcast's page", () => {
     await expect.element(page.getByRole("group", { name: `3 ${stateWords.groups.toGo}` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `1 ${stateWords.counts.held}` }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=held");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=held`);
     await expect.element(page.getByRole("link", { name: `2 ${stateWords.counts["to-go"]}` })).toBeVisible();
     // The went group leaves them out, and comes after.
     const groups = page.getByRole("group");
@@ -818,7 +819,7 @@ describe("BroadcastCounts", () => {
   };
   const counts = (more: Partial<typeof states> = {}) =>
     countsOpening(
-      "/staff/supporters/broadcasts/5",
+      staffHref.broadcast(5),
       broadcastCounts({
         ...exampleBroadcastSummary,
         channel: "text",
@@ -840,7 +841,7 @@ describe("BroadcastCounts", () => {
     await expect.element(page.getByText("34", { exact: true })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: `25 ${stateWords.counts.read}` }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=read");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=read`);
     await expect
       .element(page.getByRole("link", { name: new RegExp(stateWords.counts.delivered) }))
       .not.toBeInTheDocument();
@@ -860,7 +861,7 @@ describe("BroadcastCounts", () => {
     const { rerender } = await render(<NeedsAndFine counts={counts()} />);
     await expect
       .element(page.getByRole("link", { name: `1 ${stateWords.counts.look}` }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/5?tab=look");
+      .toHaveAttribute("href", `${staffHref.broadcast(5)}?tab=look`);
     await expect.element(page.getByRole("link", { name: `2 ${stateWords.counts.unreached}` })).toBeVisible();
     const fine = page.getByRole("button", { name: new RegExp(stateWords.andFine(58)) });
     await expect.element(page.getByRole("link", { name: `21 ${stateWords.counts.delivered}` })).not.toBeInTheDocument();

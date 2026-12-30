@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import {
@@ -43,7 +44,7 @@ function emailOf(
   site: Site,
 ): { subject: string; text: string; html: string } {
   const link = words.href && (words.href.startsWith("/") ? site.url(words.href).href : words.href);
-  const settings = site.url("/staff/me#notifications").href;
+  const settings = site.url(`${staffHref.me}#notifications`).href;
   const lines = [
     ...(words.extra ?? []),
     ...(words.links ?? []).map((path) => site.url(path).href),

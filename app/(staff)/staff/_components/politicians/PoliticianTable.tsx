@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import AnswerWord from "../asks/AnswerWord";
 import { AskTitle } from "../asks/AskLine";
@@ -151,7 +152,7 @@ export function politicianColumns(
       text: (p) => p.name,
       cell: (p) => (
         <>
-          <StaffLink href={`/staff/politicians/people/${p.id}`}>{p.name}</StaffLink>{" "}
+          <StaffLink href={staffHref.politician(p.id)}>{p.name}</StaffLink>{" "}
           {p.emailBlocked && <Tag tone="amber">{politiciansCopy.politicians.emailBlocked}</Tag>}
         </>
       ),
@@ -276,7 +277,7 @@ export function politicianContact(asks: Ask[]): (p: Politician) => Contact {
         return isAnswer(status) ? [`${asksCopy.statuses[status]}: ${ask.title}`] : [];
       }),
     ].filter(Boolean),
-    url: `/staff/politicians/people/${p.id}`,
+    url: staffHref.politician(p.id),
   });
 }
 

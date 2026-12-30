@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { config } from "@/lib/server/config.server";
@@ -23,7 +24,7 @@ const words = broadcastsCopy.notifications;
 const rollingWords = broadcastsCopy.broadcastPages.rolling;
 
 /** A broadcast's page. */
-const broadcastPath = (id: number) => `/staff/supporters/broadcasts/${id}`;
+const broadcastPath = (id: number) => staffHref.broadcast(id);
 
 /** A broadcast as its notifications need it: why it waits, since when, and when it stops. */
 type Waiting = {

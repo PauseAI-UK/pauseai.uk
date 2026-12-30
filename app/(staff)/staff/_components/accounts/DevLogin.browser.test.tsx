@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -37,10 +38,8 @@ describe("DevLogin", () => {
   });
 
   it("passes on the page to go to once logged in", async () => {
-    await render(<DevLogin accounts={[{ email: "jo@pauseai.uk" }]} next="/staff/supporters/campaigns/letters" />);
-    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(
-      "/staff/supporters/campaigns/letters",
-    );
+    await render(<DevLogin accounts={[{ email: "jo@pauseai.uk" }]} next={staffHref.campaign("letters")} />);
+    expect(document.querySelector<HTMLInputElement>('input[name="next"]')!.value).toBe(staffHref.campaign("letters"));
   });
 
   it("is nothing outside a fixture build, where there are no accounts to offer", async () => {

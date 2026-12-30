@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { recentLetters } from "@/lib/letters/records.server";
@@ -32,7 +33,7 @@ export default async function SupporterLettersPage({ params }: Params) {
     <Page
       kind="list"
       under="supporters/people"
-      via={[{ href: `/staff/supporters/people/${summary.id}`, label: name }]}
+      via={[{ href: staffHref.supporter(summary.id), label: name }]}
       here={lettersCopy.letters.title}
     >
       <PageHead>{lettersCopy.letters.fromTitle(name)}</PageHead>

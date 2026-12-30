@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { partWords, unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
@@ -94,7 +95,7 @@ describe("EventsTable", () => {
     const protest = row("Protest at Parliament");
     await expect
       .element(protest.getByRole("link", { name: "PauseAI London: Protest at Parliament" }))
-      .toHaveAttribute("href", "/staff/outreach/events/evt-protest");
+      .toHaveAttribute("href", staffHref.event("evt-protest"));
     await expect
       .element(protest.getByRole("link", { name: copy.doc }))
       .toHaveAttribute("href", "https://docs.google.com/document/d/example-protest-plan/edit");
@@ -108,17 +109,17 @@ describe("EventsTable", () => {
     expect(cells("AI risk talk")[7]).toBe("–");
     // The venue sorts; the tags don't.
     expect(th(copy.columns.venue).querySelector("a")!.getAttribute("href")).toBe(
-      "/staff/outreach/events?sort=venue&dir=asc",
+      `${staffHref.events}?sort=venue&dir=asc`,
     );
     expect(th(copy.columns.tags).querySelector("a")).toBeNull();
     // Sorted by when, soonest first: its heading says so, and leads to the other way; the doc's sorts too.
     const when = th(copy.columns.when);
     expect(when.getAttribute("aria-sort")).toBe("ascending");
-    expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/outreach/events?sort=start&dir=desc");
+    expect(when.querySelector("a")!.getAttribute("href")).toBe(`${staffHref.events}?sort=start&dir=desc`);
     expect(th(copy.columns.going).querySelector("a")!.getAttribute("href")).toBe(
-      "/staff/outreach/events?sort=going&dir=desc",
+      `${staffHref.events}?sort=going&dir=desc`,
     );
-    expect(th(copy.doc).querySelector("a")!.getAttribute("href")).toBe("/staff/outreach/events?sort=doc&dir=asc");
+    expect(th(copy.doc).querySelector("a")!.getAttribute("href")).toBe(`${staffHref.events}?sort=doc&dir=asc`);
     // Only Edit on each; its bubble shut.
     expect(page.getByRole("button", { name: copy.edit, exact: true }).all()).toHaveLength(2);
     expect(open(copy.editLabel("AI risk talk"))).toBe(false);
@@ -132,7 +133,7 @@ describe("EventsTable", () => {
     const when = th(copy.columns.when);
     expect(when.getAttribute("aria-sort")).toBe("descending");
     // Its links keep the tab.
-    expect(when.querySelector("a")!.getAttribute("href")).toBe("/staff/outreach/events?when=past&sort=start&dir=asc");
+    expect(when.querySelector("a")!.getAttribute("href")).toBe(`${staffHref.events}?when=past&sort=start&dir=asc`);
   });
 
   it("marks one that isn't public, one whose guests need approval, one whose venue only they see, and one that asks questions of its own", async () => {
@@ -236,11 +237,9 @@ describe("EventsTable", () => {
     expect(hosts.element().textContent).toBe(`Jane Smith, John Smith, ${NO_NAME}`);
     await expect
       .element(hosts.getByRole("link", { name: "Jane Smith" }))
-      .toHaveAttribute("href", "/staff/supporters/people/12");
+      .toHaveAttribute("href", staffHref.supporter(12));
     expect(hosts.getByRole("link", { name: "John Smith" }).query()).toBeNull();
-    await expect
-      .element(hosts.getByRole("link", { name: NO_NAME }))
-      .toHaveAttribute("href", "/staff/supporters/people/14");
+    await expect.element(hosts.getByRole("link", { name: NO_NAME })).toHaveAttribute("href", staffHref.supporter(14));
     expect(document.body.textContent).not.toContain("@example.com");
     // Its heading doesn't sort.
     expect(th(copy.columns.hosts).querySelector("a")).toBeNull();
@@ -261,7 +260,7 @@ describe("EventsTable", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/outreach/events?when=past&tag=London&page=2");
+      .toHaveAttribute("href", `${staffHref.events}?when=past&tag=London&page=2`);
   });
 
   it("says when the filters find none, and leads to a search's matches among those taken off Luma", async () => {
@@ -271,7 +270,7 @@ describe("EventsTable", () => {
     await renderTable({ when: "past", q: "social" });
     await expect
       .element(page.getByRole("link", { name: copy.removedMatches(1) }))
-      .toHaveAttribute("href", "/staff/outreach/events?when=past&q=social&mark=removed");
+      .toHaveAttribute("href", `${staffHref.events}?when=past&q=social&mark=removed`);
   });
 
   it("opens a bubble from Edit with its owner and doc, Save off till one changes, Cancel closing it as it was", async () => {
@@ -583,9 +582,9 @@ describe("EventGroups", () => {
       copy.group.choices.owner,
       copy.group.choices.tag,
     ]);
-    expect(href(copy.group.choices.table)).toBe("/staff/outreach/events?when=past&tag=%21Online");
-    expect(href(copy.group.choices.owner)).toBe("/staff/outreach/events?when=past&tag=%21Online&group=owner");
-    expect(href(copy.group.choices.tag)).toBe("/staff/outreach/events?when=past&tag=%21Online&group=tag");
+    expect(href(copy.group.choices.table)).toBe(`${staffHref.events}?when=past&tag=%21Online`);
+    expect(href(copy.group.choices.owner)).toBe(`${staffHref.events}?when=past&tag=%21Online&group=owner`);
+    expect(href(copy.group.choices.tag)).toBe(`${staffHref.events}?when=past&tag=%21Online&group=tag`);
     await expect.element(link(copy.group.choices.tag)).toHaveAttribute("aria-current", "true");
     await expect.element(link(copy.group.choices.table)).not.toHaveAttribute("aria-current");
   });
@@ -608,7 +607,7 @@ describe("EventTabs", () => {
     ]);
     await expect
       .element(page.getByRole("link", { name: copy.tabs.past }))
-      .toHaveAttribute("href", "/staff/outreach/events?when=past&group=tag");
+      .toHaveAttribute("href", `${staffHref.events}?when=past&group=tag`);
   });
 
   it("leads to Future and Past, keeping the filters but the sort and page, the tab it's on marked", async () => {
@@ -617,9 +616,9 @@ describe("EventTabs", () => {
     );
     await expect
       .element(page.getByRole("link", { name: copy.tabs.future }))
-      .toHaveAttribute("href", "/staff/outreach/events?tag=London");
+      .toHaveAttribute("href", `${staffHref.events}?tag=London`);
     const past = page.getByRole("link", { name: copy.tabs.past });
-    await expect.element(past).toHaveAttribute("href", "/staff/outreach/events?when=past&tag=London");
+    await expect.element(past).toHaveAttribute("href", `${staffHref.events}?when=past&tag=London`);
     await expect.element(past).toHaveAttribute("aria-current", "page");
   });
 
@@ -649,7 +648,7 @@ describe("EventFilters", () => {
     // Clearing them keeps the tab and the grouping.
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.resetFilters }))
-      .toHaveAttribute("href", "/staff/outreach/events?when=past&group=owner");
+      .toHaveAttribute("href", `${staffHref.events}?when=past&group=owner`);
     // + Filter offers every one; a tag only those not chosen.
     const offered = document.getElementById("filter-add")!.textContent;
     for (const label of [copy.filters.tag, copy.owner, copy.filters.mark, copy.locationGuestsOnly]) {

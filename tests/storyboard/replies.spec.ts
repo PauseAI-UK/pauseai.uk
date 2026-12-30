@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Page } from "@playwright/test";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { TEST_MPS } from "@/lib/politicians/test-mps";
@@ -80,7 +81,7 @@ Testy McTestface MP\r
 
 /** The letter's page, with its history's entries, the newest first. */
 async function openLetter(page: Page, id: string | number) {
-  await page.goto(`${BASE}/staff/supporters/campaigns/letters/${id}`);
+  await page.goto(`${BASE}${staffHref.supporterLetter(id)}`);
   const list = page.getByRole("list", { name: history.historyTitle });
   await expect(list).toBeVisible();
   // Its entries, not a reply's relay, which is a list inside its reply's.
@@ -307,14 +308,14 @@ test("Emails that aren't relayed", async ({ page, request, flowDatabase }) => {
   )!;
   await emailFrame(page, alert, "The email staff get");
   story("On the Gmail import's page, that run had problems, and lists the two emails.");
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs/gmail`);
+  await page.goto(`${BASE}${staffHref.scheduledJob("gmail")}`);
   await expect(page.getByText(jobsCopy.runs.status.problems, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
   await frame(page, "The Gmail import's runs");
   story(
     "Correspondence says so too, in a red strip listing the two, each with its link in Gmail, counted beside the page in the sidebar. It's news, so once someone has dealt with the two in Gmail, Dismiss ends it, for everyone.",
   );
-  await page.goto(`${BASE}/staff/politicians/correspondence`);
+  await page.goto(`${BASE}${staffHref.correspondence}`);
   const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
   await expect(strip).toBeVisible();
   await expect(strip.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveCount(2);
@@ -338,7 +339,7 @@ test("The MP's office writes from an address we don't know", async ({ page, requ
   });
   const line = await readInbox(request);
   expect((line.notUnderstood as { reason: string }[]).map((m) => m.reason)).toEqual(["stranger"]);
-  await page.goto(`${BASE}/staff/politicians/correspondence`);
+  await page.goto(`${BASE}${staffHref.correspondence}`);
   const strip = (await everyStrip(page)).filter({ hasText: lettersCopy.lettersInbox.alert.title(LETTERS_INBOX) });
   const readAgain = strip.getByRole("button", { name: lettersCopy.lettersInbox.readAgain.button });
   await expect(readAgain).toBeVisible();
@@ -383,7 +384,7 @@ test("Jane's letter bounces", async ({ page, request, flowDatabase }) => {
     "Staff check the address with the MP's office, then unblock it, from Addresses to fix, with a note. The letter goes again, and Jane is told.",
   );
 
-  await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
+  await page.goto(`${BASE}${staffHref.addressesToFix}`);
   await page.getByRole("link", { name: bouncy.name, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: bouncy.name })).toBeVisible();
   await page.getByLabel(emailCopy.emails.note).fill("Their office gave us the right address");
@@ -416,7 +417,7 @@ test("A bounced letter isn't sent after a week", async ({ page, request, flowDat
   await emailFrame(page, notice, "The second email Jane gets");
   story("Later, staff unblock the address. Her letter doesn't go to the MP, and its history says what Jane was told.");
 
-  await page.goto(`${BASE}/staff/politicians/addresses-to-fix`);
+  await page.goto(`${BASE}${staffHref.addressesToFix}`);
   await page.getByRole("link", { name: bouncy.name, exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: bouncy.name })).toBeVisible();
   await page.getByLabel(emailCopy.emails.note).fill("Their office gave us the right address");
@@ -672,7 +673,7 @@ test("Erasing Jane when her mail can't be cleared", async ({ page, request, flow
   expect(await readInbox(request)).toMatchObject({ replies: 1 });
   failService(flowDatabase, "blobs.fixture.invalid", FAILING_DIR);
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
-  await page.goto(`${BASE}/staff/supporters/people`);
+  await page.goto(`${BASE}${staffHref.supporters}`);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await page
     .locator("summary", { has: page.getByRole("heading", { name: supportersCopy.supporters.detail.everythingTitle }) })

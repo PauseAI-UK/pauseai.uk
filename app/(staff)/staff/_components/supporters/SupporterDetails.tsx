@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { postalCodeNameOf, regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
@@ -21,7 +22,6 @@ import type {
 import type { OptOutList } from "@/lib/supporters/opt-out-lists";
 import { isNumber } from "@/lib/supporters/settings-view";
 import CampaignName from "../CampaignName";
-import { eventHref } from "@/lib/staff-sections";
 import ExternalLink from "../ui/ExternalLink";
 import PermissionTiles from "./PermissionTiles";
 import SupporterBadges, { supporterBadgeWords } from "./SupporterBadges";
@@ -122,7 +122,7 @@ function optedOutOf(item: SupporterActivity): string {
  * page, or for one the Luma import no longer copies, its page on Luma.
  */
 function EventLink({ item }: { item: SupporterActivity }) {
-  if (item.eventId) return <StaffLink href={eventHref(item.eventId)}>{item.title}</StaffLink>;
+  if (item.eventId) return <StaffLink href={staffHref.event(item.eventId)}>{item.title}</StaffLink>;
   return item.href ? <ExternalLink href={item.href}>{item.title}</ExternalLink> : item.title;
 }
 
@@ -158,9 +158,7 @@ function Subject({ item }: { item: SupporterActivity }) {
           {item.letterId && (
             <>
               {" · "}
-              <StaffLink href={`/staff/supporters/campaigns/letters/${item.letterId}`}>
-                {staffVocabulary.theLetter}
-              </StaffLink>
+              <StaffLink href={staffHref.supporterLetter(item.letterId)}>{staffVocabulary.theLetter}</StaffLink>
             </>
           )}
         </Muted>
@@ -326,7 +324,7 @@ function SupporterBand({
       )}
       {mp && (
         <BandFact label={copy.detail.theirMp} detail={[mp.constituency, mp.party].filter(Boolean).join(" · ")}>
-          <StaffLink href={`/staff/politicians/people/${mp.id}`}>{mp.name}</StaffLink>
+          <StaffLink href={staffHref.politician(mp.id)}>{mp.name}</StaffLink>
         </BandFact>
       )}
       <Active
@@ -385,7 +383,7 @@ const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[
     cell: (l) => (
       <>
         {statusOf(l.status)} ·{" "}
-        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>
+        <StaffLink href={staffHref.supporterLetter(l.id)}>
           {l.replies ? staffVocabulary.letterAndReplies(l.replies) : staffVocabulary.theLetter}
         </StaffLink>
       </>
@@ -402,7 +400,7 @@ const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[
     label: copy.detail.columns.to,
     cell: (l) => (
       <>
-        <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
+        <StaffLink href={staffHref.politician(l.politicianId)}>{l.mpName}</StaffLink>
         <TestTag isTest={l.isTest} />
       </>
     ),

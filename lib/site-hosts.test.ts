@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -119,8 +120,8 @@ describe("pathOnAnyAddress", () => {
 
 describe("pathInApp", () => {
   it("serves the staff pages as they are where an organisation has any, and from its folder, its 404, where it has none", () => {
-    expect(pathInApp(ALLIANCE_ORGANISATION, "/staff/supporters/people", true)).toBe("/staff/supporters/people");
+    expect(pathInApp(ALLIANCE_ORGANISATION, staffHref.supporters, true)).toBe(staffHref.supporters);
     const none = { ...ALLIANCE_ORGANISATION, parts: [] };
-    expect(pathInApp(none, "/staff/supporters/people", true)).toBe("/safeai-us/staff/supporters/people");
+    expect(pathInApp(none, staffHref.supporters, true)).toBe("/safeai-us/staff/supporters/people");
   });
 });

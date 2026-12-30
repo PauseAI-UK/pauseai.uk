@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import { Fragment } from "react";
@@ -157,7 +158,7 @@ function EventValue({ name, value }: { name: string; value: unknown }) {
     return <>{copy.detail.notices[value]}</>;
   if (name === "uncertain") return <>{copy.detail.uncertainLetter}</>;
   if (name === "email" && typeof value === "string")
-    return <StaffLink href={`/staff/politicians/addresses-to-fix?q=${encodeURIComponent(value)}`}>{value}</StaffLink>;
+    return <StaffLink href={`${staffHref.addressesToFix}?q=${encodeURIComponent(value)}`}>{value}</StaffLink>;
   return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
 

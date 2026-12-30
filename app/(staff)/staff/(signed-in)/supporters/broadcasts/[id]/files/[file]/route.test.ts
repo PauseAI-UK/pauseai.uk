@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { addAttachment, createDraft } from "@/lib/mailings/drafts.server";
@@ -10,7 +11,7 @@ import { GET } from "./route";
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 
 const open = (id: string, file: string) =>
-  GET(new Request(`https://pauseai.uk/staff/supporters/broadcasts/${id}/files/${file}`), {
+  GET(new Request(`https://pauseai.uk${staffHref.broadcastFiles(id)}/${file}`), {
     params: Promise.resolve({ id, file }),
   });
 

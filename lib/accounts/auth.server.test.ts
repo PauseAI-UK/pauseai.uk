@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { expectForbidden, expectNotFound, expectRedirect, requestCookies, requestHeaders } from "@/tests/next-headers";
@@ -167,10 +168,10 @@ describeWithDatabase("staff sessions", () => {
     requestCookies.set("staff_session", await createSession("jo@pauseai.uk"));
     await query("UPDATE staff_permissions SET permissions = '{outreach}' WHERE email = 'jo@pauseai.uk'");
     // Email those going, on an event's page, makes a broadcast: it's Broadcasts they need, not the page's Events.
-    requestHeaders.set("x-staff-path", "/staff/outreach/events/evt-1");
+    requestHeaders.set("x-staff-path", staffHref.event("evt-1"));
     requestHeaders.set("next-action", "abc123");
     try {
-      expect(await expectRedirect(() => requireStaff("supporters/broadcasts"))).toBe("/staff/supporters/broadcasts");
+      expect(await expectRedirect(() => requireStaff("supporters/broadcasts"))).toBe(staffHref.broadcasts);
       expect(await requireStaff("outreach/events")).toMatchObject({ email: "jo@pauseai.uk" });
     } finally {
       requestHeaders.delete("x-staff-path");
@@ -239,7 +240,7 @@ describeWithDatabase("staff sessions", () => {
 
   it("requireStaff sends someone whose session has ended to the login page, to come back to the page they asked for", async () => {
     requestCookies.set("staff_session", "ended");
-    requestHeaders.set("x-staff-path", "/staff/supporters/campaigns/letters?page=2");
+    requestHeaders.set("x-staff-path", `${staffHref.campaign("letters")}?page=2`);
     try {
       expect(await expectRedirect(() => requireStaff("dashboard"))).toBe(
         "/staff/login?next=%2Fstaff%2Fsupporters%2Fcampaigns%2Fletters%3Fpage%3D2",
@@ -250,13 +251,13 @@ describeWithDatabase("staff sessions", () => {
   });
 
   it("requireStaff times the request, by its page and whether a button asked", async () => {
-    requestHeaders.set("x-staff-path", "/staff/supporters/people/1");
+    requestHeaders.set("x-staff-path", staffHref.supporter(1));
     try {
       await expectRedirect(() => requireStaff("dashboard"));
-      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/people/1");
+      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith(staffHref.supporter(1));
       requestHeaders.set("next-action", "abc123");
       await expectRedirect(() => requireStaff("dashboard"));
-      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith("/staff/supporters/people/1 (a button)");
+      expect(vi.mocked(logTiming)).toHaveBeenLastCalledWith(`${staffHref.supporter(1)} (a button)`);
     } finally {
       requestHeaders.delete("x-staff-path");
       requestHeaders.delete("next-action");
