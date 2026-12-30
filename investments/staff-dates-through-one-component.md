@@ -1,16 +1,14 @@
-# Dates on the staff pages through one component
+# Dates within a staff page's sentences are written as strings
 
-Size: M. Kind: architecture.
+Size: S. Kind: architecture.
 
 ## Problem
 
-A date or a time on the staff pages is written in the organisation's time zone and its country's way (`lib/staff-time.ts`). The formatters are plain functions, called from several hundred places: components, copy files, emails and downloads. Each call now hands in the organisation, so every component that shows a date takes an `organisation` prop, or asks `useOrganisation()`, only to pass it on. A page's column list that formats a date became a function of the organisation for the same reason.
-
-So a change to how a date is shown, such as showing a time in the viewer's own zone on hover, means the same edit in each of those places again.
+A date or a time drawn on its own on a staff page is a `When` (`app/(staff)/staff/_components/ui/When.tsx`), which finds the organisation itself. One within a sentence, such as "Added 3 Nov 2026 by Alex", is a string that `lib/staff-time.ts` writes and the sentence's copy takes, in about 80 places. So those components still need the organisation, and a change to how a date is shown, such as a time in the viewer's own zone on hover, wouldn't reach them.
 
 ## Fix
 
-Show every date and time on the staff pages with one component, `When` (`app/(staff)/staff/_components/ui/When.tsx`), which finds the organisation itself: from `useOrganisation()` in the browser, and on the server from the request. The components above it then need no `organisation` prop for dates. The plain functions stay for what isn't a page: emails, downloads and words built in `lib/`.
+Keep the date a part of the sentence that the caller draws: `{when}` in the words, and a `When` for it (`components/ui/Marked.tsx`), as a link in a sentence is. A sentence that's also an attribute, such as a chart point's title, stays a string.
 
 ## Hits
 

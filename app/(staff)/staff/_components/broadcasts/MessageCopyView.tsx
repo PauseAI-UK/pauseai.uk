@@ -87,7 +87,6 @@ function Message({ one, name, organisation }: { one: MessageCopy; name: string; 
   }
   return (
     <ThreadEmail
-      organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
       to={one.address ? named(name, one.address) : name}
       at={one.sentAt}

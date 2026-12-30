@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganisation } from "@/components/layout/Organisation";
 import { useState, type ReactNode } from "react";
 import { changeBlocks, type Change } from "@/lib/letters/changes";
 import MailFold from "./MailFold";
@@ -52,12 +51,11 @@ export default function LetterChanges({
   sent: string;
   draft: string | null;
 }) {
-  const organisation = useOrganisation();
   const [asSent, setAsSent] = useState(false);
   const email = { from, to, at, subject };
   if (draft === null) {
     return (
-      <ThreadEmail organisation={organisation} {...email}>
+      <ThreadEmail {...email}>
         <div className={styles.text}>
           <ThreadText text={sent} />
         </div>
@@ -70,7 +68,7 @@ export default function LetterChanges({
     </button>
   );
   return (
-    <ThreadEmail organisation={organisation} {...email} action={toggle}>
+    <ThreadEmail {...email} action={toggle}>
       {asSent ? (
         <div className={styles.text}>
           <ThreadText text={sent} />

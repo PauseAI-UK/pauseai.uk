@@ -11,11 +11,11 @@ import type { Ask } from "@/lib/asks/records.server";
 import type { Pasted, Politician } from "@/lib/politicians/records.server";
 import { anyAndNone, firstOf, valuesOf, type Params } from "@/lib/list-params";
 import { houseDefinition, isHouse } from "@/lib/politician-houses";
-import { staffDate } from "@/lib/staff-time";
 import { sortHref } from "@/lib/staff-sort";
 import SortHeading from "../ui/SortHeading";
 import Empty from "../ui/Empty";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
+import When from "../ui/When";
 import type { Contact } from "@/lib/vcard";
 import styles from "./PoliticianTable.module.css";
 import { Tip } from "@/components/ui/Bubble";
@@ -238,7 +238,7 @@ export function politicianColumns(
       short: true,
       day: true,
       text: (p) => p.firstActivityAt,
-      cell: (p) => p.firstActivityAt && staffDate(p.firstActivityAt, organisation),
+      cell: (p) => p.firstActivityAt && <When at={p.firstActivityAt} show="day" />,
     },
     {
       key: "active",
@@ -247,7 +247,7 @@ export function politicianColumns(
       short: true,
       day: true,
       text: (p) => p.lastActivityAt,
-      cell: (p) => p.lastActivityAt && staffDate(p.lastActivityAt, organisation),
+      cell: (p) => p.lastActivityAt && <When at={p.lastActivityAt} show="day" />,
     },
   ];
   return columns.filter((column) => column !== false);

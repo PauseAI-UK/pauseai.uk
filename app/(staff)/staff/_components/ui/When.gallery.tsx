@@ -1,5 +1,4 @@
 // When in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
-import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import StaffPage from "./StaffPage";
 import When from "./When";
@@ -12,12 +11,13 @@ export const whenGallery: Example[] = [
     file: "app/(staff)/staff/_components/ui/When.tsx",
     variants: [
       {
-        label: "The day and the time, and the day alone, on one line in a box too narrow for them",
+        label: "The day and the time, the day alone and the time alone, each on one line in a box too narrow for them",
         render: () => (
           <StaffPage as="div">
             <div style={{ display: "grid", gap: "8px", width: "4rem" }}>
-              <When organisation={DEFAULT_ORGANISATION} at={EXAMPLE_AT} />
-              <When organisation={DEFAULT_ORGANISATION} at={EXAMPLE_AT} day />
+              <When at={EXAMPLE_AT} />
+              <When at={EXAMPLE_AT} show="day" />
+              <When at={EXAMPLE_AT} show="clock" />
             </div>
           </StaffPage>
         ),

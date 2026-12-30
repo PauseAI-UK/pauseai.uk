@@ -1,5 +1,4 @@
 // OneOffList in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff letters group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-letters.tsx).
-import { DEFAULT_ORGANISATION } from "@/lib/organisations";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { OneOffTable } from "./OneOffList";
 import StaffPage from "../ui/StaffPage";
@@ -14,7 +13,7 @@ export const oneOffListGallery: Example[] = [
         label: "On a person's page",
         render: () => (
           <StaffPage as="div">
-            <OneOffTable organisation={DEFAULT_ORGANISATION} threads={exampleOneOffs} />
+            <OneOffTable threads={exampleOneOffs} />
           </StaffPage>
         ),
       },

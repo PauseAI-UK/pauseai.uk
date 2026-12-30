@@ -17,6 +17,7 @@ import { eventsCopy } from "../events/copy";
 import { GUEST_TONES } from "../events/EventRecord";
 import { conferencesCopy } from "./copy";
 import { Decide, Decisions, type DecideAction } from "./Decide";
+import When from "../ui/When";
 import styles from "./PlaceReview.module.css";
 
 const copy = conferencesCopy.review;
@@ -176,7 +177,9 @@ function Person({
           corner={<Steps id={conference.id} review={review} />}
         >
           <BandFact label={conferencesCopy.conference.signups.email}>{person.email}</BandFact>
-          <BandFact label={copy.applied}>{staffDate(person.since, organisation)}</BandFact>
+          <BandFact label={copy.applied}>
+            <When at={person.since} show="day" />
+          </BandFact>
           <BandFact label={supporter.active} detail={person.firstSource && supporter.firstCame[person.firstSource]}>
             {active}
           </BandFact>

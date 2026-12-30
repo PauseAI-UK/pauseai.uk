@@ -1,4 +1,3 @@
-import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
 import Tag from "@/components/ui/Tag";
 import type { SentEmail, SentEmailOutcome, SentPerson } from "@/lib/oversight/sent-emails.server";
@@ -8,13 +7,13 @@ import { filtersPath, pageParam } from "@/lib/list-params";
 import { clearedPath } from "@/lib/staff-lists";
 import { SENT_EMAILS_LIST, type SentEmailSort } from "@/lib/oversight/list-search";
 import { sortHref } from "@/lib/staff-sort";
-import { staffTime } from "@/lib/staff-time";
 import SortHeading from "../ui/SortHeading";
 import FilterBar from "../ui/FilterBar";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import PageHead from "../ui/PageHead";
 import Shortened, { cutAtWord } from "../ui/Shortened";
 import StaffLink from "../ui/StaffLink";
+import When from "../ui/When";
 import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 
@@ -49,8 +48,8 @@ function Subject({ subject }: { subject: string | null }) {
   return <Shortened short={cutAtWord(subject, SUBJECT_LENGTH)!} whole={subject} />;
 }
 
-const columns = (organisation: Organisation): (ListColumn<SentEmail> & { key: SentEmailSort | "links" })[] => [
-  { key: "when", label: copy.columns.when, short: true, cell: (e) => staffTime(e.at, organisation) },
+const columns: (ListColumn<SentEmail> & { key: SentEmailSort | "links" })[] = [
+  { key: "when", label: copy.columns.when, short: true, cell: (e) => <When at={e.at} /> },
   {
     key: "what",
     label: copy.columns.what,
@@ -109,7 +108,6 @@ export default function SentEmails({
   page,
   pageSize,
   search,
-  organisation,
 }: {
   emails: SentEmail[];
   total: number;
@@ -117,13 +115,12 @@ export default function SentEmails({
   page: number;
   pageSize: number;
   search: SentEmailsSearch;
-  organisation: Organisation;
 }) {
   const kept = { ...search, page: "" };
   const { sort, dir, ...filtering } = kept;
   const current = SENT_EMAILS_LIST.sort({ sort, dir });
   // Each heading sorts the list by its column, keeping the filters; Links has nothing to sort by.
-  const sortable = columns(organisation).map((column) =>
+  const sortable = columns.map((column) =>
     column.key === "links"
       ? column
       : {

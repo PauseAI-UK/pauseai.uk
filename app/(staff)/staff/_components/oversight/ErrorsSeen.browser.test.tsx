@@ -17,17 +17,7 @@ const setDone = vi.fn();
 
 describe("ErrorsSeen", () => {
   it("lists each error, its words leading to its own page, with where it was and how often", async () => {
-    await render(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done={false}
-        errors={exampleErrorsSeen}
-        total={4}
-        pages={1}
-        page={1}
-        pageSize={100}
-      />,
-    );
+    await render(<ErrorsSeen done={false} errors={exampleErrorsSeen} total={4} pages={1} page={1} pageSize={100} />);
     await expect
       .element(page.getByRole("heading", { level: 1 }))
       .toHaveTextContent(shellCopy.nav.parts["admin/errors"]);
@@ -54,33 +44,13 @@ describe("ErrorsSeen", () => {
   });
 
   it("says so when nothing has gone wrong, in the list's frame", async () => {
-    await render(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done={false}
-        errors={[]}
-        total={0}
-        pages={1}
-        page={1}
-        pageSize={100}
-      />,
-    );
+    await render(<ErrorsSeen done={false} errors={[]} total={0} pages={1} page={1} pageSize={100} />);
     await expect.element(page.getByText(copy.total(0))).toBeVisible();
     await expect.element(page.getByRole("table").getByText(copy.none)).toBeVisible();
   });
 
   it("leads to the next page of a long list", async () => {
-    await render(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done={false}
-        errors={exampleErrorsSeen}
-        total={250}
-        pages={3}
-        page={1}
-        pageSize={100}
-      />,
-    );
+    await render(<ErrorsSeen done={false} errors={exampleErrorsSeen} total={250} pages={3} page={1} pageSize={100} />);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
       .toHaveAttribute("href", `${staffHref.errors}?page=2`);
@@ -88,15 +58,7 @@ describe("ErrorsSeen", () => {
 
   it("has tabs for those to do and those done, the Done tab's pages and empty list its own", async () => {
     const { rerender } = await render(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done={false}
-        errors={exampleErrorsSeen}
-        total={4}
-        pages={1}
-        page={1}
-        pageSize={100}
-      />,
+      <ErrorsSeen done={false} errors={exampleErrorsSeen} total={4} pages={1} page={1} pageSize={100} />,
     );
     const tab = (name: string) => page.getByRole("navigation", { name: copy.tabs.label }).getByRole("link", { name });
     await expect.element(tab(copy.tabs.toDo)).toHaveAttribute("aria-current", "page");
@@ -104,17 +66,7 @@ describe("ErrorsSeen", () => {
     await expect.element(tab(copy.tabs.done)).toHaveAttribute("href", `${staffHref.errors}?done=yes`);
     await expect.element(tab(copy.tabs.done)).not.toHaveAttribute("aria-current");
 
-    await rerender(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done
-        errors={[exampleErrorDone]}
-        total={250}
-        pages={3}
-        page={1}
-        pageSize={100}
-      />,
-    );
+    await rerender(<ErrorsSeen done errors={[exampleErrorDone]} total={250} pages={3} page={1} pageSize={100} />);
     await expect.element(tab(copy.tabs.done)).toHaveAttribute("aria-current", "page");
     // Who marked it done, and when, after the rest.
     const cells = page
@@ -135,17 +87,7 @@ describe("ErrorsSeen", () => {
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
       .toHaveAttribute("href", `${staffHref.errors}?done=yes&page=2`);
 
-    await rerender(
-      <ErrorsSeen
-        organisation={PAUSEAI_UK_ORGANISATION}
-        done
-        errors={[]}
-        total={0}
-        pages={1}
-        page={1}
-        pageSize={100}
-      />,
-    );
+    await rerender(<ErrorsSeen done errors={[]} total={0} pages={1} page={1} pageSize={100} />);
     await expect.element(page.getByText(copy.noneDone)).toBeVisible();
   });
 });

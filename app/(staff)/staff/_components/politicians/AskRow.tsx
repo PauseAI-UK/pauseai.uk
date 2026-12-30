@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganisation } from "@/components/layout/Organisation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { buttonClass, type ButtonVariant } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -12,7 +11,6 @@ import type { FormResult } from "@/lib/form-result";
 import { answeredByHand } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
 import type { Politician } from "@/lib/politicians/records.server";
-import { staffDate } from "@/lib/staff-time";
 import AnswerWord from "../asks/AnswerWord";
 import { AskLead } from "../asks/AskLine";
 import Bubble, { BubbleBox } from "@/components/ui/Bubble";
@@ -22,6 +20,7 @@ import { Refusal, RefusedTextInput, ResultForm } from "../ui/ResultForm";
 import styles from "../ui/Details.module.css";
 import { politiciansCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = politiciansCopy.politician;
 
@@ -95,7 +94,6 @@ export function SetAnswer({
   setStatus: SetStatus;
   look: ButtonVariant;
 }) {
-  const organisation = useOrganisation();
   return (
     <Bubble
       key={politician.statuses[ask.slug]?.updatedAt.toISOString() ?? "none"}
@@ -106,7 +104,7 @@ export function SetAnswer({
     >
       <div className={styles.setAnswer}>
         <div className={styles.asked}>
-          <AskLead organisation={organisation} ask={ask} />
+          <AskLead ask={ask} />
         </div>
         <AnswerForm politician={politician} ask={ask} setStatus={setStatus} />
       </div>
@@ -145,7 +143,6 @@ export default function AskRow({
   open?: boolean;
   onClose?: () => void;
 }) {
-  const organisation = useOrganisation();
   const status = politician.statuses[ask.slug];
   const when = status ? status.date && new Date(status.date) : politician.askedByLetter[ask.slug];
   const byHand = answeredByHand(ask.slug);
@@ -178,7 +175,7 @@ export default function AskRow({
       style={{ anchorName: `--row-${ask.slug}`, "--row-anchor": `--row-${ask.slug}` } as CSSProperties}
     >
       <div className={styles.asked}>
-        <AskLead organisation={organisation} ask={ask} />
+        <AskLead ask={ask} />
         {status && (
           <span className={styles.askMeta}>
             {status.note && `${status.note} · `}
@@ -188,7 +185,11 @@ export default function AskRow({
       </div>
       <div className={styles.answer}>
         <AnswerWord status={standing(politician, ask.slug)} kind={ask.kind} waiting />
-        {when && <span className={styles.askMeta}>{staffDate(when, organisation)}</span>}
+        {when && (
+          <span className={styles.askMeta}>
+            <When at={when} show="day" />
+          </span>
+        )}
         {byHand && (
           <button type="button" className={styles.edit} {...bubbleTrigger(editId)}>
             {copy.edit}

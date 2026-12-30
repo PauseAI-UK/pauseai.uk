@@ -7,7 +7,7 @@ import { phoneWords } from "@/lib/phone";
 import Tag from "@/components/ui/Tag";
 import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
+import { staffDateSpan } from "@/lib/staff-time";
 import { countryMap } from "@/lib/supporters/country-map";
 import { marchOfEvent } from "@/lib/marches";
 import { formOf } from "@/lib/supporters/forms";
@@ -35,6 +35,7 @@ import TestTag from "../ui/TestTag";
 import { statusOf } from "../letters/LetterStatus";
 import { supportersCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = supportersCopy.supporters;
 
@@ -101,8 +102,8 @@ function held(supporter: Details, usable: Set<string>, { country }: Organisation
 }
 
 /** Everything we hold's columns: when, what it is, its value, and where it came from. */
-const heldColumns = (organisation: Organisation): ListColumn<Held>[] => [
-  { key: "at", label: copy.detail.held.columns.when, short: true, cell: (h) => h.at && staffDate(h.at, organisation) },
+const heldColumns: ListColumn<Held>[] = [
+  { key: "at", label: copy.detail.held.columns.when, short: true, cell: (h) => h.at && <When at={h.at} show="day" /> },
   { key: "what", label: copy.detail.held.columns.what, short: true, cell: (h) => h.what },
   { key: "value", label: copy.detail.held.columns.value, cell: (h) => h.value },
   { key: "from", label: copy.detail.held.columns.from, cell: (h) => h.from },
@@ -347,8 +348,8 @@ function SupporterBand({
  * registered or became host, their part in it, the registration's status
  * or that they host it, which event, and when it is.
  */
-const eventColumns = (organisation: Organisation): ListColumn<SupporterActivity>[] => [
-  { key: "at", label: copy.detail.columns.joined, short: true, cell: (a) => staffDate(a.at, organisation) },
+const eventColumns: ListColumn<SupporterActivity>[] = [
+  { key: "at", label: copy.detail.columns.joined, short: true, cell: (a) => <When at={a.at} show="day" /> },
   {
     key: "status",
     label: copy.detail.columns.status,
@@ -364,7 +365,7 @@ const eventColumns = (organisation: Organisation): ListColumn<SupporterActivity>
     key: "eventAt",
     label: copy.detail.columns.eventDate,
     short: true,
-    cell: (a) => (a.eventAt ? staffDate(a.eventAt, organisation) : <Muted>–</Muted>),
+    cell: (a) => (a.eventAt ? <When at={a.eventAt} show="day" /> : <Muted>–</Muted>),
   },
 ];
 
@@ -375,7 +376,7 @@ function eventsByDate(activity: SupporterActivity[]): SupporterActivity[] {
 }
 
 /** Their letters, newest first: how each stands, a link to its page, when it was sent, to whom, and in which campaign. */
-const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[] => [
+const letterColumns: ListColumn<SupporterLetter>[] = [
   {
     key: "letter",
     label: copy.detail.columns.letter,
@@ -393,7 +394,7 @@ const letterColumns = (organisation: Organisation): ListColumn<SupporterLetter>[
     key: "sent",
     label: copy.detail.columns.sent,
     short: true,
-    cell: (l) => (l.sentAt ? staffDate(l.sentAt, organisation) : <Muted>–</Muted>),
+    cell: (l) => (l.sentAt ? <When at={l.sentAt} show="day" /> : <Muted>–</Muted>),
   },
   {
     key: "to",
@@ -473,7 +474,7 @@ export default function SupporterDetails({
             <Card title={copy.detail.eventsTitle} id="events">
               {events.length ? (
                 <ListTable
-                  columns={eventColumns(organisation)}
+                  columns={eventColumns}
                   rows={events}
                   rowKey={(a) => `${a.kind}${a.at.toISOString()}${a.title}`}
                 />
@@ -486,7 +487,7 @@ export default function SupporterDetails({
           {shows.letters && (
             <Card title={copy.detail.lettersTitle} id="letters">
               {letters.length ? (
-                <ListTable columns={letterColumns(organisation)} rows={letters} rowKey={(l) => l.id} />
+                <ListTable columns={letterColumns} rows={letters} rowKey={(l) => l.id} />
               ) : (
                 <Empty>{copy.detail.noLetters}</Empty>
               )}
@@ -526,7 +527,7 @@ export default function SupporterDetails({
               {activity.map((item, i) => (
                 <li key={i}>
                   <span className={styles.when}>
-                    {dayOnly(item) ? staffDate(item.at, organisation) : staffTime(item.at, organisation)}
+                    {dayOnly(item) ? <When at={item.at} show="day" /> : <When at={item.at} />}
                   </span>
                   <span>
                     {copy.detail.kinds[item.kind]} <Subject item={item} />
@@ -541,7 +542,7 @@ export default function SupporterDetails({
             <h2 id="everything">{copy.detail.everythingTitle}</h2>{" "}
             <span className={styles.count}>{holding.length}</span>
           </summary>
-          <ListTable columns={heldColumns(organisation)} rows={holding} rowKey={(h) => h.key} />
+          <ListTable columns={heldColumns} rows={holding} rowKey={(h) => h.key} />
           {erase && <div className={styles.erase}>{erase}</div>}
         </details>
       </div>

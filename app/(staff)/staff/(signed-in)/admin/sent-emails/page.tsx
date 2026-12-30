@@ -15,11 +15,11 @@ export default async function SentEmailsPage({
 }: {
   searchParams: Promise<GivenParams<keyof SentEmailsSearch>>;
 }) {
-  const { organisation } = await requireStaff("admin/sent-emails");
+  await requireStaff("admin/sent-emails");
   const { filter, ...search } = sentEmailsSearch(await searchParams);
   return (
     <Page kind="list">
-      <SentEmails organisation={organisation} {...await listSentEmails(filter)} search={search} />
+      <SentEmails {...await listSentEmails(filter)} search={search} />
     </Page>
   );
 }

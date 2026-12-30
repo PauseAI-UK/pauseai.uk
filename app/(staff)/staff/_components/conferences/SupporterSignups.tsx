@@ -13,7 +13,7 @@ import {
   type BedState,
 } from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate } from "@/lib/staff-time";
 import { supportersCopy } from "../supporters/copy";
 import { GUEST_TONES } from "../events/EventRecord";
 import { eventsCopy } from "../events/copy";
@@ -23,6 +23,7 @@ import IconText from "../ui/IconText";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
 import { conferenceHref } from "./ConferencesList";
+import When from "../ui/When";
 import { conferencesCopy } from "./copy";
 import styles from "./SupporterSignups.module.css";
 
@@ -246,7 +247,7 @@ type ConferenceEvent = SupporterSignup["conference"]["events"][number];
  * leading to its page, and when it is, to the minute, as two may share a
  * day.
  */
-function eventColumns({ events }: SupporterSignup, organisation: Organisation): ListColumn<ConferenceEvent>[] {
+function eventColumns({ events }: SupporterSignup): ListColumn<ConferenceEvent>[] {
   return [
     { key: "status", label: theirs.status, short: true, cell: (event) => <EventStatus status={events[event.id]} /> },
     {
@@ -255,7 +256,7 @@ function eventColumns({ events }: SupporterSignup, organisation: Organisation): 
       words: "name",
       cell: (event) => <StaffLink href={staffHref.event(event.id)}>{event.name}</StaffLink>,
     },
-    { key: "when", label: theirs.eventDate, short: true, cell: (event) => staffTime(event.startAt, organisation) },
+    { key: "when", label: theirs.eventDate, short: true, cell: (event) => <When at={event.startAt} /> },
   ];
 }
 
@@ -302,7 +303,7 @@ export default function SupporterSignups({
             <Muted>· {facts(signup, organisation)}</Muted>
           </p>
           <ListTable
-            columns={eventColumns(signup, organisation)}
+            columns={eventColumns(signup)}
             rows={signup.conference.events.filter((event) => signup.events[event.id])}
             rowKey={(event) => event.id}
           />

@@ -1,5 +1,6 @@
+import { OrganisationProvider } from "@/components/layout/Organisation";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { staffHref } from "@/lib/staff-links";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import Tag from "@/components/ui/Tag";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -1096,21 +1097,43 @@ describe("cutAtWord", () => {
 });
 
 describe("When", () => {
-  it("says the day and the time, or the day alone, in London, and never breaks across lines", async () => {
-    const at = new Date("2026-10-16T10:34:00Z");
+  const at = new Date("2026-10-16T10:34:00Z");
+  const words = () => [...document.querySelectorAll("time")].map((time) => time.textContent);
+
+  it("says the day and the time, the day alone or the time alone, in London, and never breaks across lines", async () => {
     await render(
       <div style={{ width: 30 }}>
-        <When organisation={PAUSEAI_UK_ORGANISATION} at={at} />
-        <When organisation={PAUSEAI_UK_ORGANISATION} at={at} day />
+        <When at={at} />
+        <When at={at} show="day" />
+        <When at={at} show="day" unsaidYear="2026" />
+        <When at={at} show="clock" />
       </div>,
     );
-    const [time, day] = [...document.querySelectorAll("time")];
     // Summer time, an hour ahead of UTC.
-    expect(time.textContent).toBe("16 Oct 2026, 11:34");
-    expect(day.textContent).toBe("16 Oct 2026");
-    expect(time.dateTime).toBe("2026-10-16T10:34:00.000Z");
-    expect(time.getClientRects()).toHaveLength(1);
-    expect(day.getClientRects()).toHaveLength(1);
+    expect(words()).toEqual(["16 Oct 2026, 11:34", "16 Oct 2026", "16 Oct", "11:34"]);
+    const times = [...document.querySelectorAll("time")];
+    expect(times[0].dateTime).toBe("2026-10-16T10:34:00.000Z");
+    for (const time of times) expect(time.getClientRects()).toHaveLength(1);
+  });
+
+  it("is in the zone and the way of the organisation whose page it's on, or in an event's own zone", async () => {
+    await render(
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
+        <When at={at} />
+        <When at={at} timeZone="America/New_York" />
+      </OrganisationProvider>,
+    );
+    expect(words()).toEqual(["Oct 16, 2026, 3:34 AM PT", "Oct 16, 2026, 6:34 AM EDT"]);
+  });
+
+  it("says a day with no time to it as that day, whatever the zone", async () => {
+    await render(
+      <OrganisationProvider organisation={ALLIANCE_ORGANISATION}>
+        <When at="2026-10-16" />
+      </OrganisationProvider>,
+    );
+    expect(words()).toEqual(["Oct 16, 2026"]);
+    expect(document.querySelector("time")!.dateTime).toBe("2026-10-16");
   });
 });
 

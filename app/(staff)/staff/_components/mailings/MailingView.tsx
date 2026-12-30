@@ -14,7 +14,7 @@ import type { Ask } from "@/lib/asks/records.server";
 import type { MailingState, WrittenMailing } from "@/lib/mailings/drafts.server";
 import type { Mailing, MailingRecipient } from "@/lib/mailings/records.server";
 import { filtersPath, pageParam } from "@/lib/list-params";
-import { dueIn, staffWhen, staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
+import { dueIn, staffWhen, staffDateSpan } from "@/lib/staff-time";
 import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { ChangeTimeForm } from "./DueTime";
@@ -41,6 +41,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { mailingsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = mailingsCopy.mailingPages;
 
@@ -76,7 +77,7 @@ function letterLabels(asks: Ask[]): { fields: Record<string, string>; conditions
  * written for one from Airtable, and their answer to the ask; then how it
  * went, when, and the way to their letter's page, with its reply.
  */
-function recipientColumns(mailing: Mailing, organisation: Organisation): ListColumn<MailingRecipient>[] {
+function recipientColumns(mailing: Mailing): ListColumn<MailingRecipient>[] {
   return [
     {
       key: "name",
@@ -115,7 +116,9 @@ function recipientColumns(mailing: Mailing, organisation: Organisation): ListCol
             autoReplied={r.autoReplied}
             sentBy={mailing.imported ? null : "gmail"}
           />
-          <Muted>{staffDate(r.repliedAt ?? r.sentAt ?? mailing.updatedAt, organisation)}</Muted>
+          <Muted>
+            <When at={r.repliedAt ?? r.sentAt ?? mailing.updatedAt} show="day" />
+          </Muted>
           {!r.skipReason && (
             <StaffLink href={staffHref.mailingLetter(mailing.id, r.letterId)}>
               {r.repliedAt ? staffVocabulary.letterAndReplies(Math.max(r.replies, 1)) : staffVocabulary.theLetter}
@@ -269,18 +272,20 @@ export function MailingWhen({
   if (written?.state === "sending") {
     return (
       <BandFact label={copy.started} detail={by}>
-        {staffTime(written.dueAt!, organisation)}
+        <When at={written.dueAt!} />
       </BandFact>
     );
   }
   return (
     <BandFact label={mailingsCopy.mailings.fields.sentAt} detail={by}>
       {/* One that went out over days, from its first to its last. */}
-      {mailing.endedAt
-        ? staffDateSpan(mailing.sentAt, mailing.endedAt, organisation)
-        : mailing.sentAt
-          ? staffDate(mailing.sentAt, organisation)
-          : mailingsCopy.mailings.notSent}
+      {mailing.endedAt ? (
+        staffDateSpan(mailing.sentAt, mailing.endedAt, organisation)
+      ) : mailing.sentAt ? (
+        <When at={mailing.sentAt} show="day" />
+      ) : (
+        mailingsCopy.mailings.notSent
+      )}
     </BandFact>
   );
 }
@@ -424,7 +429,7 @@ export default function MailingView({
             pages={mailing.pages}
             pageSize={mailing.pageSize}
             href={(n) => filtersPath(path, { tab: mailing.tab === "all" ? "" : mailing.tab, ...pageParam(n) })}
-            columns={recipientColumns(mailing, organisation)}
+            columns={recipientColumns(mailing)}
             rows={mailing.recipients}
             rowKey={(r) => r.letterId}
             empty={mailingsCopy.mailings.noRecipients}

@@ -22,7 +22,7 @@ import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { Row } from "../ui/Rows";
 import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
-import { staffDate } from "@/lib/staff-time";
+import When from "../ui/When";
 import styles from "./EventColumns.module.css";
 import tableStyles from "./EventsTable.module.css";
 import { eventsCopy } from "./copy";
@@ -67,7 +67,6 @@ function List({
   where,
   staff,
   save,
-  organisation,
 }: {
   list: EventList;
   noOwner: boolean;
@@ -76,12 +75,15 @@ function List({
   where: string;
   staff: readonly string[];
   save: SaveEvent;
-  organisation: Organisation;
 }) {
   const line = (event: StaffEvent) => (
     <Row
       key={event.id}
-      lead={<span className={styles.day}>{staffDate(event.startAt, organisation, undefined, event.timeZone)}</span>}
+      lead={
+        <span className={styles.day}>
+          <When at={event.startAt} show="day" timeZone={event.timeZone} />
+        </span>
+      }
       second={
         <span className={styles.detail}>
           <Detail event={event} grouping={grouping} needed={needed(event)} />
@@ -160,7 +162,6 @@ export default function EventColumns({
           <Column key={i} span={3}>
             {column.map((list) => (
               <List
-                organisation={organisation}
                 key={list.title}
                 list={list}
                 noOwner={grouping === "owner" && list.title === copy.noOwner && list.events.some(needed)}

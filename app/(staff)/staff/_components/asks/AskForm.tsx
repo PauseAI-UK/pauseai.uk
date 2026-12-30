@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganisation } from "@/components/layout/Organisation";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
 import Actions from "@/components/ui/Actions";
@@ -58,7 +57,6 @@ export default function AskForm({
   save: FormAction;
   remove: FormAction;
 }) {
-  const organisation = useOrganisation();
   const [kind, setKind] = useState<AskKind>(ask?.kind ?? ASK_KIND_LIST[0]);
   const [title, setTitle] = useState(ask?.title ?? "");
   const [date, setDate] = useState(ask?.date ?? "");
@@ -155,7 +153,6 @@ export default function AskForm({
           </Card>
           <Card span={3} look="aside" title={copy.previewTitle} id="ask-preview">
             <AskPreview
-              organisation={organisation}
               ask={{
                 slug: ask?.slug ?? "",
                 kind,

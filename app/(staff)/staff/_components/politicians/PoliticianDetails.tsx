@@ -18,7 +18,7 @@ import type { OneOffThreadRow } from "@/lib/letters/one-off-emails.server";
 import type { PauseaiLetter, UnsignedLetter } from "@/lib/letters/records.server";
 import type { Politician, PoliticianChange } from "@/lib/politicians/records.server";
 import { correspondenceThreads, hasReply, type ThreadMessages } from "@/lib/politicians/threads";
-import { staffDayTime, staffDate, staffTime } from "@/lib/staff-time";
+import { staffDayTime, staffTime } from "@/lib/staff-time";
 import styles from "../ui/Details.module.css";
 import Band, { BandFact } from "../ui/Band";
 import Counts, { type Count } from "../ui/Counts";
@@ -48,6 +48,7 @@ import { politiciansCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 import { notesCopy } from "../notes/copy";
 import StaffMember from "../ui/StaffMember";
+import When from "../ui/When";
 import { emailCopy } from "@/lib/email/copy";
 
 const copy = politiciansCopy.politician;
@@ -584,7 +585,7 @@ export default function PoliticianDetails({
                 {entries.map((entry) => (
                   <li key={entry.key}>
                     <span className={styles.when}>
-                      {entry.day ? staffDate(entry.at, organisation) : staffTime(entry.at, organisation)}
+                      {entry.day ? <When at={entry.at} show="day" /> : <When at={entry.at} />}
                     </span>
                     <div>{entry.what}</div>
                   </li>
@@ -604,7 +605,7 @@ export default function PoliticianDetails({
                   <li key={change.id}>
                     <span>{change.what}</span>
                     <span className={styles.timelineWhen}>
-                      {staffTime(change.at, organisation)} · <StaffMember email={change.actor} />
+                      <When at={change.at} /> · <StaffMember email={change.actor} />
                     </span>
                   </li>
                 ))}

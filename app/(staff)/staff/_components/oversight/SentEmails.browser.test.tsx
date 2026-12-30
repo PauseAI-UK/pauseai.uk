@@ -1,5 +1,4 @@
 import { staffHref } from "@/lib/staff-links";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -19,7 +18,6 @@ describe("SentEmails", () => {
   it("sorts by each column but its links, keeping the filters, newest first unless another is chosen", async () => {
     const list = (search: Partial<typeof NO_SEARCH>) => (
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={exampleSentEmails}
         total={4}
         pages={1}
@@ -46,15 +44,7 @@ describe("SentEmails", () => {
 
   it("has a heading, each person linked if they can be, imported tagged, and links through its letter", async () => {
     await render(
-      <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
-        emails={exampleSentEmails}
-        total={150}
-        pages={2}
-        page={1}
-        pageSize={100}
-        search={NO_SEARCH}
-      />,
+      <SentEmails emails={exampleSentEmails} total={150} pages={2} page={1} pageSize={100} search={NO_SEARCH} />,
     );
     await expect
       .element(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/sent-emails"] }))
@@ -83,7 +73,6 @@ describe("SentEmails", () => {
     const nearly = "Request to co-sign letter on frontier AI risks";
     await render(
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={[
           { ...exampleSentEmails[3], id: 91, subject: long },
           { ...exampleSentEmails[3], id: 92, subject: "Confirm sign in" },
@@ -108,7 +97,6 @@ describe("SentEmails", () => {
   it("shows a blank From", async () => {
     await render(
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={[{ ...exampleSentEmails[3], fromAddress: null, subject: null }]}
         total={1}
         pages={1}

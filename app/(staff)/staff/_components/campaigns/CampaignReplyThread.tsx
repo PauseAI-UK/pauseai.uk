@@ -2,7 +2,6 @@
 
 // A supporter's letter's thread on its page, on the client, as what goes
 // under each message is a function the thread is given.
-import { useOrganisation } from "@/components/layout/Organisation";
 import type { ReactNode } from "react";
 import { answeredByHand } from "@/lib/asks/asks";
 import type { Ask } from "@/lib/asks/records.server";
@@ -41,10 +40,8 @@ export default function CampaignReplyThread({
   setStatus: SetStatus;
   deal: (form: FormData) => Promise<FormResult<"gone">>;
 }) {
-  const organisation = useOrganisation();
   return (
     <SupporterLetterThread
-      organisation={organisation}
       letter={letter}
       link={link}
       foot={(message) => (

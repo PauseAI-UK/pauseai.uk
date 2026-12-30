@@ -11,12 +11,12 @@ export const metadata: Metadata = { title: shellCopy.nav.parts["admin/errors"] }
 
 /** What has gone wrong on the site outside a job's run, to do or done, the one seen most recently first. */
 export default async function ErrorsPage({ searchParams }: { searchParams: Promise<GivenParams> }) {
-  const { organisation } = await requireStaff("admin/errors");
+  await requireStaff("admin/errors");
   const { page, done } = ERRORS_LIST.read(await searchParams);
   const showDone = done === "yes";
   return (
     <Page kind="list">
-      <ErrorsSeen organisation={organisation} done={showDone} {...await listErrorsSeen(pageNumber(page), showDone)} />
+      <ErrorsSeen done={showDone} {...await listErrorsSeen(pageNumber(page), showDone)} />
     </Page>
   );
 }

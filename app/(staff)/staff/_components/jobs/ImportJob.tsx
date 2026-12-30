@@ -42,6 +42,7 @@ import { politiciansCopy } from "../politicians/copy";
 import { jobsCopy } from "./copy";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 // Every import and check: the overview at /staff/admin/scheduled-jobs, a card each,
 // and each job's own page, with its button and every run it has made.
@@ -255,7 +256,9 @@ function NewestRun({
     return (
       <p className={boxes.line}>
         <RunState tone="blue">{jobsCopy.runs.status.running}</RunState>
-        <span className={boxes.when}>{staffTime(running.startedAt, organisation)}</span>
+        <span className={boxes.when}>
+          <When at={running.startedAt} />
+        </span>
       </p>
     );
   if (!run) return <p className={styles.never}>{words.never}</p>;
@@ -365,7 +368,7 @@ export function ImportJobPage({
         <BandFact label={words.facts.now}>
           {waiting && !running ? <RunState tone="amber">{words.waitingForKey}</RunState> : jobState(runs[0], running)}
         </BandFact>
-        <BandFact label={words.facts.lastRun}>{runs[0] && staffTime(runs[0].at, organisation)}</BandFact>
+        <BandFact label={words.facts.lastRun}>{runs[0] && <When at={runs[0].at} />}</BandFact>
         <BandFact label={words.facts.nextRun}>
           {waiting ? words.nextRunWithKey : words.nextRunAt(dueIn(next, now), staffClock(next, organisation))}
         </BandFact>

@@ -9,6 +9,7 @@ import { Muted } from "@/components/ui/Text";
 import { LoggedJson } from "../ui/Logged";
 import { statusOf } from "./LetterStatus";
 import Empty from "../ui/Empty";
+import When from "../ui/When";
 import styles from "../ui/Details.module.css";
 import { lettersCopy } from "./copy";
 
@@ -236,7 +237,9 @@ function Entry({
       <p className={styles.eventHead}>
         <strong>{event.label ?? statusOf(event.status)}</strong>
         {event.tag && <Tag>{event.tag}</Tag>}
-        <span className={styles.eventWhen}>{staffTime(event.at, organisation)}</span>
+        <span className={styles.eventWhen}>
+          <When at={event.at} />
+        </span>
       </p>
       <span>{logged && Object.keys(event.details).length > 0 && <LoggedJson id={id} details={event.details} />}</span>
       <EventFields event={event} />

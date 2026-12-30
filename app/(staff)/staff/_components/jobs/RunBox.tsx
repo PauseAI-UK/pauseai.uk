@@ -1,10 +1,8 @@
-import type { Organisation } from "@/lib/organisations";
 import { Fragment, type ReactNode } from "react";
 import { staffMemberText } from "@/lib/staff-member";
 import { NEWER_RUN, NIGHTLY, runStatus, runTone } from "@/lib/import-runs";
 import type { AnyImportRun } from "@/lib/import-run-types";
 import { problemSaid, problemTone } from "@/lib/problems";
-import { staffClock, staffTime } from "@/lib/staff-time";
 import Actions from "@/components/ui/Actions";
 import { Muted } from "@/components/ui/Text";
 import IconText from "../ui/IconText";
@@ -14,6 +12,7 @@ import fold from "../ui/FoldArrow.module.css";
 import styles from "./RunBox.module.css";
 import { jobsCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 /**
  * How a run ended, or that one is going, in words after a dot of its
@@ -47,7 +46,6 @@ type Props = {
   variant?: "row" | "line";
   /** The detail, folded under the row: lists or a table. None, and there's nothing to fold. */
   children?: ReactNode;
-  organisation: Organisation;
 };
 
 /**
@@ -58,7 +56,7 @@ type Props = {
  * if it gives any (problemLinks); and the job's detail folded under the
  * row, opened by the arrow at its end. A held run's buttons come under it.
  */
-export default function RunBox({ run, summary, open, actions, variant = "row", children, organisation }: Props) {
+export default function RunBox({ run, summary, open, actions, variant = "row", children }: Props) {
   const failed = run.status === "failed";
   const state = <RunState tone={runTone(run)}>{jobsCopy.runs.status[runStatus(run)]}</RunState>;
   const said = failed ? jobsCopy.runs.error(run.error) : summary;
@@ -66,13 +64,17 @@ export default function RunBox({ run, summary, open, actions, variant = "row", c
     return (
       <p className={styles.line}>
         {state}
-        <span className={styles.when}>{staffTime(run.at, organisation)}</span>
+        <span className={styles.when}>
+          <When at={run.at} />
+        </span>
         <span className={styles.said}>{said}</span>
       </p>
     );
   const head = (
     <>
-      <span className={styles.time}>{staffClock(run.at, organisation)}</span>
+      <span className={styles.time}>
+        <When at={run.at} show="clock" />
+      </span>
       {state}
       <span className={styles.text}>
         {said}

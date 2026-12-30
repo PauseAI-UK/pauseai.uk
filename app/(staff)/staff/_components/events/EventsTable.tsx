@@ -12,7 +12,6 @@ import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/l
 import type { EventsSearch } from "@/lib/events/list-search";
 import { among, filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { parseSort, sortHref } from "@/lib/staff-sort";
-import { staffDate } from "@/lib/staff-time";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
 import SortHeading from "../ui/SortHeading";
@@ -26,6 +25,7 @@ import StaffLink from "../ui/StaffLink";
 import Tabs from "../ui/Tabs";
 import styles from "./EventsTable.module.css";
 import ExternalLink from "../ui/ExternalLink";
+import When from "../ui/When";
 import { eventsCopy } from "./copy";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
 
@@ -235,7 +235,7 @@ function eventColumns(
       label: copy.columns.when,
       heading: heading("start", copy.columns.when),
       short: true,
-      cell: (event) => staffDate(event.startAt, organisation, undefined, event.timeZone),
+      cell: (event) => <When at={event.startAt} show="day" timeZone={event.timeZone} />,
     },
     {
       key: "name",

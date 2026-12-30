@@ -303,7 +303,7 @@ export default function Run({
       ? { summary: null }
       : shown(run.job, run.result, { id: run.id, status: run.status, decide, organisation });
   return (
-    <RunBox organisation={organisation} run={run} summary={summary} open={open} variant={variant} actions={actions}>
+    <RunBox run={run} summary={summary} open={open} variant={variant} actions={actions}>
       {detail}
     </RunBox>
   );

@@ -1,5 +1,4 @@
 import { staffHref } from "@/lib/staff-links";
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -30,13 +29,7 @@ describe("SupporterLetterThread", () => {
     ]);
 
   it("shows the letter as an email, from the sender, leading to their supporter page, saying its text is in Gmail", async () => {
-    await render(
-      <SupporterLetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        letter={letter}
-        link={<a href="#gmail">Gmail</a>}
-      />,
-    );
+    await render(<SupporterLetterThread letter={letter} link={<a href="#gmail">Gmail</a>} />);
     await expect.element(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
     // The way to it in Gmail beside the note, in the letter's place.
     await expect.element(page.getByRole("article").getByRole("link", { name: "Gmail" })).toBeVisible();
@@ -53,13 +46,7 @@ describe("SupporterLetterThread", () => {
   });
 
   it("one from the letters inbox: Open in Gmail, its changes to the draft, then each message both ways, any Cc", async () => {
-    await render(
-      <SupporterLetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        letter={exampleProxiedLetterDetails}
-        link={<a href="#gmail">Gmail</a>}
-      />,
-    );
+    await render(<SupporterLetterThread letter={exampleProxiedLetterDetails} link={<a href="#gmail">Gmail</a>} />);
     // Its text is here, so there's no search for it in Gmail; it went by Gmail, so it opens there, in the letters inbox.
     await expect.element(page.getByRole("article").first()).toBeVisible();
     expect(page.getByRole("link", { name: "Gmail", exact: true }).all()).toHaveLength(0);
@@ -80,9 +67,7 @@ describe("SupporterLetterThread", () => {
   });
 
   it("folds an automatic reply to its first paragraph, unfolded and folded again by a click", async () => {
-    await render(
-      <SupporterLetterThread organisation={PAUSEAI_UK_ORGANISATION} letter={exampleAutoRepliedLetterDetails} />,
-    );
+    await render(<SupporterLetterThread letter={exampleAutoRepliedLetterDetails} />);
     const [, acknowledgement, away] = page.getByRole("article").all();
     await expect.element(acknowledgement.getByText("Thank you for contacting me.", { exact: false })).toBeVisible();
     const office = acknowledgement.getByText("constituency office", { exact: false });
@@ -98,12 +83,7 @@ describe("SupporterLetterThread", () => {
   });
 
   it("shows the replies kept of a letter whose own text isn't", async () => {
-    await render(
-      <SupporterLetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        letter={{ ...exampleProxiedLetterDetails, sent: null, gmail: null }}
-      />,
-    );
+    await render(<SupporterLetterThread letter={{ ...exampleProxiedLetterDetails, sent: null, gmail: null }} />);
     await expect.element(page.getByText(copy.supporterNoText)).toBeVisible();
     await expect.element(page.getByText(exampleProxiedLetterDetails.messages[0].subject).first()).toBeVisible();
   });
@@ -111,10 +91,7 @@ describe("SupporterLetterThread", () => {
   it("a message whose text can't be read says so", async () => {
     const [first] = exampleProxiedLetterDetails.messages;
     await render(
-      <SupporterLetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        letter={{ ...exampleProxiedLetterDetails, messages: [{ ...first, text: null }] }}
-      />,
+      <SupporterLetterThread letter={{ ...exampleProxiedLetterDetails, messages: [{ ...first, text: null }] }} />,
     );
     await expect.element(page.getByText(copy.unreadable)).toBeVisible();
   });
@@ -122,7 +99,6 @@ describe("SupporterLetterThread", () => {
   it("one not yet a supporter's, never sent, with no subject: unlinked, undated, by its campaign", async () => {
     await render(
       <SupporterLetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
         letter={{ ...letter, supporterId: null, sentAt: null, subject: "", mpEmail: null, ownWords: null }}
       />,
     );
@@ -137,13 +113,7 @@ describe("SupporterLetterThread", () => {
 
 describe("a letter's imported text", () => {
   it("says a letter's text is approximate on its page", async () => {
-    await render(
-      <LetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        showLetter={showLetter}
-        thread={{ ...exampleThread, approximate: true }}
-      />,
-    );
+    await render(<LetterThread showLetter={showLetter} thread={{ ...exampleThread, approximate: true }} />);
     await says(lettersCopy.letterThread.approximate);
   });
 });
@@ -157,9 +127,7 @@ describe("LetterThread", () => {
     );
 
   it("shows each message as an email: the letter from the Gmail it went from, then each reply and answer", async () => {
-    await render(
-      <LetterThread organisation={PAUSEAI_UK_ORGANISATION} showLetter={showLetter} thread={exampleThread} />,
-    );
+    await render(<LetterThread showLetter={showLetter} thread={exampleThread} />);
     await expect.element(page.getByRole("heading", { level: 2, name: copy.title })).toBeVisible();
     const polly = "Polly Placeholder <polly.placeholder.mp@parliament.uk>";
     expect(headers()).toEqual([
@@ -190,58 +158,36 @@ describe("LetterThread", () => {
   });
 
   it("has no way to it in Gmail when it has the letter's text", async () => {
-    await render(
-      <LetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        showLetter={showLetter}
-        thread={exampleThread}
-        link={<a href="#gmail">Gmail</a>}
-      />,
-    );
+    await render(<LetterThread showLetter={showLetter} thread={exampleThread} link={<a href="#gmail">Gmail</a>} />);
     await expect.element(page.getByRole("article").first()).toBeVisible();
     expect(page.getByRole("link", { name: "Gmail", exact: true }).all()).toHaveLength(0);
   });
 
   it("opens in Gmail from its heading when Gmail sent it, at its thread in the mailbox it went from", async () => {
-    const { rerender } = await render(
-      <LetterThread organisation={PAUSEAI_UK_ORGANISATION} showLetter={showLetter} thread={exampleThread} />,
-    );
+    const { rerender } = await render(<LetterThread showLetter={showLetter} thread={exampleThread} />);
     const open = page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail });
     await expect.element(open).toHaveAttribute("href", gmailMessageLink("jo@pauseai.uk", "thread-seed-2"));
-    await rerender(
-      <LetterThread organisation={PAUSEAI_UK_ORGANISATION} showLetter={showLetter} thread={exampleImportedThread} />,
-    );
+    await rerender(<LetterThread showLetter={showLetter} thread={exampleImportedThread} />);
     expect(open.query()).toBeNull();
   });
 
   it("names someone with no name by their address", async () => {
     const reply = { ...exampleThread.messages[0], fromName: "" };
     await render(
-      <LetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        showLetter={showLetter}
-        thread={{ ...exampleThread, fromName: "", messages: [reply] }}
-      />,
+      <LetterThread showLetter={showLetter} thread={{ ...exampleThread, fromName: "", messages: [reply] }} />,
     );
     expect(headers()[1][0]).toEqual([copy.headers.from, "polly.placeholder.mp@parliament.uk"]);
     expect(headers()[0][0]).toEqual([copy.headers.from, "jo@pauseai.uk"]);
   });
 
   it("names who a letter's from alone when it has a name and no address", async () => {
-    await render(
-      <LetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
-        showLetter={showLetter}
-        thread={{ ...exampleImportedThread, fromName: "Joseph" }}
-      />,
-    );
+    await render(<LetterThread showLetter={showLetter} thread={{ ...exampleImportedThread, fromName: "Joseph" }} />);
     expect(headers()[0][0]).toEqual([copy.headers.from, "Joseph"]);
   });
 
   it("says an imported letter's text isn't here, and that nothing's come back", async () => {
     await render(
       <LetterThread
-        organisation={PAUSEAI_UK_ORGANISATION}
         showLetter={showLetter}
         thread={{ ...exampleImportedThread, subject: "", to: { name: "Polly Placeholder", email: null } }}
         link={<a href="#gmail">Gmail</a>}

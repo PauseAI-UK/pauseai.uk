@@ -1,6 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
 import { startTransition, useState, useTransition } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { Checkbox, TextInput } from "@/components/ui/Controls";
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(at.search),
 }));
 
-afterEach(() => {
+beforeEach(() => {
   at.path = staffHref.politicians;
   at.search = "party=Labour";
 });

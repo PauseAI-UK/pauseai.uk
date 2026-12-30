@@ -280,9 +280,10 @@ paging under it. What it holds to:
   room for a few of them on a line. Without it the browser squeezes every
   wrapping column to its longest word before the table scrolls, and a name
   stands four lines tall.
-- A date never breaks across lines, nor a time with it. A column of
-  dates is a short one. A date beside or under other words in a cell is
-  a `When` (`ui/When`). The storyboard fails on a date on two lines
+- A date never breaks across lines, nor a time with it. A date or a time
+  drawn on its own, in a cell, a fact or beside other words, is a `When`
+  (`ui/When`), which writes it the way of the organisation whose page
+  it's on. The storyboard fails on a date on two lines
   (`docs/storyboard.md`, "The storyboard").
 - Words too long for a row are cut short, with "…" in a small pill after
   them that unfolds the whole in their place (`ui/Shortened`). Not

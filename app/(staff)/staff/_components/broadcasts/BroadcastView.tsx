@@ -48,6 +48,7 @@ import Grid, { Card } from "../ui/Grid";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
+import When from "../ui/When";
 import view from "../mailings/MailingView.module.css";
 import styles from "./Broadcasts.module.css";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
@@ -251,7 +252,9 @@ function recipientColumns(
             {/* On a phone, which has no room for the last column (Broadcasts.module.css). */}
             {r.changedAt && (
               <span className={styles.changedUnder}>
-                <Muted>{staffTime(r.changedAt, organisation)}</Muted>
+                <Muted>
+                  <When at={r.changedAt} />
+                </Muted>
               </span>
             )}
             {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill), organisation))}</Muted>}
@@ -267,7 +270,7 @@ function recipientColumns(
       label: copy.columns.changed,
       short: true,
       ...sorts("changed", copy.columns.changed),
-      cell: (r) => r.changedAt && staffTime(r.changedAt, organisation),
+      cell: (r) => r.changedAt && <When at={r.changedAt} />,
     },
   ];
 }

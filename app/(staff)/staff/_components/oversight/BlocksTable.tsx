@@ -11,7 +11,7 @@ import type { BlocksSearch } from "@/lib/email/list-search";
 import { sortHref } from "@/lib/staff-sort";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate } from "@/lib/staff-time";
 import Reason, { problemSource, REASON_LENGTH } from "../email/BounceReason";
 import Shortened, { cutAtWord } from "../ui/Shortened";
 import { Tip } from "@/components/ui/Bubble";
@@ -21,6 +21,7 @@ import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import TestTag from "../ui/TestTag";
 import BlockHistory, { copyPath } from "./BlockHistory";
+import When from "../ui/When";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { emailCopy } from "@/lib/email/copy";
 import styles from "./BlocksTable.module.css";
@@ -148,7 +149,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
       label: copy.columns.since,
       short: true,
       text: (b) => b.since,
-      cell: (b) => staffTime(b.since, organisation),
+      cell: (b) => <When at={b.since} />,
     },
   ];
   return unblock
@@ -161,7 +162,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
           className: styles.ruled,
           // Its own empty heading, so its rule runs through the headings' row too.
           heading: <th key="history" className={styles.ruled} />,
-          cell: (b) => <BlockHistory organisation={organisation} block={b} />,
+          cell: (b) => <BlockHistory block={b} />,
         },
         { key: "unblock", label: "", end: true, cell: (b) => <UnblockBubble block={b} action={unblock} /> },
       ]

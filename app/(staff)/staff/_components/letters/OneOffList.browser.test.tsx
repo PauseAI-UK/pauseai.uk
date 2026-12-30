@@ -17,10 +17,7 @@ const says = (text: string) => expect.poll(() => document.body.textContent).toCo
 describe("the one-off emails", () => {
   it("on a person's page, lists each thread, whose it is and when, one with someone else in it too", async () => {
     await render(
-      <OneOffTable
-        organisation={PAUSEAI_UK_ORGANISATION}
-        threads={[...exampleOneOffs, { ...exampleOneOffs[0], id: 3, subject: "", people: [] }]}
-      />,
+      <OneOffTable threads={[...exampleOneOffs, { ...exampleOneOffs[0], id: 3, subject: "", people: [] }]} />,
     );
     await says(staffTime(exampleOneOffs[0].latestAt, PAUSEAI_UK_ORGANISATION));
     await says(exampleOneOffs[0].mailboxes.join(", "));
@@ -35,16 +32,14 @@ describe("the one-off emails", () => {
   });
 
   it("on a person's page, shows nothing with none", async () => {
-    const { rerender } = await render(<OneOffTable organisation={PAUSEAI_UK_ORGANISATION} threads={[]} />);
+    const { rerender } = await render(<OneOffTable threads={[]} />);
     expect(page.getByRole("heading").query()).toBeNull();
-    await rerender(<OneOffTable organisation={PAUSEAI_UK_ORGANISATION} threads={exampleOneOffs} />);
+    await rerender(<OneOffTable threads={exampleOneOffs} />);
     await expect.element(page.getByRole("heading", { name: lettersCopy.oneOff.onPageTitle })).toBeVisible();
   });
 
   it("opens a thread's messages", async () => {
-    const { rerender } = await render(
-      <OneOffThreadView organisation={PAUSEAI_UK_ORGANISATION} thread={exampleOneOffThread} />,
-    );
+    const { rerender } = await render(<OneOffThreadView thread={exampleOneOffThread} />);
     const title = page.getByRole("heading", { level: 1 });
     const facts = () => page.getByRole("banner").element().querySelector("p")?.textContent;
     await expect.element(title).toHaveTextContent("Thread between Joseph Example and Polly Placeholder");
@@ -74,30 +69,19 @@ describe("the one-off emails", () => {
     expect(link("Joseph Example").query()).toBeNull();
     // Linked to several politicians, each by name; to none, nothing.
     const two = [...exampleOneOffThread.people, { ...exampleOneOffThread.people[0], id: 2, name: "Sam Sample" }];
-    await rerender(
-      <OneOffThreadView organisation={PAUSEAI_UK_ORGANISATION} thread={{ ...exampleOneOffThread, people: two }} />,
-    );
+    await rerender(<OneOffThreadView thread={{ ...exampleOneOffThread, people: two }} />);
     expect(facts()).toBe("Polly Placeholder · Sam Sample");
-    await rerender(
-      <OneOffThreadView organisation={PAUSEAI_UK_ORGANISATION} thread={{ ...exampleOneOffThread, people: [] }} />,
-    );
+    await rerender(<OneOffThreadView thread={{ ...exampleOneOffThread, people: [] }} />);
     expect(facts()).toBeUndefined();
     // Only one person wrote in it: the thread is with them.
-    await rerender(
-      <OneOffThreadView
-        organisation={PAUSEAI_UK_ORGANISATION}
-        thread={{ ...exampleOneOffThread, participants: ["Jane Smith"] }}
-      />,
-    );
+    await rerender(<OneOffThreadView thread={{ ...exampleOneOffThread, participants: ["Jane Smith"] }} />);
     await expect.element(title).toHaveTextContent("Thread with Jane Smith");
-    await rerender(
-      <OneOffThreadView organisation={PAUSEAI_UK_ORGANISATION} thread={{ ...exampleOneOffThread, people: [] }} />,
-    );
+    await rerender(<OneOffThreadView thread={{ ...exampleOneOffThread, people: [] }} />);
     await says(lettersCopy.oneOff.people.none);
   });
 
   it("rebuilds a forward's messages before it, oldest first, beside the politicians it's linked to", async () => {
-    await render(<OneOffThreadView organisation={PAUSEAI_UK_ORGANISATION} thread={exampleForwardThread} />);
+    await render(<OneOffThreadView thread={exampleForwardThread} />);
     const emails = page.getByRole("article").all();
     expect(emails.map((email) => email.element().getAttribute("aria-label"))).toEqual([
       "Can we meet?",
@@ -125,7 +109,6 @@ describe("the one-off emails", () => {
     const [first, second] = message.forwarded;
     await render(
       <OneOffThreadView
-        organisation={PAUSEAI_UK_ORGANISATION}
         thread={{
           ...exampleForwardThread,
           messages_: [

@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrganisation } from "@/components/layout/Organisation";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
 import { Button } from "@/components/ui/Button";
@@ -126,7 +125,6 @@ export default function AnswerableReply({
   text?: boolean;
   children: (write: (() => void) | undefined) => ReactNode;
 }) {
-  const organisation = useOrganisation();
   const [first] = useState(start);
   const [open, setOpen] = useState(opened);
   // Opened by pressing it, rather than shown open, so the cursor goes to it.
@@ -207,7 +205,7 @@ export default function AnswerableReply({
         (shell ? (
           shell(editor)
         ) : (
-          <ThreadEmail organisation={organisation} from={from} to={to} at={null} subject={answerSubject(subject)}>
+          <ThreadEmail from={from} to={to} at={null} subject={answerSubject(subject)}>
             {editor}
           </ThreadEmail>
         ))}

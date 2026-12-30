@@ -10,6 +10,7 @@ import { Refusal, ResultForm } from "../ui/ResultForm";
 import styles from "./ErrorSeenView.module.css";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = oversightCopy.errorsSeen;
 
@@ -55,8 +56,12 @@ export default function ErrorSeenView({
         <BandFact label={copy.one.page}>{error.route}</BandFact>
         <BandFact label={copy.one.className}>{error.name}</BandFact>
         <BandFact label={copy.one.code}>{error.code}</BandFact>
-        <BandFact label={copy.one.last}>{staffTime(error.lastSeen, organisation)}</BandFact>
-        <BandFact label={copy.one.first}>{staffTime(error.firstSeen, organisation)}</BandFact>
+        <BandFact label={copy.one.last}>
+          <When at={error.lastSeen} />
+        </BandFact>
+        <BandFact label={copy.one.first}>
+          <When at={error.firstSeen} />
+        </BandFact>
         <BandFact label={copy.one.count}>{error.count}</BandFact>
       </Band>
       {error.doneAt && (

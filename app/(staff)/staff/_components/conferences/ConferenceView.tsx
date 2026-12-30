@@ -15,7 +15,6 @@ import { reviewHref } from "@/lib/conferences/waiting";
 import { buttonClass } from "@/components/ui/Button";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
-import { staffDate } from "@/lib/staff-time";
 import { cornerActionClass } from "../ui/CornerActions";
 import Watching, { type Watch } from "../notifications/Watching";
 import Actions from "@/components/ui/Actions";
@@ -41,6 +40,7 @@ import {
   signupEventColumns,
   SignupNights,
 } from "./SupporterSignups";
+import When from "../ui/When";
 
 const copy = conferencesCopy.conference;
 
@@ -120,7 +120,7 @@ function signupColumns(
       label: copy.signups.at,
       heading: sorts("at", copy.signups.at),
       short: true,
-      cell: (signup) => staffDate(signup.at, organisation),
+      cell: (signup) => <When at={signup.at} show="day" />,
     },
     {
       key: "review",

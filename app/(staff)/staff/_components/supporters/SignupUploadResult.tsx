@@ -19,6 +19,7 @@ import styles from "./SignupUpload.module.css";
 import { phoneWords } from "@/lib/phone";
 import { supportersCopy } from "./copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = supportersCopy.signupUpload;
 const words = copy.result;
@@ -147,8 +148,12 @@ export default function SignupUploadResult({
 }
 
 /** An upload's date: the day and month, and the year too if it isn't this one's. */
-function UploadDay({ day, year, organisation }: { day: string; year: string; organisation: Organisation }) {
-  return <>{staffDateOfDay(day, organisation, year)}</>;
+function UploadDay({ day, year }: { day: string; year: string }) {
+  return (
+    <>
+      <When at={day} unsaidYear={year} />
+    </>
+  );
 }
 
 /**
@@ -181,7 +186,7 @@ export function SignupUploadsList({
                 return (
                   <li key={upload.id} className={styles.row}>
                     <span className={styles.when}>
-                      <UploadDay organisation={organisation} day={upload.signedOn} year={year} />
+                      <UploadDay day={upload.signedOn} year={year} />
                     </span>
                     <span className={styles.what}>
                       <StaffLink href={href} className={styles.rowTitle}>
