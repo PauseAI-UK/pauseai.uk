@@ -46,7 +46,7 @@ export default function FreezePrivacyPage() {
         and which link brought you here if it said.
       </p>
       <p>
-        If you sign up for the march in London, or from the United Kingdom, your details go to PauseAI UK and not to us,
+        ⁂ Our sign-up form is on this site and PauseAI UK&rsquo;s. Whichever you use, your details go to PauseAI UK,
         under{" "}
         <a
           className={m("inline-link")}
@@ -56,12 +56,8 @@ export default function FreezePrivacyPage() {
         >
           its privacy policy
         </a>
-        .
-      </p>
-      <p>
-        ⁂ PauseAI UK&rsquo;s page for the march has a form of ours on it. If you sign up there for a march in the US, or
-        from outside the United Kingdom to be told when a march is set up near you, your details come to us and not to
-        PauseAI UK, and we keep and use them as this policy says.
+        , if you sign up for the march in London, or from the United Kingdom to hear about a march near you. All other
+        sign-ups come to us.
       </p>
 
       <Heading>What we use it for</Heading>

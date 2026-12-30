@@ -77,14 +77,9 @@ export default function PrivacyPolicy() {
         access needs, we use them only to meet them (legal basis: your explicit consent).
       </p>
       <p>
-        The March to Freeze AI&apos;s site has a form of ours on it. If you sign up there for our march in London, or
-        from the UK to be told when a march is set up near you, your details come to us, not to the March to Freeze AI,
-        and we keep and use them as above.
-      </p>
-      <p>
-        ⁂ Our page for the march has a form of the March to Freeze AI&apos;s on it. If you sign up there for a march in
-        the US, or from outside the UK to be told when a march is set up near you, your details go to the March to
-        Freeze AI and not to us, under{" "}
+        ⁂ The March to Freeze AI&apos;s sign-up form is on our site and its own. Whichever you use, your details come to
+        us if you sign up for the march in London, or from the UK to hear about a march near you, and we keep and use
+        them as above. All other sign-ups go to the March to Freeze AI, under{" "}
         <a href={`${ALLIANCE_ORGANISATION.origin}/privacy`} target="_blank" rel="noreferrer">
           its privacy policy
         </a>
