@@ -4,7 +4,7 @@ Size: M. Kind: tools.
 
 ## Problem
 
-On main, the storyboard is CI's slow path. Without the gallery's flows, its four parts' flows take about 120 to 130 seconds each, on top of about 45 seconds of setup: starting the containers, Node and the caches, and building the site from its cache. The tests' parts take about 135 to 175 seconds, so the tests may now be the slow path. The flows' figure is simulated from main's runs of 24 November 2026; measure both again over a few runs on main.
+On main, the storyboard is CI's slow path, with the tests close behind. In main's run of 30 December 2026 its four parts took 235 to 272 seconds, and the tests' three parts 205 to 237.
 
 A pull request runs only the flows its change can reach and the spot checks (`docs/storyboard.md`, "Which flows CI runs"). A PR that reaches no flow ends when the tests do, but a feature PR still runs most of the flows, as it touches files most flows reach (`npm run reach` lists them).
 

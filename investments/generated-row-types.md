@@ -4,7 +4,7 @@ Size: M. Kind: architecture.
 
 ## Problem
 
-Every query's result type is written by hand: about 500 `query<...>()` calls and about 300 `AS "camelCase"` aliases, tests included. Nothing ties them to the schema, so a changed column is found at runtime, or not at all.
+Every query's result type is written by hand: about 900 `query<...>()` calls and over 300 `AS "camelCase"` aliases, tests included. Nothing ties them to the schema, so a changed column is found at runtime, or not at all. The rows tests insert are tied to it, by `tests/columns.generated.ts`, which `npm run db:schema` writes.
 
 ## Fix
 

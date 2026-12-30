@@ -4,7 +4,7 @@ Size: S. Kind: small fix.
 
 ## Problem
 
-A test of what an organisation without a part sees often names a part March to Freeze AI hasn't got today. Its tidying job's page has no link to mailings, `hasPlace(ALLIANCE_ORGANISATION, "admin/sent-emails")` is false, and its sidebar has no Broadcasts. Each such test breaks when March to Freeze AI gains that part, though nothing it tests has changed.
+A test of what an organisation without a part sees often names a part March to Freeze AI hasn't got today. Its tidying job's page has no link to mailings (`ImportJob.browser.test.tsx`), and `hasPlace(ALLIANCE_ORGANISATION, "supporters/campaigns")` is false (`lib/organisations.test.ts`). Each such test breaks when March to Freeze AI gains that part, though nothing it tests has changed.
 
 Two changes made on the same day, one adding such a test and one adding the part, each pass alone and fail once merged.
 
