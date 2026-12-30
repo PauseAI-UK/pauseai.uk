@@ -24,3 +24,4 @@ Leave each until it fails again, but have it say more when it does:
 - 2026-12-08: reproduced once in 34 runs of the browser project beside every desktop flow; no connection was slow in the others, ~2 hours
 - 2026-12-17: failed once in a full gate beside the storyboard, passed in five runs alone and four at once, ~20 min
 - 2026-12-09: `lib/oversight/errors-seen.server.test.ts` timed out in its second `describe`'s hook on CI, on a PR changing only broadcast copy; once in the last 40 CI runs, ~10 min
+- 2026-12-30: a gate with the load at 103 on 14 cores: `providers.test.ts` and `stored-filters.server.test.ts` went past their time limits, and `BroadcastWriter.browser.test.tsx` never finished; the same tests passed in the gate before it, ~15 min
