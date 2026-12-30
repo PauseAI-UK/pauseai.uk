@@ -66,7 +66,6 @@ it("shows whose signature a student is, if they chose to be named", async () => 
   expect(drawnOn(canvas)).toBe(true);
   // Every place in the crowd's box, a few pixels apart, as a finger would tap it. React answers a tap before the next.
   const said = new Set<string>();
-  const sides = new Set<string>();
   const box = canvas.getBoundingClientRect();
   const tap = async (x: number, y: number, type = "pointerdown", pointerType = "touch") => {
     const at = { clientX: box.left + x, clientY: box.top + y, pointerType, bubbles: true };
@@ -77,20 +76,46 @@ it("shows whose signature a student is, if they chose to be named", async () => 
     for (let x = 0; x < box.width; x += 12) {
       await tap(x, y);
       const tip = container.querySelector<HTMLElement>("p[data-side]");
-      if (tip) {
-        said.add(tip.textContent);
-        sides.add(tip.dataset.side!);
-      }
+      if (tip) said.add(tip.textContent);
     }
   }
   expect([...said].sort()).toEqual(["Jane SmithNewnham", "Sam Jones"].sort());
-  expect(sides.size).toBeGreaterThan(0);
   // A finger lifted leaves the card up; a mouse gone takes it away.
   const found = [...container.querySelectorAll("p[data-side]")].length;
   await tap(0, 0, "pointerout");
   expect(container.querySelectorAll("p[data-side]")).toHaveLength(found);
   await tap(0, 0, "pointerout", "mouse");
   expect(container.querySelector("p[data-side]")).toBeNull();
+});
+
+it("puts a student's card on the side with room for it", async () => {
+  lessMotion(true);
+  const count = 64;
+  const named = Array.from({ length: count }, (_, i) => ({ number: i + 1, name: `Student ${i + 1}`, college: null }));
+  const { container } = await render(
+    <div style={{ width: 800 }}>
+      <Crowd spells={cambridgeLetter.spells} signatures={{ count, named }} />
+    </div>,
+  );
+  await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
+  const canvas = container.querySelector("canvas")!;
+  const box = canvas.getBoundingClientRect();
+  // The sides of the cards of everyone in a part of the box, tapped a few pixels apart.
+  const sidesFrom = async (from: number, to: number) => {
+    const sides = new Set<string>();
+    for (let y = 0; y < box.height; y += 12) {
+      for (let x = from; x < to; x += 12) {
+        const at = { clientX: box.left + x, clientY: box.top + y, bubbles: true };
+        canvas.dispatchEvent(new PointerEvent("pointerdown", at));
+        await Promise.resolve();
+        const tip = container.querySelector<HTMLElement>("p[data-side]");
+        if (tip) sides.add(tip.dataset.side!);
+      }
+    }
+    return [...sides];
+  };
+  expect(await sidesFrom(0, box.width * 0.4)).toEqual(["right"]);
+  expect(await sidesFrom(box.width * 0.6, box.width)).toEqual(["left"]);
 });
 
 it("walks the crowd in, saying whose they are only once they've arrived", async () => {
