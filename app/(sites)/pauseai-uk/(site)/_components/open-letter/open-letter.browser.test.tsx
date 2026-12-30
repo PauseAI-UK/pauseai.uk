@@ -58,7 +58,7 @@ it("shows whose signature a student is, if they chose to be named", async () => 
   lessMotion(true);
   const { container } = await render(
     <div style={{ width: 800 }}>
-      <Crowd university="Cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />
+      <Crowd spells={cambridgeLetter.spells} signatures={exampleSignatures} />
     </div>,
   );
   await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
@@ -83,13 +83,7 @@ it("shows whose signature a student is, if they chose to be named", async () => 
       }
     }
   }
-  expect([...said].sort()).toEqual(
-    [
-      `Jane SmithNewnham${copy.signature(1)}`,
-      `${copy.someone("Cambridge")}${copy.signature(2)}`,
-      `Sam Jones${copy.signature(3)}`,
-    ].sort(),
-  );
+  expect([...said].sort()).toEqual(["Jane SmithNewnham", "Sam Jones"].sort());
   expect(sides.size).toBeGreaterThan(0);
   // A finger lifted leaves the card up; a mouse gone takes it away.
   const found = [...container.querySelectorAll("p[data-side]")].length;
@@ -101,9 +95,7 @@ it("shows whose signature a student is, if they chose to be named", async () => 
 
 it("walks the crowd in, saying whose they are only once they've arrived", async () => {
   lessMotion(false);
-  const { container } = await render(
-    <Crowd university="Cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />,
-  );
+  const { container } = await render(<Crowd spells={cambridgeLetter.spells} signatures={exampleSignatures} />);
   const canvas = container.querySelector("canvas")!;
   await vi.waitFor(() => expect(drawnOn(canvas)).toBe(true));
   expect(container.querySelector("[data-arrived=false]")).not.toBeNull();
@@ -221,17 +213,12 @@ it("says what's wrong under each field", async () => {
       Promise.resolve({
         ok: false,
         reason: "invalid",
-        fields: { name: "missing", email: "not-university", college: "missing", role: "missing" },
+        fields: { name: "wrong", email: "wrong", college: "wrong", role: "wrong" },
       }),
     ),
   );
   await submit();
-  for (const said of [
-    faults.name.missing,
-    faults.email["not-university"],
-    faults.college.missing,
-    faults.role.missing,
-  ]) {
+  for (const said of Object.values(faults)) {
     await expect.element(page.getByText(said)).toBeVisible();
   }
   await expect.element(page.getByText(copy.form.failed)).not.toBeInTheDocument();
@@ -261,34 +248,29 @@ it("keeps what was typed when the server can't be reached", async () => {
   expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
 });
 
-const confirm = (sign: () => Promise<SigningDone>, request: { name: string; showName: boolean } | null) => (
-  <ConfirmSignature name="cambridge" letter={cambridgeLetter} token="token" request={request} sign={sign} />
+const confirm = (sign: () => Promise<SigningDone>, works = true) => (
+  <ConfirmSignature name="cambridge" letter={cambridgeLetter} token="token" works={works} sign={sign} />
 );
 
-it("signs only once the button is pressed, and gives their number", async () => {
-  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: true, number: 65 }));
-  await render(confirm(sign, { name: "Jane Smith", showName: true }));
-  await expect.element(page.getByText(copy.confirm.shown, { exact: false })).toBeVisible();
-  expect(sign).not.toHaveBeenCalled();
-  await page.getByRole("button", { name: copy.confirm.button }).click();
-  await expect.element(page.getByText(copy.done.body(65))).toBeVisible();
+it("confirms their signature as the page opens, and thanks them", async () => {
+  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: true }));
+  await render(confirm(sign));
+  await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
   expect(sign).toHaveBeenCalledWith("cambridge", "token");
 });
 
-it("says a failure to sign can be tried again, and when the link has gone meanwhile", async () => {
-  const sign = vi.fn<() => Promise<SigningDone>>();
-  sign.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-  sign.mockResolvedValueOnce({ ok: false, reason: "link-expired" });
-  await render(confirm(sign, { name: "Jane Smith", showName: false }));
-  await expect.element(page.getByText(copy.confirm.hidden, { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: copy.confirm.button }).click();
-  await expect.element(page.getByText(copy.confirm.failed)).toBeVisible();
+it("says when it didn't go through", async () => {
+  await render(confirm(() => Promise.reject(new TypeError("Failed to fetch"))));
+  await expect.element(page.getByText(copy.form.failed)).toBeVisible();
   expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
-  await page.getByRole("button", { name: copy.confirm.button }).click();
-  await expect.element(page.getByRole("heading", { name: copy.expired.title })).toBeVisible();
 });
 
-it("says so at once for a link that no longer works", async () => {
-  await render(confirm(vi.fn(), null));
-  await expect.element(page.getByText(copy.expired.body)).toBeVisible();
+it("says a link has run out, whether before the page opened or since", async () => {
+  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: false, reason: "link-expired" }));
+  const { rerender } = await render(confirm(sign));
+  await expect.element(page.getByRole("heading", { name: copy.expired })).toBeVisible();
+  sign.mockClear();
+  await rerender(<div key="another">{confirm(sign, false)}</div>);
+  await expect.element(page.getByRole("heading", { name: copy.expired })).toBeVisible();
+  expect(sign).not.toHaveBeenCalled();
 });

@@ -24,14 +24,14 @@ describeWithDatabase("the open letters' actions", () => {
     const sent = await notifications();
     expect(await askToSignNow("cambridge", jane)).toEqual({ ok: true, sent: jane.email });
     const token = /\/cambridge\/open-letter\/sign\/([\w-]+)/.exec(sent[0].TextBody)![1];
-    expect(await signNow("cambridge", token)).toEqual({ ok: true, number: 1 });
+    expect(await signNow("cambridge", token)).toEqual({ ok: true });
   });
 
   it("refuse a letter there isn't, and whatever else isn't as the form sends it", async () => {
     expect(await askToSignNow("oxford", jane)).toEqual({ ok: false, reason: "not-sent" });
     expect(await signNow("oxford", "token")).toEqual({ ok: false, reason: "link-expired" });
     const broken = { ...jane, name: { first: "Jane" } } as unknown as SigningInput;
-    expect(await askToSignNow("cambridge", broken)).toMatchObject({ reason: "invalid", fields: { name: "missing" } });
+    expect(await askToSignNow("cambridge", broken)).toMatchObject({ reason: "invalid", fields: { name: "wrong" } });
   });
 
   it("wait for the spam check", async () => {

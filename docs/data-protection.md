@@ -244,8 +244,8 @@ the conference is over.
 **What:** Name, university email address, college, whether they're an
 undergraduate, a postgraduate, staff or alumni, whether to show their name, the
 box to hear from us, the `utm_source` of the link they came by, and when they
-signed. The same of someone who filled in the form and hasn't used the link we
-emailed them, with the link's hash.
+signed. The form as it was filled in, with the hash of the link we emailed, used
+or not.
 
 **Why:** To count signatures and check each is from someone with an address at
 the university, to show the names of those who chose it, and, where they ticked
@@ -264,8 +264,8 @@ the box, to tell them about our campaigns.
 `open_letter_requests`.
 
 **Kept:** A signature until erased on request, which takes the name off the page
-and one off the count. A form whose link isn't used, 7 days, then deleted by
-that night's tidying.
+and one off the count. The form with its link, 7 days, then deleted by that
+night's tidying.
 
 ### Paper sign-ups
 

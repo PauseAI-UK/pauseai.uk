@@ -87,7 +87,7 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   await page.getByRole("combobox", { name: copy.form.role }).selectOption("undergraduate");
   await page.getByRole("checkbox", { name: copy.form.showName }).check();
   await page.getByRole("button", { name: copy.form.submit }).click();
-  await expect(page.getByText(copy.form.faults.email["not-university"])).toBeVisible();
+  await expect(page.getByText(copy.form.faults.email)).toBeVisible();
   await frame(page, "Her own address isn't taken");
 
   await page.getByLabel(copy.form.email(letter.university)).fill(email);
@@ -97,13 +97,10 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   const sent = newestEmailTo(email)!;
   await emailFrame(page, sent, "The email with her link");
 
-  story("The link opens a page with a button, and her signature counts once she presses it.");
+  story("Opening the link confirms her signature.");
   const path = new RegExp(`${letter.path}/sign/[\\w-]+`).exec(sent.TextBody)![0];
   await page.goto(`${BASE}${path}`);
-  await hydrated(page);
-  await frame(page, "Confirming her signature");
-  await page.getByRole("button", { name: copy.confirm.button }).click();
-  await expect(page.getByText(copy.done.body(61))).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
   await frame(page, "Signed");
   await page.getByRole("link", { name: copy.done.back }).click();
   await expect(page.locator("[data-arrived=true]")).toBeVisible();
@@ -111,11 +108,6 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   await expect(page.getByRole("listitem").filter({ hasText: "Jane Smith" })).toBeVisible();
   await inView(page.locator("#signatories"), { at: "start" });
   await frame(page, "Her name among the signatories");
-
-  story("Opened again, the link has done its work.");
-  await page.goto(`${BASE}${path}`);
-  await expect(page.getByRole("heading", { name: copy.expired.title })).toBeVisible();
-  await frame(page, "The link, used");
 });
 
 test("A signature on a supporter's page", async ({ page, flowDatabase }) => {
@@ -131,9 +123,7 @@ test("A signature on a supporter's page", async ({ page, flowDatabase }) => {
     expires_at: "2100-01-01",
   });
   await page.goto(`${BASE}${letter.path}/sign/${token}`);
-  await hydrated(page);
-  await page.getByRole("button", { name: copy.confirm.button }).click();
-  await expect(page.getByText(copy.done.body(1))).toBeVisible();
+  await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
 
   story("Staff open her page, and see her college and that her name shows on the letter's page.");
   addStaffAccount(flowDatabase, staffEmail(), WITH_SUPPORTERS);

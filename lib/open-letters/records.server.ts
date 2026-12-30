@@ -30,20 +30,18 @@ import {
 /** How many emails about signing an address is sent in a day, so the form can't be used to fill someone's inbox. */
 export const EMAILS_A_DAY = 5;
 
-/** Which signature on `letter` is `email`'s, counting from the first; undefined for none. */
-async function numberOf(letter: OpenLetter, email: string, db?: Queryable): Promise<number | undefined> {
-  const [row] = await query<{ number: number }>(
-    `SELECT n.number FROM (
-       SELECT f.email_lower, row_number() OVER (ORDER BY f.id)::int AS number
-       FROM open_letter_signatures s JOIN form_entries f ON f.id = s.entry_id WHERE f.form = $1) n
-     WHERE n.email_lower = $2`,
+/** Whether `email` has signed `letter`. */
+async function hasSigned(letter: OpenLetter, email: string, db: Queryable): Promise<boolean> {
+  const rows = await query(
+    `SELECT 1 FROM open_letter_signatures s JOIN form_entries f ON f.id = s.entry_id
+     WHERE f.form = $1 AND f.email_lower = $2`,
     [letter.form, email],
     db,
   );
-  return row?.number;
+  return rows.length > 0;
 }
 
-/** Keeps `request` until its link is used: the link's token. */
+/** Keeps `request` until its link runs out: the link's token. */
 async function keepRequest(letter: OpenLetter, request: SigningRequest): Promise<string> {
   const token = (
     await randomId(24, async () => {
@@ -74,7 +72,7 @@ async function keepRequest(letter: OpenLetter, request: SigningRequest): Promise
   return token;
 }
 
-/** Sends one of the two emails about signing. Says whether it went, or may have. */
+/** Sends the email with a link. Says whether it went, or may have. */
 async function emailSigner(email: Email): Promise<boolean> {
   const result = await send(email, "open-letter-link");
   if (result.sent) return true;
@@ -90,9 +88,9 @@ async function emailSigner(email: Email): Promise<boolean> {
 
 /**
  * Takes the form of `letter`, past the spam check: emails the
- * address a link to sign with. An address that has signed is emailed that
- * instead, and one that has had EMAILS_A_DAY nothing, and the page says the
- * same each time, as whether someone has signed is theirs to know.
+ * address a link to confirm with. One that has signed, or that has had
+ * EMAILS_A_DAY and is sent nothing, gets the same answer, as whether
+ * someone has signed is theirs to know.
  */
 export async function askToSign(letter: OpenLetter, input: SigningInput): Promise<SigningAsked> {
   const checked = checkSigning(letter, input);
@@ -106,66 +104,44 @@ export async function askToSign(letter: OpenLetter, input: SigningInput): Promis
   if (sent >= EMAILS_A_DAY) return { ok: true, sent: request.email };
   const site = await currentSite();
   const { organisation } = site;
-  const envelope = { From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`, To: request.email };
   const { university } = letter;
-  if (await numberOf(letter, request.email)) {
-    const link = site.url(letter.path).toString();
-    const told = await emailSigner({
-      ...envelope,
-      Subject: copy.alreadyEmail.subject(university),
-      TextBody: copy.alreadyEmail.body(university, link),
-    });
-    return told ? { ok: true, sent: request.email } : refused("not-sent");
-  }
   const link = site.url(signPath(letter, await keepRequest(letter, request))).toString();
   const went = await emailSigner({
-    ...envelope,
+    From: `${organisation.name} <${siteMailbox(organisation, "hello")}>`,
+    To: request.email,
     Subject: copy.linkEmail.subject(university),
     TextBody: copy.linkEmail.body(university, link, SIGN_LINK_DAYS),
   });
   return went ? { ok: true, sent: request.email } : refused("not-sent");
 }
 
-/** Whose signature a link would make, for its page to say; null once it's used or has run out. */
-export async function requestOf(
-  letter: OpenLetter,
-  token: string,
-): Promise<Pick<SigningRequest, "name" | "showName"> | null> {
-  const [row] = await query<Pick<SigningRequest, "name" | "showName">>(
-    `SELECT name, show_name AS "showName" FROM open_letter_requests
-     WHERE token_hash = $1 AND form = $2 AND expires_at > now()`,
+/** Whether a link with `token` still works. */
+export async function linkWorks(letter: OpenLetter, token: string): Promise<boolean> {
+  const rows = await query(
+    "SELECT 1 FROM open_letter_requests WHERE token_hash = $1 AND form = $2 AND expires_at > now()",
     [hashOf(token), letter.form],
   );
-  return row ?? null;
+  return rows.length > 0;
 }
 
 /**
- * Signs `letter` with a link's token. Every request of the address goes with
- * it, so an address signs once, however many links it was sent: a second one
- * pressed at the same moment waits, then finds its own gone.
+ * Signs `letter` with a link's token. The link goes on working until it runs
+ * out, as a mail system may open it before the person does, but an address
+ * signs once, however many links it was sent and however often they're opened.
  */
 export async function sign(letter: OpenLetter, token: string): Promise<SigningDone> {
   const signed = await transaction(async (db) => {
-    const [asked] = await query<{ email: string }>(
-      "SELECT email FROM open_letter_requests WHERE token_hash = $1",
-      [hashOf(token)],
-      db,
-    );
-    if (!asked) return undefined;
-    await query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))", [letter.form, asked.email], db);
     const [request] = await query<SigningRequest>(
-      `DELETE FROM open_letter_requests WHERE token_hash = $1 AND form = $2 AND expires_at > now()
-       RETURNING name, email, college, role, show_name AS "showName", contact_consent AS consent,
-         utm_source AS "utmSource"`,
+      `SELECT name, email, college, role, show_name AS "showName", contact_consent AS consent, utm_source AS "utmSource"
+       FROM open_letter_requests WHERE token_hash = $1 AND form = $2 AND expires_at > now()`,
       [hashOf(token), letter.form],
       db,
     );
     if (!request) return undefined;
-    await query("DELETE FROM open_letter_requests WHERE email = $1 AND form = $2", [request.email, letter.form], db);
     const { name, email, consent, utmSource } = request;
-    // A link asked for as another was being used: they've signed.
-    const already = await numberOf(letter, email, db);
-    if (already) return { entryId: null, number: already };
+    // One at a time for an address, so that the second finds the first's signature.
+    await query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))", [letter.form, email], db);
+    if (await hasSigned(letter, email, db)) return { entryId: null };
     const entry = { name, email, consent, utmSource, phone: null, city: null, postcode: null };
     const entryId = await addFormEntry(letter.form, entry, [], db);
     await query(
@@ -173,11 +149,11 @@ export async function sign(letter: OpenLetter, token: string): Promise<SigningDo
       [entryId, request.college, request.role, request.showName],
       db,
     );
-    return { entryId, number: (await numberOf(letter, email, db))! };
+    return { entryId };
   });
   if (!signed) return refused("link-expired");
   if (signed.entryId) await sendBulkNotice(signed.entryId, signedWhere(letter));
-  return { ok: true, number: signed.number };
+  return { ok: true };
 }
 
 /** Who has signed `letter`. Those who didn't choose to be named are only counted. */

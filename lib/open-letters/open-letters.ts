@@ -76,23 +76,15 @@ export type SigningRequest = {
 };
 
 /** What's wrong with each field of a form that can't be taken. */
-export type SigningFaults = RefusedFields<
-  "invalid",
-  {
-    name: "missing" | "too-long";
-    email: "missing" | "not-email" | "not-university";
-    college: "missing";
-    role: "missing";
-  }
->["fields"];
+export type SigningFaults = RefusedFields<"invalid", Record<"name" | "email" | "college" | "role", "wrong">>["fields"];
 
 /** The answer to the form: a link is on its way to `sent`, or why not. */
 export type SigningAsked = FormResult<AskRefusal, { sent: string }, { invalid: { fields: SigningFaults } }>;
 /** Why the form's answer is no: the spam check, a field's fault, or an email that couldn't go. */
 export type AskRefusal = SpamReason | "invalid" | "not-sent";
 
-/** The answer to the button on the page the link opens. */
-export type SigningDone = FormResult<"link-expired", { number: number }>;
+/** The answer to a link: they've confirmed their signature, now or before. */
+export type SigningDone = FormResult<"link-expired">;
 
 /** The page that a link with `token` opens. */
 export const signPath = (letter: OpenLetter, token: string): string => `${letter.path}/sign/${token}`;
@@ -104,19 +96,6 @@ export function atUniversity({ domains }: OpenLetter, email: string): boolean {
 }
 
 const isRole = (role: string): role is SignerRole => (SIGNER_ROLES as readonly string[]).includes(role);
-
-/** The name's fault, if it has one. */
-function nameFault(name: string): SigningFaults["name"] {
-  if (!name) return "missing";
-  return name.length > NAME_LENGTH ? "too-long" : undefined;
-}
-
-/** The address's fault, if it has one. */
-function emailFault(letter: OpenLetter, email: string): SigningFaults["email"] {
-  if (!email) return "missing";
-  if (!/^[^\s@<>,"]+@[a-z0-9.-]+$/.test(email)) return "not-email";
-  return atUniversity(letter, email) ? undefined : "not-university";
-}
 
 /** The form checked: the request to keep, or what's wrong with each field. */
 export function checkSigning(
@@ -131,14 +110,12 @@ export function checkSigning(
     .toLowerCase()
     .replace(/\+[^@]*@/, "@");
   const faults: SigningFaults = {};
-  const wrongName = nameFault(name);
-  if (wrongName) faults.name = wrongName;
-  const wrongEmail = emailFault(letter, email);
-  if (wrongEmail) faults.email = wrongEmail;
+  if (!name || name.length > NAME_LENGTH) faults.name = "wrong";
+  if (!/^[^\s@<>,"]+@[a-z0-9.-]+$/.test(email) || !atUniversity(letter, email)) faults.email = "wrong";
   const college = input.college === NO_COLLEGE ? null : letter.colleges.find((one) => one === input.college);
-  if (college === undefined) faults.college = "missing";
+  if (college === undefined) faults.college = "wrong";
   const role = isRole(input.role) ? input.role : undefined;
-  if (!role) faults.role = "missing";
+  if (!role) faults.role = "wrong";
   if (Object.keys(faults).length > 0 || college === undefined || !role) return { faults };
   const { showName, consent } = input;
   return { request: { name, email, college, role, showName, consent, utmSource: input.utmSource || null } };

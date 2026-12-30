@@ -36,7 +36,7 @@ export default function OpenLetterPage({
     <>
       <section className={styles.hero}>
         <h1>{copy.title(university)}</h1>
-        <Crowd university={university} spells={spells} signatures={signatures} />
+        <Crowd spells={spells} signatures={signatures} />
         <div className={styles.ask}>
           <p className={styles.count}>
             <strong>{signatures.count.toLocaleString("en-GB")}</strong> {copy.signed(signatures.count)}

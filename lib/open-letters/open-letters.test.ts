@@ -55,17 +55,17 @@ it("takes a tag off an address, so one inbox signs once", () => {
 
 it("says what's wrong with each field", () => {
   expect(checkSigning(letter, { ...jane, name: " ", email: "", college: "", role: "" })).toEqual({
-    faults: { name: "missing", email: "missing", college: "missing", role: "missing" },
+    faults: { name: "wrong", email: "wrong", college: "wrong", role: "wrong" },
   });
   expect(checkSigning(letter, { ...jane, name: "x".repeat(NAME_LENGTH + 1), email: "jane" })).toEqual({
-    faults: { name: "too-long", email: "not-email" },
+    faults: { name: "wrong", email: "wrong" },
   });
   expect(checkSigning(letter, { ...jane, email: "jane@example.com", college: "Balliol" })).toEqual({
-    faults: { email: "not-university", college: "missing" },
+    faults: { email: "wrong", college: "wrong" },
   });
   // Two addresses in one, the second the University's.
   expect(checkSigning(letter, { ...jane, email: "a@example.com,js123@cam.ac.uk" })).toEqual({
-    faults: { email: "not-email" },
+    faults: { email: "wrong" },
   });
 });
 

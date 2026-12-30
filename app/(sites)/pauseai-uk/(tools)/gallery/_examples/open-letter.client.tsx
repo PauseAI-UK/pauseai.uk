@@ -20,15 +20,15 @@ export function SignFormExample() {
   return <SignForm name="cambridge" letter={cambridgeLetter} ask={ask} />;
 }
 
-/** The page an emailed link opens, for Jane, or for a link that no longer works. */
+/** The page an emailed link opens, or for a link that no longer works. */
 export function ConfirmSignatureExample({ works }: { works: boolean }) {
   return (
     <ConfirmSignature
       name="cambridge"
       letter={cambridgeLetter}
       token="example"
-      request={works ? { name: "Jane Smith", showName: true } : null}
-      sign={() => Promise.resolve({ ok: true, number: 65 })}
+      works={works}
+      sign={() => Promise.resolve({ ok: true })}
     />
   );
 }

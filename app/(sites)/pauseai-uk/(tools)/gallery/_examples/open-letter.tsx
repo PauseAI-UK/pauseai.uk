@@ -24,7 +24,7 @@ export const openLetter: Group = {
           label: "Six hundred signatures",
           render: () => (
             <div style={{ background: "rgb(var(--amber-rgb))" }}>
-              <Crowd university="Cambridge" spells={["PAUSEAI", "CAMBRIDGE"]} signatures={{ count: 600, named: [] }} />
+              <Crowd spells={["PAUSEAI", "CAMBRIDGE"]} signatures={{ count: 600, named: [] }} />
             </div>
           ),
         },
@@ -67,7 +67,7 @@ export const openLetter: Group = {
           ),
         },
         {
-          label: "A link that's been used",
+          label: "A link that's run out",
           render: () => (
             <ProsePage>
               <ConfirmSignatureExample works={false} />

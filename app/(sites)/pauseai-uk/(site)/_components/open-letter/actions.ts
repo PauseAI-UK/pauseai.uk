@@ -33,8 +33,8 @@ export async function askToSignNow(
   });
 }
 
-/** The button on the page a link opens: signs the letter called `name` with the link's `token`. */
-export async function signNow(name: string, token: string): Promise<FormResult<"link-expired", { number: number }>> {
+/** The page a link opens: signs the letter called `name` with the link's `token`. */
+export async function signNow(name: string, token: string): Promise<FormResult<"link-expired">> {
   const letter = letterNamed(text(name));
   return letter ? sign(letter, text(token)) : refused("link-expired");
 }

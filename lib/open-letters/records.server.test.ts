@@ -9,13 +9,12 @@ import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { notifications } from "@/tests/notifications";
-import { sql } from "@/tests/build";
 import type { SigningInput } from "./open-letters";
 import {
   askToSign,
   deleteExpiredRequests,
   EMAILS_A_DAY,
-  requestOf,
+  linkWorks,
   sign,
   signaturesOf,
   signaturesOn,
@@ -54,13 +53,12 @@ describeWithDatabase("signing an open letter", () => {
     expect(await signaturesOn(letter)).toEqual({ count: 0, named: [] });
 
     const token = tokenIn(sent[0].TextBody);
-    expect(await requestOf(letter, token)).toEqual({ name: "Jane Smith", showName: true });
-    expect(await sign(letter, token)).toEqual({ ok: true, number: 1 });
+    expect(await linkWorks(letter, token)).toBe(true);
+    expect(await sign(letter, token)).toEqual({ ok: true });
     expect(await signaturesOn(letter)).toEqual({
       count: 1,
       named: [{ number: 1, name: "Jane Smith", college: "Newnham" }],
     });
-    expect(await count("open_letter_requests")).toBe(0);
     expect(await query("SELECT form, email, contact_consent FROM form_entries")).toEqual([
       { form: "cambridge-open-letter", email: JANE, contact_consent: true },
     ]);
@@ -74,9 +72,9 @@ describeWithDatabase("signing an open letter", () => {
         showName: true,
       },
     ]);
-    // Used, it opens nothing more.
-    expect(await requestOf(letter, token)).toBeNull();
-    expect(await sign(letter, token)).toEqual({ ok: false, reason: "link-expired" });
+    // Opened again, as when a mail system opened it first, it thanks them and signs nothing more.
+    expect(await sign(letter, token)).toEqual({ ok: true });
+    expect(await count("form_entries")).toBe(1);
   });
 
   it("makes the same link each time in a fixture build, and another for a second request", async () => {
@@ -102,33 +100,16 @@ describeWithDatabase("signing an open letter", () => {
     const tokens = sent.map(({ TextBody }) => tokenIn(TextBody));
     expect(new Set(tokens).size).toBe(2);
     const answers = await Promise.all(tokens.map((token) => sign(letter, token)));
-    expect(answers.filter(({ ok }) => ok)).toHaveLength(1);
+    expect(answers).toEqual([{ ok: true }, { ok: true }]);
     expect(await count("form_entries")).toBe(1);
   });
 
-  it("gives the number they have for a link asked for as another was used", async () => {
-    const sent = await notifications();
-    await askToSign(letter, jane);
-    await askToSign(letter, jane);
-    const [first, second] = sent.map(({ TextBody }) => tokenIn(TextBody));
-    const [late] = await query("SELECT * FROM open_letter_requests ORDER BY created_at DESC LIMIT 1");
-    await sign(letter, first);
-    await addRow("open_letter_requests", {
-      token_hash: String(late.token_hash),
-      email: JANE,
-      expires_at: sql("now() + interval '1 day'"),
-    });
-    expect(await sign(letter, second)).toEqual({ ok: true, number: 1 });
-    expect(await count("form_entries")).toBe(1);
-  });
-
-  it("tells only the address itself that it has signed", async () => {
+  it("answers the same for an address that has signed", async () => {
     const sent = await notifications();
     await askToSign(letter, jane);
     await sign(letter, tokenIn(sent[0].TextBody));
     expect(await askToSign(letter, jane)).toEqual({ ok: true, sent: JANE });
-    expect(sent[1].Subject).toBe(copy.alreadyEmail.subject("Cambridge"));
-    expect(await count("open_letter_requests")).toBe(0);
+    expect(sent[1].Subject).toBe(sent[0].Subject);
   });
 
   it("stops emailing an address after a few in a day, answering the same", async () => {
@@ -142,25 +123,18 @@ describeWithDatabase("signing an open letter", () => {
     expect(await askToSign(letter, { ...jane, email: "jane@example.com" })).toEqual({
       ok: false,
       reason: "invalid",
-      fields: { email: "not-university" },
+      fields: { email: "wrong" },
     });
     expect(sent).toEqual([]);
   });
 
-  it("says when the email couldn't be sent, whether they've signed or not", async () => {
-    const sent = await notifications();
-    await askToSign(letter, jane);
+  it("says when the email couldn't be sent", async () => {
+    await notifications();
     await addRow("email_blocks", {
       address: "sam@cam.ac.uk",
       problem_id: (await addRow("email_problems", { address: "sam@cam.ac.uk", reason: "gone", can_reset: true })).id,
     });
     expect(await askToSign(letter, { ...jane, email: "sam@cam.ac.uk" })).toEqual({ ok: false, reason: "not-sent" });
-    await sign(letter, tokenIn(sent[0].TextBody));
-    await addRow("email_blocks", {
-      address: JANE,
-      problem_id: (await addRow("email_problems", { address: JANE, reason: "gone", can_reset: true })).id,
-    });
-    expect(await askToSign(letter, jane)).toEqual({ ok: false, reason: "not-sent" });
   });
 
   it("says to look for an email that may have gone", async () => {
@@ -175,7 +149,7 @@ describeWithDatabase("signing an open letter", () => {
     expect(await deleteExpiredRequests()).toBe(0);
     await query("UPDATE open_letter_requests SET expires_at = now() - interval '1 minute'");
     const token = tokenIn(sent[0].TextBody);
-    expect(await requestOf(letter, token)).toBeNull();
+    expect(await linkWorks(letter, token)).toBe(false);
     expect(await sign(letter, token)).toEqual({ ok: false, reason: "link-expired" });
     expect(await deleteExpiredRequests()).toBe(1);
   });

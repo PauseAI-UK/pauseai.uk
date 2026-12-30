@@ -18,7 +18,7 @@ const POLICIES: { file: string; versions: { updated: string; words: string }[] }
       { updated: "18 December 2026", words: "38fb406ed05ea918" },
       { updated: "22 December 2026", words: "68c7ae0abce4521c" },
       { updated: "30 December 2026", words: "a822d00788af559f" },
-      { updated: "31 December 2026", words: "15a6af14cfac026d" },
+      { updated: "31 December 2026", words: "90671090347f1d19" },
     ],
   },
   {

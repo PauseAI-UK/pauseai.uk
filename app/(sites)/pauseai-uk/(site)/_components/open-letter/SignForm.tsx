@@ -15,7 +15,6 @@ import { spamCheckCopy } from "@/lib/content/spam-check";
 import {
   NAME_LENGTH,
   NO_COLLEGE,
-  SIGN_LINK_DAYS,
   SIGNER_ROLES,
   type OpenLetter,
   type SigningAsked,
@@ -80,7 +79,7 @@ export default function SignForm({
         <h2 ref={thanks} tabIndex={-1}>
           {openLetterCopy.sent.title}
         </h2>
-        <p>{openLetterCopy.sent.body(sent, SIGN_LINK_DAYS)}</p>
+        <p>{openLetterCopy.sent.body(sent)}</p>
       </div>
     );
   }
@@ -105,7 +104,7 @@ export default function SignForm({
   return (
     <form className={`${card.card} ${styles.form}`} method="post" noValidate onSubmit={submit}>
       <h2>{copy.title}</h2>
-      <Asked label={copy.name} fault={faults.name && copy.faults.name[faults.name]}>
+      <Asked label={copy.name} fault={faults.name && copy.faults.name}>
         <TextInput {...field("name")} autoComplete="name" maxLength={NAME_LENGTH} />
       </Asked>
       <FieldGroup>
@@ -128,9 +127,9 @@ export default function SignForm({
           placeholder={letter.emailExample}
         />
         <Hint>{copy.emailHint}</Hint>
-        {faults.email && <FieldError announce="alert">{copy.faults.email[faults.email]}</FieldError>}
+        {faults.email && <FieldError announce="alert">{copy.faults.email}</FieldError>}
       </FieldGroup>
-      <Asked label={copy.college} fault={faults.college && copy.faults.college[faults.college]}>
+      <Asked label={copy.college} fault={faults.college && copy.faults.college}>
         <Select {...field("college")}>
           <option value="">{copy.chooseCollege}</option>
           {letter.colleges.map((college) => (
@@ -139,7 +138,7 @@ export default function SignForm({
           <option value={NO_COLLEGE}>{copy.noCollege}</option>
         </Select>
       </Asked>
-      <Asked label={copy.role} fault={faults.role && copy.faults.role[faults.role]}>
+      <Asked label={copy.role} fault={faults.role && copy.faults.role}>
         <Select {...field("role")}>
           <option value="">{copy.chooseRole}</option>
           {SIGNER_ROLES.map((role) => (

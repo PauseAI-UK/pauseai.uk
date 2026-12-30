@@ -59,11 +59,11 @@ const marchSignup = (march: string) => ({
 const openLetter = (university: string) => ({
   march: false,
   yes: (when: string) => `Ticked the box when signing the open letter to ${university}, ${when}`,
-  yesToThem: `⁂ you ticked the box when you signed the open letter to ${university}.`,
+  yesToThem: `you ticked the box when you signed the open letter to ${university}.`,
   from: `the open letter to ${university}`,
   firstCame: `first came by signing the open letter to ${university}`,
-  when: `⁂ when you signed the open letter to ${university}`,
-  where: `⁂ the open letter to ${university}`,
+  when: `when you signed the open letter to ${university}`,
+  where: `the open letter to ${university}`,
 });
 
 /** The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a march's sign-up. */
