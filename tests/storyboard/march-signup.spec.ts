@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
+import { march, marchBanner, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
 import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import { BASE, expect, expectConsole, madeUpAddress, frame, story, test } from "./fixtures";
@@ -112,6 +112,25 @@ async function copyMidWindow(page: Page): Promise<void> {
   await inView(button);
   await expect(button).toBeInViewport({ ratio: 1 });
 }
+
+test("The march's banner", { tag: "@phone" }, async ({ page }) => {
+  story("Until the march, a banner under the header of the public pages says when and where it is.");
+  await page.goto(BASE);
+  await hydrated(page);
+  const banner = page.getByRole("complementary", { name: march.name });
+  await expect(banner).toContainText(marchBanner.when);
+  await frame(page, "The home page, with the banner", { window: true });
+  story("They press Register, which takes them to the march's sign-up.");
+
+  await banner.getByRole("link", { name: "Register" }).click();
+  // The banner's tag, which the form keeps with the sign-up.
+  await expect(page).toHaveURL(`${BASE}${marchBanner.href}`);
+  await hydrated(page);
+  await layoutSettled(page, "main");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(march.name);
+  await expect(banner).toHaveCount(0);
+  await frame(page, "The march's sign-up", { window: true });
+});
 
 test("Registering for the march", { tag: "@phone" }, async ({ page }) => {
   story(

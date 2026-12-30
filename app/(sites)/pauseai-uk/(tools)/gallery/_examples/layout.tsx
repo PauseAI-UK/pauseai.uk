@@ -8,6 +8,7 @@ import FooterQr from "@/components/layout/FooterQr";
 import FooterYear from "@/components/layout/FooterYear";
 import SocialIcon from "@/components/ui/SocialIcon";
 import JsonLd from "@/components/layout/JsonLd";
+import MarchBanner from "@/components/layout/MarchBanner";
 import Nav from "@/components/layout/Nav";
 import NoAnalytics from "@/components/layout/NoAnalytics";
 import NotFoundMain from "@/components/layout/NotFoundMain";
@@ -16,6 +17,7 @@ import SiteChrome from "@/components/layout/SiteChrome";
 import SiteFrame from "@/components/layout/SiteFrame";
 import StaffShell, { OrganisationPages } from "@/components/layout/StaffShell";
 import { groups } from "@/lib/content/pauseai-uk/groups";
+import { marchBanner } from "@/lib/content/pauseai-uk/march";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import type { Group } from "../_components/types";
 import { ErrorMainExample, OrganisationName } from "./layout.client";
@@ -33,6 +35,13 @@ export const layout: Group = {
       name: "Nav",
       file: "components/layout/Nav.tsx",
       variants: [{ label: "The site's header", render: () => <Nav /> }],
+    },
+    {
+      name: "MarchBanner",
+      file: "components/layout/MarchBanner.tsx",
+      variants: [
+        { label: "The strip under the header until the march", render: () => <MarchBanner {...marchBanner} /> },
+      ],
     },
     {
       name: "Brand",

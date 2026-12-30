@@ -11,6 +11,22 @@ export const novemberMarch = MARCHES["uk-2026-11"];
 /** The next march, 13 March 2027 in London. Its route isn't settled. */
 export const march = MARCHES["uk-2027-04"];
 
+/** What the march banner says (components/layout/MarchBanner.tsx), where it leads, and when it goes. */
+export type MarchBannerSays = { name: string; when: string; href: string; until: string };
+
+/**
+ * The next march's banner. It says the march as it's written (MARCHES), not
+ * as Luma has it now (marchNow()), as it's on every public page, and asking
+ * Luma would have each of them rebuilt every few minutes. Its link has a tag,
+ * so its sign-ups can be counted (docs/march-links.md).
+ */
+export const marchBanner: MarchBannerSays = {
+  name: march.name,
+  when: `${march.dateShort} · ${march.city}`,
+  href: `${march.path}?utm_source=bn`,
+  until: march.endAt,
+};
+
 /**
  * schema.org Event data for a march's page, so search engines can show it
  * as an event (https://developers.google.com/search/docs/appearance/structured-data/event).

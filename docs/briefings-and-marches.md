@@ -148,6 +148,8 @@ These are written by hand, so they have to be changed too:
 - the link previews' pictures (`npm run march:preview`);
 - the share message's line with the date
   (`lib/content/pauseai-uk/march-signup.ts`);
+- the march banner on the public pages, in `MARCHES` (`marchBanner`,
+  `lib/content/pauseai-uk/march.ts`);
 - PauseCon's words about the march;
 - what a form's entry says of the march on the staff pages and the contact
   preferences page (`lib/supporters/forms.ts`);
