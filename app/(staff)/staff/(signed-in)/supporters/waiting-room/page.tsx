@@ -7,6 +7,7 @@ import {
   answerWaitingNow,
   dismissNow,
   letInNow,
+  messagedNow,
   nothingToDoNow,
   setLinkNow,
 } from "../../../_components/broadcasts/waiting-room-actions";
@@ -48,10 +49,12 @@ export default async function WaitingRoomPage({
         opened={opened}
         state={state}
         people={people}
+        link={link}
         counts={counts}
         waiting={waiting["supporters/waiting-room"]}
         actions={{
           letIn: letInNow,
+          messaged: messagedNow,
           dismiss: dismissNow,
           setLink: setLinkNow,
           answer: answerWaitingNow,

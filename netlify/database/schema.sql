@@ -3609,11 +3609,15 @@ CREATE TABLE public.waiting_room (
     dealt_by text,
     dealt_at timestamp with time zone,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    messaged_by text,
+    messaged_at timestamp with time zone,
     CONSTRAINT waiting_room_asked CHECK (((state = 'stray'::text) = (asked_at IS NULL))),
     CONSTRAINT waiting_room_came_from_check CHECK ((came_from ~ '^[a-z0-9-]{1,40}$'::text)),
     CONSTRAINT waiting_room_check CHECK (((state = ANY (ARRAY['let-in'::text, 'dismissed'::text])) = (decided_at IS NOT NULL))),
     CONSTRAINT waiting_room_check1 CHECK (((dealt_by IS NULL) OR (dealt_at IS NOT NULL))),
     CONSTRAINT waiting_room_dealt_by_check CHECK ((dealt_by = lower(dealt_by))),
+    CONSTRAINT waiting_room_messaged CHECK (((messaged_by IS NULL) = (messaged_at IS NULL))),
+    CONSTRAINT waiting_room_messaged_by_check CHECK ((messaged_by = lower(messaged_by))),
     CONSTRAINT waiting_room_state_check CHECK ((state = ANY (ARRAY['stray'::text, 'asked'::text, 'held'::text, 'let-in'::text, 'dismissed'::text])))
 );
 

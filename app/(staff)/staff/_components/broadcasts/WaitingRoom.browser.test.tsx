@@ -40,6 +40,7 @@ const answers = mailingsCopy.answers;
 /** Actions that each give `answer`, recording their forms. */
 const actions = (answer: Awaited<ReturnType<WaitingRoomActions["letIn"]>> = { ok: true }) => ({
   letIn: vi.fn<WaitingRoomActions["letIn"]>(async () => answer),
+  messaged: vi.fn<WaitingRoomActions["messaged"]>(async () => ({ ok: true })),
   dismiss: vi.fn<WaitingRoomActions["dismiss"]>(async () => ({ ok: true })),
   setLink: vi.fn<WaitingRoomActions["setLink"]>(async () => refused("not-a-link")),
   answer: vi.fn<WaitingRoomActions["answer"]>(async () => ({ ok: true })),
@@ -55,7 +56,7 @@ describe("WaitingRoom", () => {
           organisation={PAUSEAI_UK_ORGANISATION}
           viewer="jo@pauseai.uk"
           state="held"
-          people={[exampleHeld]}
+          people={[{ ...exampleHeld, answerable: true }]}
           counts={exampleCounts}
           actions={sent}
         />
@@ -126,7 +127,7 @@ describe("WaitingRoom", () => {
         actions={actions()}
       />,
     );
-    await expect.element(page.getByText(replies.windowClosed)).toBeVisible();
+    await expect.element(page.getByText(replies.windowClosed, { exact: false })).toBeVisible();
     expect(page.getByRole("button", { name: answers.reply }).elements()).toHaveLength(0);
   });
 
@@ -402,7 +403,7 @@ describe("WaitingRoom", () => {
           organisation={PAUSEAI_UK_ORGANISATION}
           viewer="jo@pauseai.uk"
           state="asked"
-          people={[exampleAsked]}
+          people={[{ ...exampleAsked, answerable: true }]}
           counts={{ ...exampleCounts, held: 0 }}
           actions={sent}
         />
@@ -491,6 +492,68 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText("Crypto Gains")).toBeVisible();
     await render(<WaitingRoomExample state="held" people={[]} />);
     await expect.element(page.getByText(copy.none.held)).toBeVisible();
+  });
+});
+
+describe("messaging someone from a staff member's own WhatsApp, once it's over a day since they last wrote", () => {
+  const typed = `?text=${encodeURIComponent(waitingRoomCopy.texts.link(exampleLink.link))}`;
+  const room = (state: "held" | "let-in", person: typeof exampleHeld, link?: typeof exampleLink, sent = actions()) => (
+    <WaitingRoom
+      organisation={PAUSEAI_UK_ORGANISATION}
+      viewer="jo@pauseai.uk"
+      state={state}
+      people={[person]}
+      opened={person.id}
+      link={link}
+      counts={exampleCounts}
+      actions={sent}
+    />
+  );
+  const button = page.getByRole("link", { name: copy.message });
+
+  it("takes Approve's place, beside Reject, opening a chat with them, the community's link typed once one is set", async () => {
+    const { rerender } = await render(room("held", exampleHeld, exampleLink));
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/447700900456${typed}`);
+    await expect.element(button).toHaveAttribute("target", "_blank");
+    await expect.element(page.getByText(`${replies.windowClosed} ${copy.messageInstead}`)).toBeVisible();
+    expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
+    await expect.element(page.getByRole("button", { name: copy.dismiss })).toBeVisible();
+    await rerender(room("held", exampleHeld));
+    await expect.element(button).toHaveAttribute("href", "https://wa.me/447700900456");
+  });
+
+  it("sends their id as the chat opens, to approve them and record who messaged them", async () => {
+    const sent = actions();
+    await render(room("held", exampleHeld, exampleLink, sent));
+    // The browser is kept from leaving for WhatsApp.
+    const stay = (event: Event) => event.preventDefault();
+    window.addEventListener("click", stay);
+    await button.click();
+    window.removeEventListener("click", stay);
+    await expect.poll(() => sent.messaged.mock.calls.length).toBe(1);
+    expect(sent.messaged.mock.calls[0][0].get("id")).toBe(String(exampleHeld.id));
+    expect(sent.letIn).not.toHaveBeenCalled();
+  });
+
+  it("says who messaged someone approved, and when, in place of saying the link wasn't sent", async () => {
+    const at = exampleLetInByStaff.decidedAt!;
+    const { rerender } = await render(room("let-in", exampleLetInByStaff, exampleLink));
+    await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
+    await rerender(
+      room("let-in", { ...exampleLetInByStaff, messagedBy: "jo@pauseai.uk", messagedAt: at }, exampleLink),
+    );
+    await expect
+      .element(page.getByText(copy.messagedBy("jo@pauseai.uk", staffTime(at, PAUSEAI_UK_ORGANISATION))))
+      .toBeVisible();
+    expect(page.getByText(copy.linkNotSent).elements()).toHaveLength(0);
+    await expect.element(button).toBeVisible();
+  });
+
+  it("is there for someone approved whom the link didn't reach, and not for one it did", async () => {
+    const { rerender } = await render(room("let-in", exampleLetInByStaff, exampleLink));
+    await expect.element(button).toHaveAttribute("href", `https://wa.me/33612345678${typed}`);
+    await rerender(room("let-in", { ...exampleLetInByStaff, linkSentAt: exampleLetInByStaff.decidedAt }, exampleLink));
+    expect(button.elements()).toHaveLength(0);
   });
 });
 

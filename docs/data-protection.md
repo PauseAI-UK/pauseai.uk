@@ -319,8 +319,9 @@ with nothing about the person, and the hash of each of their emails.
 **What:** The number and WhatsApp profile name of each person who asked to
 join our community by messaging our number, or who wrote to it without
 answering a text of ours, every message between us, where they came from, the
-check's verdict and why, who let them in or dismissed them and when, and who
-last answered them and when; for those let in, a form entry with their name,
+check's verdict and why, who let them in or dismissed them and when, who last
+answered them and when, and who last opened a chat with them in their own
+WhatsApp and when; for those let in, a form entry with their name,
 number, and the postcode and email they gave.
 
 **Why:** To keep bots out of our community, to send those let in its link, to

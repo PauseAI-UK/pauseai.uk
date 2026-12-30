@@ -218,3 +218,4 @@
 0220_march_interest.sql
 0221_city_places.sql
 0222_march_interest_city.sql
+0223_waiting_room_messaged.sql

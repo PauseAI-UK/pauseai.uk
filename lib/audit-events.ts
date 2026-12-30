@@ -133,6 +133,8 @@ export type AuditDetails = { [A in DownloadAction]: DownloadDetails } & {
   "answer in waiting room": { personId: number; messageId: number };
   "let in from waiting room": { personId: number };
   "dismiss from waiting room": { personId: number };
+  /** A chat with them opened in the staff member's own WhatsApp: whether they sent anything isn't known. */
+  "message from own WhatsApp in waiting room": { personId: number };
   "nothing to do in waiting room": { personId: number };
   /** A find of the press survey put on /press (lib/press/finds.server.ts), as the piece `coverageId`. */
   "add press find": { findId: number; coverageId: number; title: string; article: string };

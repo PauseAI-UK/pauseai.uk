@@ -21,6 +21,7 @@ import {
   answerWaiting,
   keepStray,
   letInByStaff,
+  messagedByStaff,
   nothingToDo,
   receiveWaitingRoomMessage,
   setCommunityLink,
@@ -450,6 +451,39 @@ describeWithDatabase("staff in the waiting room", () => {
     expect(await jane()).toMatchObject({ state: "let-in", decidedBy: "jo@pauseai.uk", linkSent: false });
     expect(said.filter((message) => message.words === texts.link(LINK))).toEqual([]);
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("let someone in by messaging them from their own WhatsApp, kept and logged, our number sending nothing", async () => {
+    // Held, as no link was set when she replied; and she could still be sent it.
+    await asksAndReplies(REASON);
+    await setLink();
+    const id = await janeId();
+    const before = said.length;
+    expect(await messagedByStaff(id, "Jo@pauseai.uk")).toEqual({ ok: true });
+    expect(await jane()).toMatchObject({ state: "let-in", decidedBy: "Jo@pauseai.uk", linkSent: false });
+    expect(await entry()).toMatchObject({ postcode: "LS6 1AA", email: "jane.smith@example.com" });
+    expect(said).toHaveLength(before);
+    expect(await open()).toEqual([]);
+    // Again, by someone else, once she's let in: they're the one kept, and she stays let in by Jo.
+    expect(await messagedByStaff(id, "sam@pauseai.uk")).toEqual({ ok: true });
+    const [person] = (await waitingRoom("let-in")).people;
+    expect(person).toMatchObject({ decidedBy: "Jo@pauseai.uk", messagedBy: "sam@pauseai.uk", linkSentAt: null });
+    expect(person.messagedAt).toBeInstanceOf(Date);
+    const logged = await query<{ actor: string; action: string }>("SELECT actor, action FROM audit_log ORDER BY id");
+    expect(logged.slice(1)).toEqual([
+      { actor: "Jo@pauseai.uk", action: "let in from waiting room" },
+      { actor: "Jo@pauseai.uk", action: "message from own WhatsApp in waiting room" },
+      { actor: "sam@pauseai.uk", action: "message from own WhatsApp in waiting room" },
+    ]);
+  });
+
+  it("leave someone rejected as they are when messaged, and are refused for someone gone", async () => {
+    await asksAndReplies("hi");
+    const id = await janeId();
+    await dismiss(id, "jo@pauseai.uk");
+    expect(await messagedByStaff(id, "sam@pauseai.uk")).toEqual({ ok: true });
+    expect((await waitingRoom("dismissed")).people[0]).toMatchObject({ state: "dismissed", messagedBy: null });
+    expect(await messagedByStaff(id + 1, "jo@pauseai.uk")).toEqual({ ok: false, reason: "gone" });
   });
 
   it("let in someone who hasn't replied, with nothing to read", async () => {

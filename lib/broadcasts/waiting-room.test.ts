@@ -78,6 +78,7 @@ describe("endsAsTheButtons", () => {
 describe("chatLink", () => {
   it("opens a chat with the number, its digits alone, the message typed", () => {
     expect(chatLink("+44 7700 900000", "Hi (parents)")).toBe("https://wa.me/447700900000?text=Hi%20(parents)");
+    expect(chatLink("+44 7700 900000")).toBe("https://wa.me/447700900000");
   });
 });
 

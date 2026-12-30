@@ -11,6 +11,7 @@ import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broa
 import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
+import MessageFromOwnWhatsApp from "./MessageFromOwnWhatsApp";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
 import Grid, { Card, Column } from "../ui/Grid";
@@ -27,6 +28,7 @@ const copy = waitingRoomCopy.page;
 /** The Server Actions the page's buttons send. */
 export type WaitingRoomActions = WaitingAnswerActions & {
   letIn: (form: FormData) => Promise<FormResult<DecisionRefusal>>;
+  messaged: (form: FormData) => Promise<FormResult<"gone">>;
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
   setLink: (form: FormData) => Promise<FormResult<"not-a-link">>;
 };
@@ -47,17 +49,33 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
   );
 }
 
-/** Let in and Dismiss, for someone held or who hasn't replied; not a stray number, which hasn't asked to join. */
-function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingRoomActions }) {
+/**
+ * Let in and Dismiss, for someone held or who hasn't replied; not a stray
+ * number, which hasn't asked to join. Once WhatsApp won't take the link from
+ * our number, a message from the staff member's own, which lets them in, is in its place.
+ */
+function Buttons({
+  person,
+  link,
+  actions,
+}: {
+  person: WaitingPerson;
+  link?: CommunityLink;
+  actions: WaitingRoomActions;
+}) {
   return (
     <>
-      <ResultForm action={actions.letIn} says={copy.refused} atTop={["gone"]}>
-        <input type="hidden" name="id" value={person.id} />
-        <SubmitButton variant="primary" size="small">
-          {copy.letIn}
-        </SubmitButton>
-        <Refusal />
-      </ResultForm>
+      {person.answerable ? (
+        <ResultForm action={actions.letIn} says={copy.refused} atTop={["gone"]}>
+          <input type="hidden" name="id" value={person.id} />
+          <SubmitButton variant="primary" size="small">
+            {copy.letIn}
+          </SubmitButton>
+          <Refusal />
+        </ResultForm>
+      ) : (
+        <MessageFromOwnWhatsApp person={person} link={link} messaged={actions.messaged} />
+      )}
       <ResultForm action={actions.dismiss} says={{ gone: copy.refused.gone }} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
         <SubmitButton variant="ghost" size="small">
@@ -68,6 +86,9 @@ function Buttons({ person, actions }: { person: WaitingPerson; actions: WaitingR
     </>
   );
 }
+
+/** Whether someone let in is still without the link, and WhatsApp won't take it from our number. */
+const needsLink = (person: WaitingPerson) => person.state === "let-in" && !person.linkSentAt && !person.answerable;
 
 /**
  * What they've said since the message that asked to join, or for someone
@@ -102,17 +123,20 @@ const REPLY_LINE = 140;
  */
 function Person({
   person,
+  link,
   actions,
   organisation,
   viewer,
   opened,
 }: {
   person: WaitingPerson;
+  link?: CommunityLink;
   actions: WaitingRoomActions;
   organisation: Organisation;
   viewer: string;
   opened: boolean;
 }) {
+  const deciding = person.state === "held" || person.state === "asked";
   const facts = [
     phoneWords(person.number, organisation.country),
     person.cameFrom && cameFromWords(person.cameFrom),
@@ -139,8 +163,13 @@ function Person({
           person={person}
           actions={actions}
           viewer={viewer}
+          closedNote={deciding ? copy.messageInstead : undefined}
           decide={
-            (person.state === "held" || person.state === "asked") && <Buttons person={person} actions={actions} />
+            deciding ? (
+              <Buttons person={person} link={link} actions={actions} />
+            ) : (
+              needsLink(person) && <MessageFromOwnWhatsApp person={person} link={link} messaged={actions.messaged} />
+            )
           }
         >
           {person.state === "held" && (
@@ -150,7 +179,17 @@ function Person({
           )}
           {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided organisation={organisation} person={person} />}
-          {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+          {person.messagedBy && (
+            <p className={styles.quiet}>
+              <StaffSentence
+                words={(who) => copy.messagedBy(who, staffTime(person.messagedAt!, organisation))}
+                email={person.messagedBy}
+              />
+            </p>
+          )}
+          {person.state === "let-in" && !person.linkSentAt && !person.messagedBy && (
+            <p className={styles.quiet}>{copy.linkNotSent}</p>
+          )}
         </WaitingAnswer>
       </Card>
     </FoldRow>
@@ -218,6 +257,7 @@ export function CommunityLinkButton({
 export default function WaitingRoom({
   state,
   people,
+  link,
   counts,
   waiting,
   actions,
@@ -231,6 +271,8 @@ export default function WaitingRoom({
   opened?: number;
   state: WaitingState;
   people: WaitingPerson[];
+  /** The community's link, or none while it isn't set. */
+  link?: CommunityLink;
   counts: Record<WaitingState, number>;
   /**
    * How many wait on the waiting room for the viewer and for others, as the
@@ -263,6 +305,7 @@ export default function WaitingRoom({
                   organisation={organisation}
                   key={person.id}
                   person={person}
+                  link={link}
                   actions={actions}
                   viewer={viewer}
                   opened={person.id === opened}

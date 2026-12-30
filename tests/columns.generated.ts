@@ -945,6 +945,8 @@ export type Insert = {
     dealt_by?: string | null;
     dealt_at?: string | Date | null;
     org_id?: number;
+    messaged_by?: string | null;
+    messaged_at?: string | Date | null;
   };
   waiting_room_links: {
     id?: number;

@@ -101,9 +101,10 @@ export function onlyTheButtons(words: string, button: string): boolean {
   return SAYS_SOMETHING.test(words) && !SAYS_SOMETHING.test(rest);
 }
 
-/** A link that opens a WhatsApp chat with `number` (as +447…, or with spaces), `text` typed in its message box. */
-export function chatLink(number: string, text: string): string {
-  return `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+/** A link that opens a WhatsApp chat with `number` (as +447…, or with spaces), `text`, if any, typed in its message box. */
+export function chatLink(number: string, text?: string): string {
+  const chat = `https://wa.me/${number.replace(/\D/g, "")}`;
+  return text ? `${chat}?text=${encodeURIComponent(text)}` : chat;
 }
 
 /** A WhatsApp community's or group's invite link, as staff paste it. */
