@@ -1,7 +1,9 @@
-// The march sign-up form's words (app/(sites)/_components/SignupForm.tsx), in a
-// file of their own, which names no march: a site of its own that shows the
-// form (app/(sites)/safeai-us/) loads them without the march's share card's.
+// The words of a march's sign-up form, as PauseAI UK's marches' sign-ups have
+// them, in a file of their own, which names no march. The March to Freeze AI's
+// form (app/(sites)/_components/FreezeSignupForm.tsx) has these for PauseAI UK's
+// sign-ups, and lib/content/freeze-signups.ts the rest.
 import type { MarchFieldsWrong, MarchFormAsks } from "@/lib/march-registration";
+import { PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
 
 /** What PauseAI UK's marches' form asks: a postcode, which it needn't have, and one tick for updates by email and text. */
 export const marchFormAsks: MarchFormAsks = { postcode: "optional", consent: "updates" };
@@ -19,11 +21,11 @@ export const marchFormErrors = {
   phoneInvalid: "Please check your phone number. Start with 0 for a UK number, or + and the country code.",
 };
 
-/** The form's labels, hints and messages, as PauseAI UK's marches give them to it. A march of another site's gives its own, in the same shape. */
+/** Who keeps a sign-up that's `organisation`'s, before the link to its privacy policy. */
+export const keptBy = (organisation: Organisation) => `${organisation.name} keeps your details. See its`;
+
+/** The form's labels, hints and messages on PauseAI UK's sign-ups. Another organisation's has its own, in the same shape. */
 export const marchFormCopy = {
-  head: "Count me in",
-  /** After the number of people registered, in the form's corner. */
-  count: "registered so far",
   name: "Full name",
   email: "Email address",
   phone: "Phone",
@@ -37,7 +39,7 @@ export const marchFormCopy = {
   submitting: "Registering…",
   failed: "Sorry, your registration didn't go through.",
   lumaFallback: "Register on our Luma event page instead.",
-  privacy: "We only use your data to organise and improve our campaigns. See our",
+  privacy: keptBy(PAUSEAI_UK_ORGANISATION),
   privacyLink: "privacy policy",
   /** What the form says is wrong with each field the server won't take. */
   wrong: {
@@ -51,5 +53,5 @@ export const marchFormCopy = {
   } satisfies MarchFormWrong,
 };
 
-/** The words of a march's form: this march's, or another site's march's in the same shape. */
+/** The words of a sign-up's form: PauseAI UK's, or another organisation's in the same shape. */
 export type MarchFormCopy = typeof marchFormCopy;

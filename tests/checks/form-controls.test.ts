@@ -22,10 +22,9 @@ const OWN_CONTROLS: Record<string, string> = {
     "a place's name and address under its map, words that wrap as WhatsApp's do, not boxes",
   "app/(sites)/pauseai-uk/(site)/campaigns/_components/LetterForm.tsx":
     "the honeypot field, hidden from people for bots to fill",
-  "app/(sites)/_components/SignupForm.tsx": "the march sign-up's fields, drawn to match the site's, and its honeypot",
-  "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx":
-    "the March to Freeze AI's form's own fields, as the march sign-up's are, its lozenges and its honeypot",
-  "app/(sites)/safeai-us/_components/FreezeCombo.tsx":
+  "app/(sites)/_components/FreezeSignupForm.tsx":
+    "the March to Freeze AI's form's own fields, drawn to match the site's, its lozenges and its honeypot",
+  "app/(sites)/_components/FreezeCombo.tsx":
     "the March to Freeze AI's form's country and city fields, a box that searches a list, which the kit hasn't",
   "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":
     "the report's own controls, styled as a set with its bespoke dropdown",

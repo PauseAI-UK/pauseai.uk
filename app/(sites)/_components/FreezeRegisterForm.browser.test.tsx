@@ -4,25 +4,25 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import {
   freezeFormCopy,
-  freezeLozengeNames,
+  freezeMarchesWritten,
   freezeRegisteredCopy,
   freezeSignupWords,
-  freezeMarchesWritten,
-} from "@/lib/content/safeai-us/march";
+} from "@/lib/content/freeze-signups";
+import { marchPlaceNames } from "@/lib/content/march-places";
+import type { PageCity } from "@/lib/events/march-places";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import FreezeChoice from "./FreezeChoice";
 import { exampleCities, exampleCountries } from "./FreezeCityField.examples";
 import { noCounts } from "./FreezeSignupForm.examples";
-import FreezeRegisterForm, {
-  citiesPath,
-  findFreezeCities,
-  registerForFreezeMarch,
-  registerPath,
-} from "./FreezeRegisterForm";
+import { citiesPath, findFreezeCities, registerForFreezeMarch, registerPath } from "./freeze-routes";
+import FreezeRegisterForm from "./FreezeRegisterForm";
 
-/** The form, in the page's choice of where to march, which it reads, with each march when it's written to be, and a few countries. */
-const Form = (props: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "counts" | "countries">) => (
-  <FreezeChoice>
+/** The form, on the page of San Francisco's march, or the one in `own`, with the marches when they're written to be, and a few countries. */
+const Form = ({
+  own = "san-francisco",
+  ...props
+}: Omit<ComponentProps<typeof FreezeRegisterForm>, "marches" | "counts" | "countries"> & { own?: PageCity }) => (
+  <FreezeChoice own={own}>
     <FreezeRegisterForm marches={freezeMarchesWritten} counts={noCounts} countries={exampleCountries} {...props} />
   </FreezeChoice>
 );
@@ -86,13 +86,35 @@ describe("FreezeRegisterForm", () => {
 
   it("says so in the words of the sign-up they made, for one that's for no march", async () => {
     await render(<Form register={async () => ({ ok: true })} />);
-    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await page.getByRole("radio", { name: marchPlaceNames.elsewhere }).click();
     const elsewhere = freezeSignupWords["elsewhere-us"];
     await fillIn(elsewhere.form.name);
     await page.getByRole("button", { name: elsewhere.form.submit }).click();
     await expect.element(page.getByText(elsewhere.done.title)).toBeVisible();
     await expect.element(page.getByText(elsewhere.done.detail("jane.smith@example.com"))).toBeVisible();
     expect(page.getByText(freezeRegisteredCopy.title).query()).toBeNull();
+  });
+
+  it("gives way to the page's own card for its own march, and says so in the sign-up's words for any other", async () => {
+    const register = async (): Promise<MarchRegisterResult> => ({ ok: true });
+    const afterOwn = ({ email }: { email: string }) => (
+      <p tabIndex={-1} data-focus-first>
+        Its own card, for {email}
+      </p>
+    );
+    const shown = await render(<Form own="london" register={register} afterOwn={afterOwn} />);
+    await page.getByLabelText("Full name").fill("Jane Smith");
+    await page.getByLabelText("Email address").fill("jane.smith@example.com");
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.element(page.getByText("Its own card, for jane.smith@example.com")).toBeVisible();
+    await shown.unmount();
+
+    await render(<Form own="london" register={register} afterOwn={afterOwn} />);
+    await page.getByRole("radio", { name: marchPlaceNames["san-francisco"] }).click();
+    await fillIn();
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.element(page.getByText(freezeRegisteredCopy.detail("jane.smith@example.com"))).toBeVisible();
+    expect(page.getByText(/Its own card/).query()).toBeNull();
   });
 
   it("says what's wrong and stays on the form, offering no Luma event, when the sign-up isn't taken", async () => {
@@ -117,24 +139,39 @@ describe("FreezeRegisterForm", () => {
     expect(page.getByRole("alert").getByRole("link").query()).toBeNull();
   });
 
-  it("sends the form to the sign-up's own route, beside its page", async () => {
-    const fetch = vi.spyOn(window, "fetch").mockResolvedValue(Response.json({ ok: true }));
-    expect(await registerForFreezeMarch("london", { name: "Jane Smith" })).toEqual({ ok: true });
-    expect(fetch).toHaveBeenCalledWith(registerPath(window.location.pathname, "london"), {
+  it("sends the form to the sign-up's own route on the page's site, unless given what to send it", async () => {
+    const fetch = vi.spyOn(window, "fetch").mockImplementation(async () => Response.json({ ok: true }));
+    await render(<Form own="london" />);
+    await page.getByRole("radio", { name: marchPlaceNames["san-francisco"] }).click();
+    await fillIn();
+    await page.getByRole("button", { name: "Register" }).click();
+    await expect.element(page.getByText(freezeRegisteredCopy.title)).toBeVisible();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/march/register/san-francisco",
+      expect.objectContaining({ method: "POST", body: expect.stringContaining("jane.smith@example.com") }),
+    );
+
+    expect(await registerForFreezeMarch("san-francisco", "elsewhere-gb", { name: "Jane Smith" })).toEqual({ ok: true });
+    expect(fetch).toHaveBeenLastCalledWith(registerPath("san-francisco", window.location.pathname, "elsewhere-gb"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: '{"name":"Jane Smith"}',
     });
   });
 
-  it("asks the site's own route, beside its page, for a country's cities as someone types, and picks one of its answer", async () => {
+  it("throws when the server errs, as there's no answer to give", async () => {
+    vi.spyOn(window, "fetch").mockResolvedValue(new Response("Internal Server Error", { status: 500 }));
+    await expect(registerForFreezeMarch("london", "london", {})).rejects.toThrow("/api/march/register answered 500");
+  });
+
+  it("asks the page's site's own route for a country's cities as someone types, and picks one of its answer", async () => {
     const fetch = vi
       .spyOn(window, "fetch")
       .mockImplementation(async () => Response.json({ cities: [exampleCities[0]] }));
-    expect(await findFreezeCities("DE", "ber lin")).toEqual([exampleCities[0]]);
-    expect(fetch).toHaveBeenCalledWith(citiesPath(window.location.pathname, "DE", "ber lin"));
-    expect(citiesPath("/", "DE", "ber lin")).toBe("/cities?country=DE&q=ber+lin");
-    expect(citiesPath("/safeai-us", "FR", "é")).toBe("/safeai-us/cities?country=FR&q=%C3%A9");
+    expect(await findFreezeCities("london", "DE", "ber lin")).toEqual([exampleCities[0]]);
+    expect(fetch).toHaveBeenCalledWith("/api/march/cities?country=DE&q=ber+lin");
+    expect(citiesPath("san-francisco", "/", "DE", "ber lin")).toBe("/cities?country=DE&q=ber+lin");
+    expect(citiesPath("san-francisco", "/safeai-us", "FR", "é")).toBe("/safeai-us/cities?country=FR&q=%C3%A9");
 
     const sent: unknown[] = [];
     await render(
@@ -145,7 +182,7 @@ describe("FreezeRegisterForm", () => {
         }}
       />,
     );
-    await page.getByRole("radio", { name: freezeLozengeNames.elsewhere }).click();
+    await page.getByRole("radio", { name: marchPlaceNames.elsewhere }).click();
     await page.getByRole("combobox", { name: "Country" }).click();
     await page.getByRole("option", { name: "Germany" }).click();
     const words = freezeSignupWords["elsewhere-world"];
@@ -158,10 +195,12 @@ describe("FreezeRegisterForm", () => {
     expect(sent).toEqual([["elsewhere-world", expect.objectContaining({ country: "DE", city: exampleCities[0].id })]]);
   });
 
-  it("finds San Francisco's route at /register where the page is at the top, and under its folder elsewhere, and the others' under it", () => {
-    expect(registerPath("/", "san-francisco")).toBe("/register");
-    expect(registerPath("/safeai-us", "san-francisco")).toBe("/safeai-us/register");
-    expect(registerPath("/", "london")).toBe("/register/london");
-    expect(registerPath("/safeai-us", "elsewhere-gb")).toBe("/safeai-us/register/elsewhere-gb");
+  it("finds each sign-up's route: the page's own march's at register, and the rest under it, beside March to Freeze AI's page, and in PauseAI UK's API", () => {
+    expect(registerPath("san-francisco", "/", "san-francisco")).toBe("/register");
+    expect(registerPath("san-francisco", "/safeai-us", "san-francisco")).toBe("/safeai-us/register");
+    expect(registerPath("san-francisco", "/", "london")).toBe("/register/london");
+    expect(registerPath("san-francisco", "/safeai-us", "elsewhere-gb")).toBe("/safeai-us/register/elsewhere-gb");
+    expect(registerPath("london", "/march", "london")).toBe("/api/march/register");
+    expect(registerPath("london", "/march", "elsewhere-world")).toBe("/api/march/register/elsewhere-world");
   });
 });

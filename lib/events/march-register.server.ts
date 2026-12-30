@@ -16,7 +16,7 @@ import { problem } from "@/lib/server/problems.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { FORMS } from "@/lib/supporters/forms";
 import { inPostalCodeList } from "@/lib/supporters/postal-codes.server";
-import { FREEZE_SIGNUPS, type FreezeSignup, type FreezeSignupId } from "./freeze-signups";
+import { FREEZE_SIGNUPS, freezeSignupNamed, type FreezeSignup } from "./freeze-signups";
 import { answerSignupForm, type SignupForm } from "./signup-form.server";
 
 // Each march's sign-up form, as a spec of a public form that signs someone
@@ -75,13 +75,15 @@ export function marchSignupForm(id: SigningUpMarchId): SignupForm<MarchSignupKep
 }
 
 /**
- * Answers what the March to Freeze AI's form sent as sign-up `id`, as its
- * entry in FREEZE_SIGNUPS says, for the organisation whose sign-up it is,
- * whichever address it was sent to. `body` is what it sent, read as JSON:
- * undefined for one that wasn't JSON, which is reported, and answered as an
- * empty form.
+ * Answers what the March to Freeze AI's form sent as the sign-up named
+ * `name`, as its entry in FREEZE_SIGNUPS says, for the organisation whose
+ * sign-up it is, whichever site's address it was sent to; undefined where
+ * that's no sign-up's name. `body` is what it sent, read as JSON: undefined
+ * for one that wasn't JSON, which is reported, and answered as an empty form.
  */
-export function answerFreezeSignup(id: FreezeSignupId, body: unknown) {
+export async function answerFreezeSignup(name: string, body: unknown): Promise<MarchRegisterResult | undefined> {
+  const id = freezeSignupNamed(name);
+  if (id === undefined) return undefined;
   const signup: FreezeSignup = FREEZE_SIGNUPS[id];
   return inOrganisation(signup.organisation, async () => {
     if (body === undefined) problem(serverProblems.badBody({ from: "The march form" }));

@@ -41,6 +41,6 @@ Before it starts:
 
 ## Personal data
 
-A text in the US needs a tick for texts alone, with the carriers' wording, which the sign-up form has (`lib/content/safeai-us/march.tsx`).
+A text in the US needs a tick for texts alone, with the carriers' wording, which the sign-up form has (`lib/content/freeze-signups.ts`).
 
 Step 2 adds the SMS service, which gets supporters' numbers and the texts, to `docs/data-protection.md` and the privacy policy, and says what erasing a supporter does to what it holds.

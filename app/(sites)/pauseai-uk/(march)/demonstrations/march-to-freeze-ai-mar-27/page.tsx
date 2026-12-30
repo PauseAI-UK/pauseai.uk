@@ -2,8 +2,16 @@ import JsonLd from "@/components/layout/JsonLd";
 import type { Metadata } from "next";
 import { marchEventJsonLd } from "@/lib/content/pauseai-uk/march";
 import { pageMetadata } from "@/lib/metadata";
-import { freezeSignupCount, marchGuests, marchNow } from "@/lib/events/march.server";
-import { marchSaid } from "@/lib/marches";
+import {
+  freezeGuests,
+  freezeMarchesNow,
+  freezeSignupCount,
+  freezeSignupCounts,
+  marchNow,
+} from "@/lib/events/march.server";
+import { config } from "@/lib/server/config.server";
+import { cityCountries } from "@/lib/supporters/cities.server";
+import FreezeChoice from "../../../../_components/FreezeChoice";
 import SignupCase from "../../../../_components/SignupCase";
 import SignupDay from "../../../../_components/SignupDay";
 import SignupDemand from "../../../../_components/SignupDemand";
@@ -11,6 +19,7 @@ import MarchSignups from "../../../../_components/MarchSignups";
 import SignupHero from "../../../../_components/SignupHero";
 import SignupPhotos from "../../../../_components/SignupPhotos";
 import SignupRegister from "../../../../_components/SignupRegister";
+import SignupWhere from "../../../../_components/SignupWhere";
 import { CASE, DAY, DEMAND, HERO, PHOTOS, REGISTER } from "../../_components/march-words";
 import SignupFlow from "../../_components/SignupFlow";
 import SignupTurnout from "../../_components/SignupTurnout";
@@ -37,24 +46,39 @@ export async function generateMetadata(): Promise<Metadata> {
 // The next march's sign-up, with the march called what its Luma event is
 // called, its hero's title that name in two parts, when that event says it is,
 // and how many have registered for the March to Freeze AI in every city,
-// which it's one of.
+// which it's one of. Its form signs people up for a march in any city, or to
+// be told of one near them, as the one at March to Freeze AI does.
 export default async function MarchSignupPage() {
-  const [march, signups, guests] = await Promise.all([
+  const [march, marches, signups, counts, guests] = await Promise.all([
     marchNow("uk-2027-04"),
+    freezeMarchesNow(),
     freezeSignupCount(),
-    marchGuests("uk-2027-04"),
+    freezeSignupCounts(),
+    freezeGuests(),
   ]);
   return (
     <main id="main">
       <JsonLd data={marchEventJsonLd(march)} />
       <MarchSignups signups={signups}>
-        <SignupHero march={march} guests={guests} {...HERO} />
-        <SignupCase {...CASE} />
-        <SignupDemand {...DEMAND} />
-        <SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />
-        <SignupPhotos {...PHOTOS} />
-        <SignupDay march={march} {...DAY} />
-        <SignupRegister form={<SignupFlow said={marchSaid(march)} />} {...REGISTER} />
+        <FreezeChoice own="london">
+          <SignupHero march={march} guests={guests} where={<SignupWhere />} {...HERO} />
+          <SignupCase {...CASE} />
+          <SignupDemand {...DEMAND} />
+          <SignupTurnout goal={{ date: march.dateWritten, figure: march.signup.goal }} />
+          <SignupPhotos {...PHOTOS} />
+          <SignupDay march={march} {...DAY} />
+          <SignupRegister
+            form={
+              <SignupFlow
+                marches={marches}
+                counts={counts}
+                countries={cityCountries()}
+                turnstileSiteKey={config.turnstileSiteKey}
+              />
+            }
+            {...REGISTER}
+          />
+        </FreezeChoice>
       </MarchSignups>
     </main>
   );

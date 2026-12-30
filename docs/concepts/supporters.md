@@ -141,15 +141,15 @@ room") and pauseai.info's old letter form. That form's letters from before it
 had a consent box, 23 September 2026, are a form of their own
 (`web-form-before-box`).
 
-The form on March to Freeze AI's site asks where someone will march, and their
-choice decides whose sign-up it is and which form it's kept as
-(`FREEZE_SIGNUPS` in `lib/events/freeze-signups.ts`):
+The March to Freeze AI's form, on its own site and on PauseAI UK's page for the
+march, asks where someone will march, and their choice decides whose sign-up it
+is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
+`lib/events/freeze-signups.ts`).
 
 | They choose                          | Kept by            | As                       |
 | ------------------------------------ | ------------------ | ------------------------ |
-| San Francisco                        | March to Freeze AI | that march's own sign-up |
-| New York                             | March to Freeze AI | as San Francisco's       |
 | London                               | PauseAI UK         | that march's own sign-up |
+| San Francisco, or another US city    | March to Freeze AI | one form for them all    |
 | Somewhere else, in the US            | March to Freeze AI | `march-interest`         |
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
 | Somewhere else, in any other country | March to Freeze AI | `march-interest-city`    |

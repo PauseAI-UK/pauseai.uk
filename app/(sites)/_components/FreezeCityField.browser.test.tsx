@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
-import { freezeCityCopy as copy } from "@/lib/content/safeai-us/march";
+import { freezeCityCopy as copy } from "@/lib/content/freeze-signups";
 import type { OfferedCity } from "@/lib/supporters/cities";
 import FreezeCityField, { type FindCities } from "./FreezeCityField";
 import { exampleCities, exampleCountries, findExampleCities } from "./FreezeCityField.examples";

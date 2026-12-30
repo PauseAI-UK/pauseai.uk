@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
+import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import { BASE, expect, expectConsole, madeUpAddress, frame, story, test } from "./fixtures";
 import { atRest, hydrated, inView, layoutSettled, scrollSettled } from "./settle";
 import type { Section } from "./report/frames";
@@ -62,7 +63,7 @@ async function expectBelowHeader(page: Page, title: Locator) {
 
 /** Fills in the form at the foot of the page, reached by the hero's button. */
 async function fillIn(page: Page, email: string) {
-  await page.getByRole("link", { name: "Register now" }).click();
+  await page.getByRole("link", { name: `${marchPlaceNames.london} ${marchPlacesCopy.register}` }).click();
   await scrollSettled(page);
   await page.getByLabel(copy.form.name).fill("Testy McTestface");
   await page.getByLabel(copy.form.email).fill(email);
@@ -122,12 +123,12 @@ test("Registering for the march", { tag: "@phone" }, async ({ page }) => {
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await allMarked(page, 7);
   await frame(page, "The march page");
-  story("They press Register now, which takes them to the form at the foot of the page, and fill it in.");
+  story("They press London, which takes them to the form at the foot of the page, and fill it in.");
 
   await fillIn(page, madeUpAddress("Testy McTestface", 43, "example.org"));
   await formAtTop(page);
   await expect(header(page)).toBeInViewport();
-  await expect(page.locator("form").getByText(copy.form.head, { exact: true })).toBeInViewport();
+  await expect(page.locator("form").getByText(marchPlacesCopy.where)).toBeInViewport();
   await frame(page, "The form, filled in");
   story("They press Register. The form turns into the share card, which says they're registered, with their email.");
 
@@ -197,22 +198,24 @@ test("A phone number that can't be read", async ({ page }) => {
 });
 
 test("How many have registered", { tag: "@phone" }, async ({ page }) => {
-  story("The march page says how many people have registered so far, under the Register now button.");
+  story(
+    "The march page says how many people have registered so far, in every city together, under the choice of where to march.",
+  );
   await openSignup(page);
   // The fixture event's approved guests, under the hero's buttons.
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
-  const going = "Join 1,234+ people already registered";
+  const going = `${marchPlacesCopy.going.before} 1,234+ ${marchPlacesCopy.going.after}`;
   // On a phone the photo takes the top of the screen, so the count is just below it.
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
   await frame(page, "The count under the buttons", { window: true });
-  story("The form shows the same count in its corner.");
+  story("The form says how many are going to London's march, under London.");
 
-  await page.getByRole("link", { name: "Register now" }).click();
+  await page.getByRole("link", { name: `${marchPlaceNames.london} ${marchPlacesCopy.register}` }).click();
   await scrollSettled(page);
   const form = page.locator("form");
-  await expect(form).toContainText(`1,234 ${copy.form.count}`);
+  await expect(form.getByText(marchPlacesCopy.count(1234), { exact: true })).toBeVisible();
   await frame(page, "The count on the form");
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
 
@@ -220,7 +223,6 @@ test("How many have registered", { tag: "@phone" }, async ({ page }) => {
   const asked = page.waitForResponse((res) => res.url().endsWith("/api/march/signups") && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   expect(await (await asked).json()).toEqual({ count: 1234 });
-  await expect(form).toContainText(`1,234 ${copy.form.count}`);
   await expect(hero).toContainText(going);
 });
 
@@ -258,16 +260,6 @@ test("The march page in a wide window", { tag: "@desktop-only" }, async ({ page 
   await frame(page, "The top of the page, in a window 2560 pixels wide", { window: true });
 });
 
-test("Seeing all the details", { tag: "@phone" }, async ({ page }) => {
-  story("Someone presses See all details in the hero. The page moves down to what happens on the day.");
-  await openSignup(page);
-  await page.getByRole("link", { name: "See all details" }).click();
-  await scrollSettled(page);
-  await expect(page.getByRole("heading", { name: "On the day" })).toBeInViewport();
-  await expect(page.locator("#on-the-day").getByText(march.dateLong)).toBeInViewport();
-  await frame(page, "On the day");
-});
-
 test("A march that's over", { tag: "@phone" }, async ({ page }) => {
   story(
     "Someone follows an old link to the march of November 2026. Its page is still there, as a record: when it was and its route, how many registered, why we marched and what we want, with no form.",
@@ -282,7 +274,7 @@ test("A march that's over", { tag: "@phone" }, async ({ page }) => {
   await expect(page.locator("form")).toHaveCount(0);
   // The fixture event's approved guests, under the hero's button, not as an invitation to join them.
   await expect(hero.getByText("people registered")).toContainText("1,234");
-  await expect(page.getByText(/already registered/)).toHaveCount(0);
+  await expect(page.getByText(marchPlacesCopy.going.after)).toHaveCount(0);
   await allMarked(page, 5);
   await frame(page, "The page of a march that's over");
   story("Where the form was, the page says the march has happened, and offers the next march and joining us.");
@@ -299,7 +291,7 @@ test("A march that's over", { tag: "@phone" }, async ({ page }) => {
   await expect(page).toHaveURL(`${BASE}${march.path}`);
   await hydrated(page);
   await layoutSettled(page, "main");
-  await expect(page.getByRole("link", { name: "Register now" })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${marchPlaceNames.london} ${marchPlacesCopy.register}` })).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await scrollSettled(page);
   await frame(page, "The next march's sign-up", { window: true });

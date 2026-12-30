@@ -12,7 +12,6 @@ import MarchSignupFrame from "@/app/(sites)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(sites)/_components/MarchSignups";
 import Marker from "@/app/(sites)/_components/Marker";
 import PastHero from "@/app/(sites)/pauseai-uk/(march)/_components/PastHero";
-import SignupCount from "@/app/(sites)/_components/SignupCount";
 import SignupCase from "@/app/(sites)/_components/SignupCase";
 import SignupDay from "@/app/(sites)/_components/SignupDay";
 import SignupDemand from "@/app/(sites)/_components/SignupDemand";
@@ -26,7 +25,8 @@ import { freezeHeroPhotos, freezePress, freezeStaircasePhotos, freezeMarch } fro
 import HeroPhotos from "@/app/(sites)/safeai-us/_components/HeroPhotos";
 import FreezeFooter from "@/app/(sites)/safeai-us/_components/FreezeFooter";
 import FreezeHeader from "@/app/(sites)/safeai-us/_components/FreezeHeader";
-import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
+import FreezeChoice from "@/app/(sites)/_components/FreezeChoice";
+import SignupWhere from "@/app/(sites)/_components/SignupWhere";
 import FreezeFilm from "@/app/(sites)/safeai-us/_components/FreezeFilm";
 import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
 import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
@@ -34,26 +34,31 @@ import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
 import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { EmailSettingsExample, SettingsStartExample } from "./email-settings.client";
-import FreezeMarchPage from "@/app/(sites)/safeai-us/_components/FreezeMarchPage";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import type { Group } from "../_components/types";
 import SignupDone from "@/app/(sites)/_components/SignupDone";
 import {
   ShareCardExample,
-  SignupFormExample,
   SignupRegisterExample,
   FreezeCityFieldExample,
   FreezeComboExample,
   FreezeCountryFieldExample,
   FreezeRegisterFormExample,
   FreezeSignupFormExample,
-  FreezeWhereExample,
+  SignupWhereExample,
 } from "./march-signup.client";
 
 const inFrame = (children: ReactNode) => <MarchSignupFrame>{children}</MarchSignupFrame>;
 
 /** In the March to Freeze AI's site, its red in place of the orange. */
 const inAlliance = (children: ReactNode) => <div className={freeze.colours}>{inFrame(children)}</div>;
+
+/** Where to march, as PauseAI UK's page offers it. */
+const ukWhere = (
+  <FreezeChoice own="london">
+    <SignupWhere />
+  </FreezeChoice>
+);
 
 export const marchSignup: Group = {
   id: "march-signup",
@@ -78,11 +83,14 @@ export const marchSignup: Group = {
           render: () =>
             inFrame(
               <MarchSignups signups={1234}>
-                <SignupHero march={march} {...HERO} />
+                <SignupHero march={march} where={ukWhere} {...HERO} />
               </MarchSignups>,
             ),
         },
-        { label: "When Luma can't say how many", render: () => inFrame(<SignupHero march={march} {...HERO} />) },
+        {
+          label: "When Luma can't say how many",
+          render: () => inFrame(<SignupHero march={march} where={ukWhere} {...HERO} />),
+        },
       ],
     },
     {
@@ -91,10 +99,10 @@ export const marchSignup: Group = {
       variants: [
         {
           label:
-            "The March to Freeze AI's first screen, in its red and blue, with its photos, and the choice of where to march in place of a hero's buttons",
+            "The March to Freeze AI's first screen, in its blue, with its photos, and the choice of where to march",
           render: () =>
             inAlliance(
-              <FreezeChoice>
+              <FreezeChoice own="san-francisco">
                 <FreezeHero march={freezeMarch} />
               </FreezeChoice>,
             ),
@@ -210,11 +218,11 @@ export const marchSignup: Group = {
       file: "app/(sites)/_components/HeroFacts.tsx",
       variants: [
         {
-          label: "A march's when and where, with its route",
+          label: "When and where a past march was, with its route",
           render: () =>
             inFrame(
               <div style={{ padding: 24, background: "var(--text)", color: "var(--white)" }}>
-                <HeroFacts march={novemberMarch} />
+                <HeroFacts march={novemberMarch} past />
               </div>,
             ),
         },
@@ -380,21 +388,6 @@ export const marchSignup: Group = {
       variants: [{ label: "The register band, with the form", render: () => <SignupRegisterExample /> }],
     },
     {
-      name: "SignupForm",
-      file: "app/(sites)/_components/SignupForm.tsx",
-      variants: [{ label: "The form, whose action logs what it's sent", render: () => <SignupFormExample /> }],
-    },
-    {
-      name: "SignupCount",
-      file: "app/(sites)/_components/SignupCount.tsx",
-      variants: [
-        {
-          label: "How many have registered, as in the form's corner",
-          render: () => inFrame(<SignupCount count={1234} />),
-        },
-      ],
-    },
-    {
       name: "MarchSignups",
       file: "app/(sites)/_components/MarchSignups.tsx",
       variants: [
@@ -423,7 +416,7 @@ export const marchSignup: Group = {
     },
     {
       name: "FreezeRegisterForm",
-      file: "app/(sites)/safeai-us/_components/FreezeRegisterForm.tsx",
+      file: "app/(sites)/_components/FreezeRegisterForm.tsx",
       variants: [
         {
           label:
@@ -434,7 +427,7 @@ export const marchSignup: Group = {
     },
     {
       name: "FreezeSignupForm",
-      file: "app/(sites)/safeai-us/_components/FreezeSignupForm.tsx",
+      file: "app/(sites)/_components/FreezeSignupForm.tsx",
       variants: [
         {
           label:
@@ -444,48 +437,33 @@ export const marchSignup: Group = {
       ],
     },
     {
-      name: "FreezeWhere",
-      file: "app/(sites)/safeai-us/_components/FreezeWhere.tsx",
+      name: "SignupWhere",
+      file: "app/(sites)/_components/SignupWhere.tsx",
       variants: [
         {
-          label: "The hero's choice of where to march, a march's lozenges filled, over the form it leads to",
-          render: () => <FreezeWhereExample />,
+          label: "Where to march, as PauseAI UK's page offers it, London its own",
+          render: () =>
+            inFrame(<div style={{ padding: 24, background: "var(--text)", color: "var(--white)" }}>{ukWhere}</div>),
         },
-      ],
-    },
-    {
-      name: "FreezeMarchPage",
-      file: "app/(sites)/safeai-us/_components/FreezeMarchPage.tsx",
-      variants: [
         {
-          label:
-            "A link from a lozenge to its march's own page on another site, after its name, on a lozenge filled and not",
-          render: () => (
-            <div className={freeze.colours} style={{ display: "flex", gap: 8 }}>
-              <div className={`${freeze.lozenge} ${freeze["lozenge-filled"]}`}>
-                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
-              </div>
-              <div className={freeze.lozenge}>
-                London <FreezeMarchPage page="https://pauseai.uk/march" name="London" />
-              </div>
-            </div>
-          ),
+          label: "As March to Freeze AI's page offers it, over the form it leads to",
+          render: () => <SignupWhereExample />,
         },
       ],
     },
     {
       name: "FreezeChoice",
-      file: "app/(sites)/safeai-us/_components/FreezeChoice.tsx",
+      file: "app/(sites)/_components/FreezeChoice.tsx",
       variants: [
         {
-          label: "The one choice of where to march, for the hero's lozenges and the form's",
-          render: () => <FreezeWhereExample />,
+          label: "The one choice of where to march, for the hero's buttons and the form's lozenges",
+          render: () => <SignupWhereExample />,
         },
       ],
     },
     {
       name: "FreezeCountryField",
-      file: "app/(sites)/safeai-us/_components/FreezeCountryField.tsx",
+      file: "app/(sites)/_components/FreezeCountryField.tsx",
       variants: [
         {
           label: "The form's country field, typed to search or picked from its list",
@@ -495,7 +473,7 @@ export const marchSignup: Group = {
     },
     {
       name: "FreezeCityField",
-      file: "app/(sites)/safeai-us/_components/FreezeCityField.tsx",
+      file: "app/(sites)/_components/FreezeCityField.tsx",
       variants: [
         {
           label: "The form's city field, in Germany: type “ber” for its list, or “zz” for a city it hasn't",
@@ -513,7 +491,7 @@ export const marchSignup: Group = {
     },
     {
       name: "FreezeCombo",
-      file: "app/(sites)/safeai-us/_components/FreezeCombo.tsx",
+      file: "app/(sites)/_components/FreezeCombo.tsx",
       variants: [
         {
           label: "The box and list the country and city fields share, with its mark, listing its choices when clicked",

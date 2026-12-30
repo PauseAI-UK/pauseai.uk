@@ -1,4 +1,4 @@
-// PauseAI UK's next march's sign-up's endpoint (SignupForm posts to it),
+// PauseAI UK's next march's sign-up's endpoint (its page's form posts to it),
 // which answers as the march's form's spec says (marchSignupForm). A route
 // rather than a Server Action: an action's ID changes with every build, so
 // a page opened before a deploy couldn't register after it, where this

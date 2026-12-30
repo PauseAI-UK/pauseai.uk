@@ -5,6 +5,7 @@ import { currentOrganisation } from "@/lib/server/organisation.server";
 import { MARCHES } from "@/lib/marches";
 import {
   freezeMarchesNow,
+  freezeGuests,
   freezeSignupCount,
   freezeSignupCounts,
   marchGuests,
@@ -68,7 +69,7 @@ describe("freezeSignupCount", () => {
   const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
   const newYork = MARCHES["freeze-new-york"].lumaEventId;
 
-  it("adds together the guests of each march the form registers people for, each asked with its own organisation's key", async () => {
+  it("adds together the guests of each place's march, each asked with its own organisation's key", async () => {
     const keys = {};
     countsOf({ [london]: 1234, [sanFrancisco]: 310, [newYork]: 56 }, keys);
     expect(await freezeSignupCount()).toBe(1600);
@@ -79,15 +80,13 @@ describe("freezeSignupCount", () => {
     });
   });
 
-  it("counts each march on its own, with none for a sign-up for no march, or for a march Luma can't say of", async () => {
+  it("counts each march on its own, with none for a place with no march, or for a march Luma can't say of", async () => {
     countsOf({ [sanFrancisco]: 310 });
     expect(await freezeSignupCounts()).toEqual({
       "san-francisco": 310,
       "new-york": null,
       london: null,
-      "elsewhere-us": null,
-      "elsewhere-gb": null,
-      "elsewhere-world": null,
+      elsewhere: null,
     });
   });
 
@@ -123,6 +122,37 @@ describe("marchGuests", () => {
   it("gives none when Luma can't say", async () => {
     server.use(http.get("https://api.lu.ma/event/get", () => new HttpResponse(null, { status: 500 })));
     expect(await marchGuests("uk-2027-04")).toEqual([]);
+  });
+});
+
+describe("freezeGuests", () => {
+  /** Answers Luma's page for each event with the guests `featured` has for it, and errs for any other. */
+  const featuring = (featured: Record<string, string[]>) =>
+    server.use(
+      http.get("https://api.lu.ma/event/get", ({ request }) => {
+        const names = featured[new URL(request.url).searchParams.get("event_api_id")!];
+        if (!names) return new HttpResponse(null, { status: 500 });
+        return HttpResponse.json({
+          event: { name: "", start_at: "", end_at: "", timezone: "" },
+          guest_count: names.length,
+          featured_guests: names.map((name) => ({ name, avatar_url: null })),
+        });
+      }),
+    );
+  const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
+  const newYork = MARCHES["freeze-new-york"].lumaEventId;
+  const london = MARCHES["uk-2027-04"].lumaEventId;
+
+  it("takes a guest of each city's march in turn, and someone featured for two of them once", async () => {
+    featuring({ [sanFrancisco]: ["Ana", "Jane", "Kim"], [newYork]: ["Tom"], [london]: ["Jane", "Sam"] });
+    expect((await freezeGuests()).map((guest) => guest.name)).toEqual(["Ana", "Tom", "Jane", "Sam", "Kim"]);
+  });
+
+  it("leaves out a march Luma can't say of, and gives none when it can say of none", async () => {
+    featuring({ [london]: ["Jane"] });
+    expect((await freezeGuests()).map((guest) => guest.name)).toEqual(["Jane"]);
+    featuring({});
+    expect(await freezeGuests()).toEqual([]);
   });
 });
 
@@ -235,14 +265,14 @@ describe("freezeMarchesNow", () => {
       ),
     );
     expect(await freezeMarchesNow()).toEqual({
-      sanFrancisco: {
+      "san-francisco": {
         name: "March to Freeze AI",
         city: "San Francisco",
         dateLong: "Saturday, March 13, 2027",
         time: MARCHES["freeze-2027-02"].time,
         zone: "PT",
       },
-      newYork: {
+      "new-york": {
         name: "March to Freeze AI",
         city: "New York",
         dateLong: "Saturday, March 13, 2027",

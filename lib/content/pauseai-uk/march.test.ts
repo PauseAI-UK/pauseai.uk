@@ -24,7 +24,7 @@ describe("marchEventJsonLd", () => {
     expect(data).toMatchObject({
       startDate: "2027-03-13T12:00:00Z",
       endDate: "2027-03-13T15:00:00Z",
-      offers: { url: "https://luma.com/pauseai-april-27" },
+      offers: { url: "https://luma.com/pauseai-march-27" },
       url: "https://pauseai.uk/demonstrations/march-to-freeze-ai-mar-27/",
     });
     expect(data.location).toEqual({

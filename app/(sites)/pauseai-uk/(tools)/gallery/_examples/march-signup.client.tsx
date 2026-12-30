@@ -1,36 +1,27 @@
 "use client";
 
 // The march sign-up's examples that call back: the cards, whose callbacks
-// log, and the form and the register band, whose register is a stand-in
-// that logs what it's sent and fails as if the site couldn't be reached, so
-// the form stays put. The
-// March to Freeze AI's form's stand-in takes the sign-up, so its note
-// that they're registered takes the form's place.
-import { marchSaid } from "@/lib/marches";
-import { freezeMarchesWritten } from "@/lib/content/safeai-us/march";
-import { marchFormAsks, marchFormCopy } from "@/lib/content/march-form";
-import { march } from "@/lib/content/pauseai-uk/march";
+// log, and the form, alone and in the register band, whose register is a
+// stand-in that logs what it's sent, and either fails as if the site couldn't
+// be reached, so the form stays put, or takes the sign-up, so what comes
+// after takes the form's place.
+import { freezeMarchesWritten } from "@/lib/content/freeze-signups";
 import type { MarchRegisterResult } from "@/lib/march-registration";
 import MarchSignupFrame from "@/app/(sites)/_components/MarchSignupFrame";
 import MarchSignups from "@/app/(sites)/_components/MarchSignups";
 import { REGISTER } from "@/app/(sites)/pauseai-uk/(march)/_components/march-words";
 import ShareCard from "@/app/(sites)/pauseai-uk/(march)/_components/ShareCard";
 import SignupFlow from "@/app/(sites)/pauseai-uk/(march)/_components/SignupFlow";
-import SignupForm from "@/app/(sites)/_components/SignupForm";
 import SignupRegister from "@/app/(sites)/_components/SignupRegister";
-import FreezeChoice from "@/app/(sites)/safeai-us/_components/FreezeChoice";
-import FreezeCityField from "@/app/(sites)/safeai-us/_components/FreezeCityField";
-import {
-  exampleCities,
-  exampleCountries,
-  findExampleCities,
-} from "@/app/(sites)/safeai-us/_components/FreezeCityField.examples";
-import FreezeCombo from "@/app/(sites)/safeai-us/_components/FreezeCombo";
-import FreezeCountryField from "@/app/(sites)/safeai-us/_components/FreezeCountryField";
-import FreezeRegisterForm from "@/app/(sites)/safeai-us/_components/FreezeRegisterForm";
-import FreezeSignupForm from "@/app/(sites)/safeai-us/_components/FreezeSignupForm";
-import { exampleCounts } from "@/app/(sites)/safeai-us/_components/FreezeSignupForm.examples";
-import FreezeWhere from "@/app/(sites)/safeai-us/_components/FreezeWhere";
+import FreezeChoice from "@/app/(sites)/_components/FreezeChoice";
+import FreezeCityField from "@/app/(sites)/_components/FreezeCityField";
+import { exampleCities, exampleCountries, findExampleCities } from "@/app/(sites)/_components/FreezeCityField.examples";
+import FreezeCombo from "@/app/(sites)/_components/FreezeCombo";
+import FreezeCountryField from "@/app/(sites)/_components/FreezeCountryField";
+import FreezeRegisterForm from "@/app/(sites)/_components/FreezeRegisterForm";
+import FreezeSignupForm from "@/app/(sites)/_components/FreezeSignupForm";
+import { exampleCounts } from "@/app/(sites)/_components/FreezeSignupForm.examples";
+import SignupWhere from "@/app/(sites)/_components/SignupWhere";
 import freeze from "@/app/(sites)/safeai-us/freeze.module.css";
 import { useRef, type ReactNode } from "react";
 import { Controlled, Logged } from "../_components/wiring";
@@ -58,36 +49,26 @@ export function SignupRegisterExample() {
       {(log) => (
         <MarchSignupFrame>
           <MarchSignups signups={1234}>
-            <SignupRegister
-              form={<SignupFlow said={marchSaid(march)} register={loggedRegister(log)} />}
-              {...REGISTER}
-            />
+            <FreezeChoice own="london">
+              <SignupRegister
+                form={
+                  <SignupFlow
+                    marches={freezeMarchesWritten}
+                    counts={exampleCounts}
+                    countries={exampleCountries}
+                    findCities={findExampleCities}
+                    register={(id, input) => {
+                      log("chose")(id);
+                      return loggedRegister(log)(input);
+                    }}
+                  />
+                }
+                {...REGISTER}
+              />
+            </FreezeChoice>
           </MarchSignups>
         </MarchSignupFrame>
       )}
-    </Logged>
-  );
-}
-
-/** The form on its own, sent to the stand-in. */
-export function SignupFormExample() {
-  return (
-    <Logged>
-      {(log) =>
-        card(
-          <SignupForm
-            signups={1234}
-            register={loggedRegister(log)}
-            onRegistered={log("onRegistered")}
-            motion="still"
-            onLeft={log("onLeft")}
-            copy={marchFormCopy}
-            lumaUrl={march.lumaUrl}
-            privacyHref="/privacy"
-            asks={marchFormAsks}
-          />,
-        )
-      }
     </Logged>
   );
 }
@@ -98,7 +79,7 @@ export function ShareCardExample() {
       {(log) =>
         card(
           <ShareCard
-            march={marchSaid(march)}
+            march={freezeMarchesWritten.london}
             email="testy@example.org"
             onRegisterAnother={log("onRegisterAnother")}
             motion="still"
@@ -117,7 +98,7 @@ export function FreezeRegisterFormExample() {
       {(log) => (
         <div className={freeze.colours}>
           {card(
-            <FreezeChoice>
+            <FreezeChoice own="san-francisco">
               <FreezeRegisterForm
                 marches={freezeMarchesWritten}
                 counts={exampleCounts}
@@ -143,7 +124,7 @@ export function FreezeSignupFormExample() {
       {(log) => (
         <div className={freeze.colours}>
           {card(
-            <FreezeChoice>
+            <FreezeChoice own="san-francisco">
               <FreezeSignupForm
                 marches={freezeMarchesWritten}
                 counts={exampleCounts}
@@ -169,14 +150,16 @@ export function FreezeSignupFormExample() {
  * The hero's choice of where to march, on the blue it's read on, over the
  * form it goes down to: a lozenge chosen above is chosen on the form.
  */
-export function FreezeWhereExample() {
+export function SignupWhereExample() {
   return (
     <Logged>
       {(log) => (
         <div className={freeze.colours}>
-          <FreezeChoice>
+          <FreezeChoice own="san-francisco">
             <div className={freeze["blue-band"]} style={{ padding: 24 }}>
-              <FreezeWhere />
+              <div style={{ padding: 24, background: "var(--ink)", color: "var(--white)" }}>
+                <SignupWhere />
+              </div>
             </div>
             <div id="register">
               {card(

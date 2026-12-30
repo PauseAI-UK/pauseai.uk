@@ -299,7 +299,7 @@ export const MARCHES = {
     name: "March to Freeze AI",
     path: MARCH_PATH,
     lumaEventId: "evt-KUmBRhl5Kha9DKj",
-    lumaUrl: "https://luma.com/pauseai-april-27",
+    lumaUrl: "https://luma.com/pauseai-march-27",
     form: "march-2027-04",
     startAt: "2027-03-13T12:00:00Z",
     endAt: "2027-03-13T15:00:00Z",

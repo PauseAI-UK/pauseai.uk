@@ -1,11 +1,11 @@
 import "server-only";
 import type { FeaturedGuest } from "@/lib/going";
-import type { FreezeMarches } from "@/lib/content/safeai-us/march";
+import type { FreezeMarches } from "@/lib/content/freeze-signups";
 import { marchAt, MARCHES, marchNamed, marchNameOf, marchSaid, type March, type MarchId } from "@/lib/marches";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { getEventGuestCount } from "@/lib/server/outside-services/luma-guests.server";
 import { getEventGoing, getPublicEvent } from "@/lib/server/outside-services/luma-public.server";
-import { FREEZE_SIGNUPS, type FreezeSignup, type FreezeSignupId } from "./freeze-signups";
+import { MARCH_CITIES, MARCH_PLACES, type MarchPlaceId } from "./march-places";
 
 // What a march is called and when it is, how many are going to it, or to the March to Freeze AI
 // in every city, and who Luma features of them, for its page. A march's Luma event is counted with its organisation's key, named
@@ -20,20 +20,15 @@ export function marchSignupCount(id: MarchId): Promise<number | null> {
 }
 
 /**
- * How many are going to each of the March to Freeze AI's marches: the
- * guests of the Luma event each sign-up registers people for
- * (FREEZE_SIGNUPS), each counted with its own organisation's key. Null for
- * a sign-up for no march, and for one Luma can't say of.
+ * How many are going to each place's march (MARCH_PLACES), as
+ * marchSignupCount() counts them. Null for a place with no march, and for
+ * one Luma can't say of.
  */
-export async function freezeSignupCounts(): Promise<Record<FreezeSignupId, number | null>> {
-  const ids = Object.keys(FREEZE_SIGNUPS) as FreezeSignupId[];
+export async function freezeSignupCounts(): Promise<Record<MarchPlaceId, number | null>> {
   const counts = await Promise.all(
-    ids.map((id) => {
-      const { organisation, lumaEventId }: FreezeSignup = FREEZE_SIGNUPS[id];
-      return lumaEventId === null ? null : inOrganisation(organisation, () => getEventGuestCount(lumaEventId));
-    }),
+    MARCH_PLACES.map(async ({ id, march }) => [id, march === null ? null : await marchSignupCount(march)] as const),
   );
-  return Object.fromEntries(ids.map((id, at) => [id, counts[at]])) as Record<FreezeSignupId, number | null>;
+  return Object.fromEntries(counts) as Record<MarchPlaceId, number | null>;
 }
 
 /**
@@ -50,6 +45,19 @@ export async function freezeSignupCount(): Promise<number | null> {
 /** The guests Luma features for march `id`, as its page on luma.com shows them: none when Luma can't say. */
 export async function marchGuests(id: MarchId): Promise<FeaturedGuest[]> {
   return (await getEventGoing(MARCHES[id].lumaEventId))?.guests ?? [];
+}
+
+/**
+ * The guests Luma features for the March to Freeze AI, in every city: each
+ * march's (marchGuests()) in turn, one from each before a second from any,
+ * so the few faces a page shows are of them all. Someone featured for more
+ * than one is there once.
+ */
+export async function freezeGuests(): Promise<FeaturedGuest[]> {
+  const each = await Promise.all(MARCH_CITIES.map(({ march }) => marchGuests(march)));
+  const most = Math.max(...each.map((guests) => guests.length));
+  const inTurn = Array.from({ length: most }, (_, nth) => each.flatMap((guests) => guests.slice(nth, nth + 1))).flat();
+  return [...new Map(inTurn.map((guest) => [`${guest.name} ${guest.avatar}`, guest])).values()];
 }
 
 /**
@@ -78,12 +86,8 @@ export async function marchNow<Id extends MarchId>(id: Id): Promise<(typeof MARC
   });
 }
 
-/** The marches the March to Freeze AI's form signs people up for, as they stand, as its words say each (FreezeMarches). */
+/** Each city's march, which the March to Freeze AI's form signs people up for, as it stands, as the form's words say it. */
 export async function freezeMarchesNow(): Promise<FreezeMarches> {
-  const [sanFrancisco, newYork, london] = await Promise.all([
-    marchNow("freeze-2027-02"),
-    marchNow("freeze-new-york"),
-    marchNow("uk-2027-04"),
-  ]);
-  return { sanFrancisco: marchSaid(sanFrancisco), newYork: marchSaid(newYork), london: marchSaid(london) };
+  const said = await Promise.all(MARCH_CITIES.map(async ({ id, march }) => [id, marchSaid(await marchNow(march))]));
+  return Object.fromEntries(said) as FreezeMarches;
 }

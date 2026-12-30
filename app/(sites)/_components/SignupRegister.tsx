@@ -9,7 +9,7 @@ import Marker from "./Marker";
  */
 export default function SignupRegister({ form, movement }: { form: ReactNode; movement: string }) {
   return (
-    <section id="register" className={m("band")} aria-labelledby="register-title">
+    <section className={m("band")} aria-labelledby="register-title">
       <div className={`container ${m("split register")}`}>
         <div className={m("stack prose")}>
           <h2 className={m("heading")} id="register-title">
@@ -31,7 +31,10 @@ export default function SignupRegister({ form, movement }: { form: ReactNode; mo
           </div>
         </div>
 
-        {form}
+        {/* What a link to the form lands on: the band's top while the form is beside its words, and the form itself once it's under them. */}
+        <div id="register" className={m("register-form")}>
+          {form}
+        </div>
       </div>
     </section>
   );

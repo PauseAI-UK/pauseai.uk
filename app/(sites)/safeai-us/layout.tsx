@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { freezeDescription, freezeSite } from "@/lib/content/safeai-us/march";
+import { freezeDescription, freezeSite, freezeTitle } from "@/lib/content/safeai-us/march";
 import { marchNow } from "@/lib/events/march.server";
 import { iconsOf } from "@/lib/organisation-icons";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = freezeDescription(march);
   return {
     metadataBase: new URL(freezeSite.url),
-    title: { absolute: `${march.name} — ${march.dateShort}, ${march.city}` },
+    title: { absolute: freezeTitle(march) },
     description,
     alternates: { canonical: "/" },
     openGraph: {

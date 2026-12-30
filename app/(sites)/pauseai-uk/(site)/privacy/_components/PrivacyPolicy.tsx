@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { CookieSettingsLink } from "@/components/layout/CookieConsent";
 import ProsePage, { ProseMeta } from "@/components/ui/ProsePage";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 
 // The privacy policy for PauseAI UK (Safe AI Alliance Ltd).
 export default function PrivacyPolicy() {
   return (
     <ProsePage>
       <h1>Privacy Policy</h1>
-      <ProseMeta>Last updated: 22 December 2026</ProseMeta>
+      <ProseMeta>Last updated: 30 December 2026</ProseMeta>
 
       <p>
         PauseAI UK is part of the global PauseAI movement and is run in the UK by <strong>Safe AI Alliance Ltd</strong>,
@@ -76,9 +77,13 @@ export default function PrivacyPolicy() {
         access needs, we use them only to meet them (legal basis: your explicit consent).
       </p>
       <p>
-        The March to Freeze AI&apos;s site has a form of ours on it. If you sign up there for our march in London, or
-        from the UK to be told when a march is set up near you, your details come to us, not to the March to Freeze AI,
-        and we keep and use them as above.
+        The March to Freeze AI&apos;s sign-up form is on both this site and its own site. Whichever you use, if you sign
+        up to march in the UK your details come to us, and we use them as described above. Sign-ups for other countries
+        go to the March to Freeze AI, under{" "}
+        <a href={`${ALLIANCE_ORGANISATION.origin}/privacy`} target="_blank" rel="noreferrer">
+          its privacy policy
+        </a>
+        .
       </p>
       <p>
         When you join our WhatsApp community, we keep your profile name, number, the groups you&apos;re in, and our
