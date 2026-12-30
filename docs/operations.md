@@ -12,6 +12,13 @@ migrations in `netlify/database/migrations/` on deploy.
   changes since the last build are to docs, plans, CI, the backup Worker,
   Markdown or tests, Netlify skips the build (`ignore` in `netlify.toml`),
   as each production deploy costs credits.
+- **`npm run live -- <PR number>`** says whether a merge is on the live
+  site, and since when, or that its deploy failed (`scripts/live.mjs`).
+  With `--wait`, it waits to find out.
+- **Why a deploy failed is only in its log**, which needs a Netlify login.
+  The logs stay private, for security, so Netlify's "Public logs" setting
+  stays off. Agents have no token for Netlify, as one can't be made
+  read-only.
 - **The server's log**, whatever the site's route handlers, actions and
   jobs write, is in Netlify under Cloud compute → Functions →
   `___netlify-server-handler`, not under Logs & metrics
