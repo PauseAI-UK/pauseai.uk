@@ -25,7 +25,8 @@ import {
 } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { postComplaint } from "./postmark-steps";
-import { followLuma, importCivicrm, importLuma, openHistory } from "./supporter-steps";
+import { openHistory } from "./history-steps";
+import { followLuma, importCivicrm, importLuma } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";

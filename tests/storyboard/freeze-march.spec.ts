@@ -24,7 +24,7 @@ import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
-import { openHistory } from "./supporter-steps";
+import { openHistory } from "./history-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
 import { lumaEvent } from "../luma-calendar";
