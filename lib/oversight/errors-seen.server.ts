@@ -16,7 +16,7 @@ import { notify } from "@/lib/email/notify.server";
 import { errorSeenKind } from "./error-notifications.server";
 import type { ReportedProblem } from "@/lib/problems";
 import { describeError, problem } from "@/lib/server/problems.server";
-import { apartFromBuiltPage } from "@/lib/server/built-page.server";
+import { apartFromBuiltPage } from "./built-page.server";
 import { serverProblems } from "@/lib/server/copy";
 
 // What goes wrong on the site outside a job's run, kept so that it reaches
