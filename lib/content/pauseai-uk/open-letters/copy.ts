@@ -16,7 +16,7 @@ export const openLetterCopy = {
     title: "Sign it",
     name: "Full name",
     email: (university: string) => `${university} email`,
-    domainsHelp: "⁂ Which emails work?",
+    domainsHelp: "Which emails work?",
     domains: (domains: readonly string[]) =>
       `You can sign with an email address ending in ${new Intl.ListFormat("en-GB", { type: "disjunction" }).format(domains)}.`,
     emailHint: "We'll email you a link to confirm your signature. Your address is never shown.",
