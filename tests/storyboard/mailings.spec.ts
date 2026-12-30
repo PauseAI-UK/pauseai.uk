@@ -571,7 +571,7 @@ test("Sending and sent", async ({ page, request, flowDatabase }) => {
 
   // Each recipient leads to their letter's own page, under the mailing, back to which it goes.
   await page.getByRole("table").getByRole("link", { name: staffVocabulary.theLetter }).click();
-  await expect(page).toHaveURL(new RegExp(staffHref.mailingLetter(sent, "\\d+$")));
+  await expect(page).toHaveURL(new RegExp(`${staffHref.mailing(sent)}/letters/\\d+$`));
   await expect(page.getByRole("navigation").getByRole("link", { name: "Edinburgh follow-up" })).toBeVisible();
   await frame(page, "The bounced letter's page");
 });

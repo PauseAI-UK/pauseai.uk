@@ -147,7 +147,7 @@ export const jobsCopy = {
     title: importRunsCopy.jobTitles["tidy-logs"],
     // Drafts are any kind's, so they aren't linked.
     intro:
-      "Deletes entries of the [audit log](audit-log) over a month old (except politicians' history), empty drafts unopened for a day, [errors](errors) not seen for a month, and unused links to sign an open letter.",
+      "Deletes entries of the [audit log](audit-log) over a month old (except politicians' history), empty drafts unopened for a day, and [errors](errors) not seen for a month, and unused links to sign an open letter.",
     tidyNow: "Tidy logs now",
     // A run kept from before errors, or links to sign an open letter, were tidied counts none.
     result: (r: {
