@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -113,14 +114,14 @@ describe("StaffAccountsTable", () => {
   });
 
   it("names each of an organisation's staff domains in the last row", async () => {
-    const some: Organisation = { ...ALLIANCE_ORGANISATION, staffDomains: ["pauseai.uk", "marchtofreeze.ai"] };
+    const some: Organisation = { ...ALLIANCE_ORGANISATION, staffDomains: ["pauseai.uk", ALLIANCE_HOST] };
     await render(
       <OrganisationProvider organisation={some}>
         <StaffAccountsTable accounts={[]} sort={{ key: "email", dir: "asc" }} />
       </OrganisationProvider>,
     );
     const last = [...document.querySelectorAll("tfoot td")].map((td) => td.textContent);
-    expect(last).toEqual(["*@pauseai.uk, *@marchtofreeze.ai", copy.everyoneNote(["pauseai.uk", "marchtofreeze.ai"])]);
+    expect(last).toEqual([`*@pauseai.uk, *@${ALLIANCE_HOST}`, copy.everyoneNote(["pauseai.uk", ALLIANCE_HOST])]);
   });
 });
 

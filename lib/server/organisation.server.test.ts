@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ORGANISATION, PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query, transaction } from "./db.server";
@@ -28,7 +29,7 @@ afterEach(() => {
 
 describe("the organisation the work in hand is for", () => {
   it("is the request's, by the address it was made to", async () => {
-    request.host = "marchtofreeze.ai";
+    request.host = ALLIANCE_HOST;
     expect(await currentOrganisation()).toBe(ALLIANCE_ORGANISATION);
     request.host = "www.pauseai.uk:443";
     expect(await currentOrganisation()).toBe(PAUSEAI_UK_ORGANISATION);

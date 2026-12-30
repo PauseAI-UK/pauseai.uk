@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -93,24 +94,24 @@ describeWithDatabase("connected Gmail accounts", () => {
   });
 
   it("connects a mailbox at its own organisation's domain alone, where only that organisation sees it", async () => {
-    const hello = "hello@marchtofreeze.ai";
+    const hello = `hello@${ALLIANCE_HOST}`;
     await addStaff(JO);
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addStaff(JO);
       await addStaff(hello);
       // A pauseai.uk account working at March to Freeze AI can't connect its mailbox there.
-      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", "https://marchtofreeze.ai/cb")).rejects.toThrow(
+      await expect(connectGmail(JO, "fixture:jo@pauseai.uk", `${ALLIANCE_ORIGIN}/cb`)).rejects.toThrow(
         "Not a mailbox at this organisation's own domain",
       );
-      expect(await connectGmail(hello, "fixture:hello@marchtofreeze.ai", "https://marchtofreeze.ai/cb")).toEqual({
+      expect(await connectGmail(hello, `fixture:hello@${ALLIANCE_HOST}`, `${ALLIANCE_ORIGIN}/cb`)).toEqual({
         connected: true,
       });
       expect((await gmailAccounts()).map((one) => one.email)).toEqual([hello]);
     });
     expect(await gmailAccounts()).toEqual([]);
-    // Nor a marchtofreeze.ai one at PauseAI UK.
+    // Nor one of March to Freeze AI's at PauseAI UK.
     await addStaff(hello);
-    await expect(connectGmail(hello, "fixture:hello@marchtofreeze.ai", "https://pauseai.uk/cb")).rejects.toThrow(
+    await expect(connectGmail(hello, `fixture:hello@${ALLIANCE_HOST}`, "https://pauseai.uk/cb")).rejects.toThrow(
       "Not a mailbox at this organisation's own domain",
     );
     // And the table holds a mailbox at one organisation, whatever the code does.

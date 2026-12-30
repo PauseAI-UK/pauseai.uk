@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { partWords, unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
@@ -144,7 +145,7 @@ describe("MyGmail, on what's kept from your Gmail", () => {
 
   it("at an organisation with no mailings, says only hello@'s broadcasts' replies are kept, and nothing of another's", async () => {
     const account = {
-      email: "hello@marchtofreeze.ai",
+      email: `hello@${ALLIANCE_HOST}`,
       name: "",
       connectedAt: new Date(NOW),
       sentToday: 0,
@@ -152,14 +153,14 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     };
     const props = { account, outcome: "", disconnect: vi.fn() };
     const { rerender } = await render(
-      <MyGmail organisation={WITH_BROADCASTS} {...props} me="hello@marchtofreeze.ai" sendsBroadcasts />,
+      <MyGmail organisation={WITH_BROADCASTS} {...props} me={`hello@${ALLIANCE_HOST}`} sendsBroadcasts />,
     );
     await says(unmarked(emailCopy.gmail.notKeptBroadcastsAlone, PAGES));
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
-    await rerender(<MyGmail organisation={WITH_BROADCASTS} {...props} me="jo@marchtofreeze.ai" />);
+    await rerender(<MyGmail organisation={WITH_BROADCASTS} {...props} me={`jo@${ALLIANCE_HOST}`} />);
     expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();
     expect(document.querySelector("em")).toBeNull();
   });

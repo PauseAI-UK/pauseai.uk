@@ -68,7 +68,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   // link (tests/fixtures/staff-data-linked.sql).
   "/safeai-us/contact-preferences/[token]": "/safeai-us/contact-preferences/seed-settings-treaty",
   "/safeai-us/contact-preferences/m/[token]": "/safeai-us/contact-preferences/m/seed-unsubscribe-treaty",
-  // An address March to Freeze AI hasn't got: its own 404, under its header, which the proxy shows at marchtofreeze.ai.
+  // An address March to Freeze AI hasn't got: its own 404, under its header, which the proxy shows at its address.
   "/safeai-us/[...missing]": "/safeai-us/missing",
   // A link to sign the letter that's no one's: the page saying it no longer works.
   "/cambridge/open-letter/sign/[token]": "/cambridge/open-letter/sign/no-such-link",

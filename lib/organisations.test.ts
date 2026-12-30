@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { describe, expect, it, vi } from "vitest";
 import {
   addressOn,
@@ -40,7 +41,7 @@ describe("the organisations", () => {
   });
 
   it("are found by an address of theirs, and by id", () => {
-    expect(hostsOf(ALLIANCE_ORGANISATION).slice(0, 2)).toEqual(["marchtofreeze.ai", "www.marchtofreeze.ai"]);
+    expect(hostsOf(ALLIANCE_ORGANISATION).slice(0, 2)).toEqual([ALLIANCE_HOST, `www.${ALLIANCE_HOST}`]);
     expect(organisationOfHost("aitreaty.now")).toBe(ALLIANCE_ORGANISATION);
     expect(organisationOfHost("www.pauseai.uk")).toBe(PAUSEAI_UK_ORGANISATION);
     expect(organisationOfHost("localhost")).toBeUndefined();
@@ -134,7 +135,7 @@ describe("the organisations", () => {
 
   it("are each at their own address on the live site, and at the build's own on any other build", () => {
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://pauseai.uk", true)).toBe("https://pauseai.uk");
-    expect(addressOn(ALLIANCE_ORGANISATION, "https://pauseai.uk", true)).toBe("https://marchtofreeze.ai");
+    expect(addressOn(ALLIANCE_ORGANISATION, "https://pauseai.uk", true)).toBe(ALLIANCE_ORIGIN);
     // Each by its own entry, whatever the deploy says its address is.
     expect(addressOn(PAUSEAI_UK_ORGANISATION, "https://main--pauseaiuk.netlify.app", true)).toBe("https://pauseai.uk");
     const preview = "https://deploy-preview-1--pauseaiuk.netlify.app";
@@ -144,7 +145,7 @@ describe("the organisations", () => {
 
   it("are each at an address of their own on a build on fixture data that was told them", async () => {
     const build = "http://localhost:4278";
-    const served = { "marchtofreeze.ai": "http://127.0.0.2:4278" };
+    const served = { [ALLIANCE_HOST]: "http://127.0.0.2:4278" };
     expect(addressOn(ALLIANCE_ORGANISATION, build, false, served)).toBe("http://127.0.0.2:4278");
     // One the build wasn't told of is at the build's own address, as PauseAI UK is.
     expect(addressOn(PAUSEAI_UK_ORGANISATION, build, false, served)).toBe(build);
@@ -174,15 +175,15 @@ describe("a page elsewhere", () => {
 describe("the site's own mailboxes", () => {
   it("are at each organisation's address's domain", () => {
     expect(siteMailbox(PAUSEAI_UK_ORGANISATION, "noreply")).toBe("noreply@pauseai.uk");
-    expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe("hello@marchtofreeze.ai");
+    expect(siteMailbox(ALLIANCE_ORGANISATION, "hello")).toBe(`hello@${ALLIANCE_HOST}`);
     expect(broadcastSenderOf(ALLIANCE_ORGANISATION)).toEqual({
       name: "March to Freeze AI",
-      email: "hello@marchtofreeze.ai",
+      email: `hello@${ALLIANCE_HOST}`,
     });
   });
 
   it("are the site's alone where nobody reads them: noreply, never hello or a staff member's", () => {
-    expect(isSiteNoreply(" NoReply@marchtofreeze.ai ")).toBe(true);
+    expect(isSiteNoreply(` NoReply@${ALLIANCE_HOST} `)).toBe(true);
     expect(isSiteNoreply("noreply@pauseai.uk")).toBe(true);
     expect(isSiteNoreply("hello@pauseai.uk")).toBe(false);
     expect(isSiteNoreply("jo@pauseai.uk")).toBe(false);
@@ -190,7 +191,7 @@ describe("the site's own mailboxes", () => {
   });
 
   it("connect at the organisation whose own domain they're at, whatever domains its staff log in from", () => {
-    expect(isOwnAddress(ALLIANCE_ORGANISATION, " Hello@MarchToFreeze.ai ")).toBe(true);
+    expect(isOwnAddress(ALLIANCE_ORGANISATION, ` Hello@${ALLIANCE_HOST.toUpperCase()} `)).toBe(true);
     expect(isOwnAddress(ALLIANCE_ORGANISATION, "jo@pauseai.uk")).toBe(false);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@pauseai.uk")).toBe(true);
     expect(isOwnAddress(PAUSEAI_UK_ORGANISATION, "jo@sub.pauseai.uk")).toBe(false);

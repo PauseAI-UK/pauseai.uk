@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { http, HttpResponse } from "msw";
@@ -378,7 +379,7 @@ describe("introduction", () => {
   it("names the organisation in hand, and its address", async () => {
     expect(await bare.introduction()).toBe("PauseAI UK (https://pauseai.uk)");
     expect(await inOrganisation(ALLIANCE_ORGANISATION, () => bare.introduction())).toBe(
-      "March to Freeze AI (https://marchtofreeze.ai)",
+      `March to Freeze AI (${ALLIANCE_ORIGIN})`,
     );
   });
 });

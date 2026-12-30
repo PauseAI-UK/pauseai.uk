@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { onLiveSiteAt } from "@/tests/site";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -269,8 +270,8 @@ describeWithDatabase("notifications", () => {
     });
     await notify(errors, { nothing: true }, {});
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toContain("See: https://marchtofreeze.ai/staff/admin/errors");
-    expect(sent[0].TextBody).toContain("https://marchtofreeze.ai/staff/me#notifications");
+    expect(sent[0].TextBody).toContain(`See: ${ALLIANCE_ORIGIN}/staff/admin/errors`);
+    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}/staff/me#notifications`);
   });
 
   it("is theirs only who can open its part, and a Gmail's only its owner's", async () => {

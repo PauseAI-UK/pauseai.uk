@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { inView, press } from "./settle";
 import { errorPageCopy } from "@/lib/content/error-page";
@@ -120,7 +121,7 @@ test("A staff page breaks at March to Freeze AI", async ({ page, flowDatabase })
     "They're emailed, as the error is March to Freeze AI's. The email names its address, and links to the error there.",
   );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.notification.server.title("marchtofreeze.ai", words), staffEmail());
+  const email = await notified(errors.notification.server.title(ALLIANCE_HOST, words), staffEmail());
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
   await emailFrame(page, email, "The email to them");
 

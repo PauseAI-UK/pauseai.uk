@@ -1,5 +1,6 @@
 // KeyCard in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin group
 // (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import type { KeyCardData, KeyView, SetupLine } from "@/lib/keys/checks.server";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -71,7 +72,7 @@ function postmarkCard(token: Omit<KeyView, "service">, setup: SetupLine[]) {
 /** Postmark's server, as it names itself, with its page there. */
 const SERVER = {
   works: true,
-  said: "marchtofreeze.ai website",
+  said: `${ALLIANCE_HOST} website`,
   link: "https://account.postmarkapp.com/servers/2/streams",
 } as const;
 

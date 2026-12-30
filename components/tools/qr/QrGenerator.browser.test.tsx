@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -70,8 +71,8 @@ describe("QrGenerator", () => {
   it("starts with the organisation's address, with its logo in the middle, its examples and its file names", async () => {
     const [screen, print] = freezeQr.logoColours.map(({ logo }) => logo.svg);
     const { container } = await render(<QrGenerator brand={freezeQr} />);
-    expect(preview(container)?.alt).toBe("QR code for https://marchtofreeze.ai");
-    await expect.element(input("Web address")).toHaveAttribute("placeholder", "e.g. marchtofreeze.ai");
+    expect(preview(container)?.alt).toBe(`QR code for ${ALLIANCE_ORIGIN}`);
+    await expect.element(input("Web address")).toHaveAttribute("placeholder", `e.g. ${ALLIANCE_HOST}`);
     await expect.element(input("Label under the code")).toHaveAttribute("placeholder", "e.g. March to Freeze AI");
     const svg = () => decodeURIComponent(preview(container)!.src);
     expect(svg()).toContain(screen);
@@ -86,7 +87,7 @@ describe("QrGenerator", () => {
     await expect.poll(svg).not.toContain(print);
     await expect.element(page.getByRole("radio", { name: "Print blue" })).toBeDisabled();
     await input("Web address").fill("not an address");
-    await expect.element(page.getByText(/Try something like marchtofreeze.ai\./)).toBeVisible();
+    await expect.element(page.getByText(`Try something like ${ALLIANCE_HOST}.`, { exact: false })).toBeVisible();
   });
 
   it("makes a code for an email address, opening a new email to it", async () => {

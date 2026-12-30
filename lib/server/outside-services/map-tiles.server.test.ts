@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -31,8 +32,8 @@ describe("mapTile", () => {
       }),
     );
     await inOrganisation(ALLIANCE_ORGANISATION, () => mapTile(1, 0, 0));
-    expect(asked!.headers.get("user-agent")).toBe("March to Freeze AI (https://marchtofreeze.ai)");
-    expect(asked!.headers.get("referer")).toBe("https://marchtofreeze.ai/");
+    expect(asked!.headers.get("user-agent")).toBe(`March to Freeze AI (${ALLIANCE_ORIGIN})`);
+    expect(asked!.headers.get("referer")).toBe(`${ALLIANCE_ORIGIN}/`);
   });
 
   it("gives the fake's plain square in a fixture build's tests", async () => {

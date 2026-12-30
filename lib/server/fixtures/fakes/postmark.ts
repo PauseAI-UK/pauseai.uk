@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { json, type Fake } from "../fake";
 import { fixtureUuid } from "../fixture-uuid";
 
@@ -36,7 +37,7 @@ const fixtureWebhook = (stream: string, records: string[]) => ({
 function setup(pathname: string, searchParams: URLSearchParams, init: RequestInit | undefined): Response | undefined {
   const alliance = allianceServer(init);
   if (pathname === "/server") {
-    const name = alliance ? "marchtofreeze.ai website" : "pauseai.uk website";
+    const name = alliance ? `${ALLIANCE_HOST} website` : "pauseai.uk website";
     const id = alliance ? 2 : 1;
     return json({ ID: id, Name: name, ServerLink: `https://account.postmarkapp.com/servers/${id}/streams` });
   }

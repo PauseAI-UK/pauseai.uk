@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { GET as atMarchToFreezeAi } from "@/app/(sites)/safeai-us/cities/route";
@@ -6,7 +7,7 @@ import { answerCities } from "./cities-route.server";
 
 /** What each site's route answers to `search`, its query. */
 function cities(search: string) {
-  return answerCities(new NextRequest(`https://marchtofreeze.ai/cities${search}`));
+  return answerCities(new NextRequest(`${ALLIANCE_ORIGIN}/cities${search}`));
 }
 
 describe("answerCities", () => {

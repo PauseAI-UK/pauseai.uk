@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { expect, it } from "vitest";
 import {
   freezeCityCopy,
@@ -224,7 +225,7 @@ it("names who keeps each sign-up, the organisation whose it is", () => {
 
 it("links to the keeper's privacy policy, a page of its own site, and at its own address from the other's", () => {
   expect(privacyPolicyOf(PAUSEAI_UK_ORGANISATION, "london")).toBe("/privacy");
-  expect(privacyPolicyOf(ALLIANCE_ORGANISATION, "london")).toBe("https://marchtofreeze.ai/privacy");
+  expect(privacyPolicyOf(ALLIANCE_ORGANISATION, "london")).toBe(`${ALLIANCE_ORIGIN}/privacy`);
   expect(privacyPolicyOf(ALLIANCE_ORGANISATION, "san-francisco")).toBe("/privacy");
   expect(privacyPolicyOf(PAUSEAI_UK_ORGANISATION, "san-francisco")).toBe("https://pauseai.uk/privacy");
 });

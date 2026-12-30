@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { unmarked } from "@/lib/marked";
 import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -50,7 +51,7 @@ function danasCopy(database: string): string {
     filter: { list: "supporters", params: {} },
     body: { type: "doc", content: [] },
     created_by: "admin@pauseai.uk",
-    sent_from: "hello@marchtofreeze.ai",
+    sent_from: `hello@${ALLIANCE_HOST}`,
     from_name: "March to Freeze AI",
     provider: "postmark",
     due_at: sentAt,
@@ -90,7 +91,7 @@ test("March to Freeze AI's Postmark server", async ({ page, flowDatabase }) => {
   const bubble = await openBubble(token.getByRole("button", { name: keysCopy.paste.paste }));
   await bubble.getByLabel(keysCopy.paste.label).fill("token-for-the-alliance");
   await bubble.getByRole("button", { name: keysCopy.paste.save }).click();
-  await expect(card.getByRole("link", { name: "marchtofreeze.ai website" })).toBeVisible();
+  await expect(card.getByRole("link", { name: `${ALLIANCE_HOST} website` })).toBeVisible();
   const lines = keysCopy.setup.lines;
 
   await expect(card.getByText(lines["outbound-webhook"].none)).toBeVisible();
@@ -118,12 +119,12 @@ test("An email to March to Freeze AI's Updates", async ({ page, flowDatabase }) 
   const lists = page.getByRole("group", { name: copy.facts.list });
   await frame(page, "New broadcast, by email alone");
 
-  story("Choosing Updates makes the draft: from March to Freeze AI at hello@marchtofreeze.ai, signed with its name.");
+  story(`Choosing Updates makes the draft: from March to Freeze AI at hello@${ALLIANCE_HOST}, signed with its name.`);
   await lists
     .getByRole("radio", { name: supportersCopy.supporters.filters.lists["updates-events"], exact: true })
     .click();
   await expect(page).toHaveURL(/\/staff\/supporters\/broadcasts\/\d+$/);
-  await expect(page.getByText("hello@marchtofreeze.ai").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(`hello@${ALLIANCE_HOST}`).filter({ visible: true }).first()).toBeVisible();
   await frame(page, "The new email, from March to Freeze AI");
 
   story(
@@ -138,7 +139,7 @@ test("An email to March to Freeze AI's Updates", async ({ page, flowDatabase }) 
   await preview.getByRole("button", { name: copy.sendTest }).click();
   await expect(preview.getByText(copy.testSent(staffEmail()))).toBeVisible();
   const email = newestEmail((one) => one.To.includes(`<${staffEmail()}>`))!;
-  expect(email.From).toBe('"March to Freeze AI" <hello@marchtofreeze.ai>');
+  expect(email.From).toBe(`"March to Freeze AI" <hello@${ALLIANCE_HOST}>`);
   expect(email.TextBody).toContain(settingsCopy.postalAddress(alliance.name, alliance.email.postalAddress!));
   await emailFrame(page, email, "The test copy, with March to Freeze AI's address");
 
@@ -224,9 +225,9 @@ test("March to Freeze AI's blocked addresses", async ({ page, flowDatabase }) =>
 
 test("March to Freeze AI's mailbox", async ({ page, flowDatabase }) => {
   story(
-    "Someone logs in to March to Freeze AI's staff pages as its shared mailbox, hello@marchtofreeze.ai, and opens Your account. It offers to connect the mailbox's Gmail.",
+    `Someone logs in to March to Freeze AI's staff pages as its shared mailbox, hello@${ALLIANCE_HOST}, and opens Your account. It offers to connect the mailbox's Gmail.`,
   );
-  const hello = "hello@marchtofreeze.ai";
+  const hello = `hello@${ALLIANCE_HOST}`;
   addStaffAccountAt(flowDatabase, alliance, hello, []);
   await logInAsStaff(page, addressOf(alliance), hello, "/staff/me");
   const gmail = emailCopy.gmail;
@@ -240,7 +241,7 @@ test("March to Freeze AI's mailbox", async ({ page, flowDatabase }) => {
   await frame(page, "Its Gmail, connected");
 
   story(
-    "A PauseAI UK staff member working at March to Freeze AI opens Your account there. It has no Gmail, as only a marchtofreeze.ai mailbox connects there.",
+    `A PauseAI UK staff member working at March to Freeze AI opens Your account there. It has no Gmail, as only a ${ALLIANCE_HOST} mailbox connects there.`,
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters/people"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/me");

@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -14,7 +15,7 @@ it("links to the march's X and Instagram accounts, and to each of its email addr
   ).toEqual([
     ["X", "https://x.com/marchtofreezeai"],
     ["Instagram", "https://www.instagram.com/marchtofreezeai/"],
-    ["hello@marchtofreeze.ai", "mailto:hello@marchtofreeze.ai"],
-    ["press@marchtofreeze.ai", "mailto:press@marchtofreeze.ai"],
+    [`hello@${ALLIANCE_HOST}`, `mailto:hello@${ALLIANCE_HOST}`],
+    [`press@${ALLIANCE_HOST}`, `mailto:press@${ALLIANCE_HOST}`],
   ]);
 });

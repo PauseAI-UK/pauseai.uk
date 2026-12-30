@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -489,7 +490,7 @@ describeWithDatabase("forwardReply", () => {
     expect(await forwardReply(reply(""))).toEqual([]);
     expect(await forwardReply(reply("nope"))).toEqual([]);
     expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@PAUSEAI.uk", Name: "" } }))).toEqual([]);
-    expect(await forwardReply(reply(mailbox, { FromFull: { Email: "noreply@marchtofreeze.ai", Name: "" } }))).toEqual(
+    expect(await forwardReply(reply(mailbox, { FromFull: { Email: `noreply@${ALLIANCE_HOST}`, Name: "" } }))).toEqual(
       [],
     );
     expect(await forwardReply(reply(mailbox, { FromFull: { Email: "reply+x@letters.pauseai.uk", Name: "" } }))).toEqual(

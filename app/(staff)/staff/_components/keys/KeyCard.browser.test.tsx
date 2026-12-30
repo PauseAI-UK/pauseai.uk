@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { partWords, unmarked } from "@/lib/marked";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -174,7 +175,7 @@ describe("Postmark's card", () => {
     ]);
     const { postmark: words } = keysCopy.outside;
     await expect
-      .element(page.getByText(unmarked(words.stands.allSet, { named: "marchtofreeze.ai website" })))
+      .element(page.getByText(unmarked(words.stands.allSet, { named: `${ALLIANCE_HOST} website` })))
       .toBeVisible();
   });
 
@@ -191,7 +192,7 @@ describe("Postmark's card", () => {
             {
               service: "postmark",
               source: PASTED,
-              check: { works: true, said: "marchtofreeze.ai website", link: "https://pm/2" },
+              check: { works: true, said: `${ALLIANCE_HOST} website`, link: "https://pm/2" },
             },
             { service: "postmark-webhook", source: PASTED },
           ],
@@ -211,11 +212,11 @@ describe("Postmark's card", () => {
       { check: "broadcast-webhook", problem: "records", records: ["Delivery"], setUp: null },
     ]);
     await expect
-      .element(page.getByRole("link", { name: "marchtofreeze.ai website" }))
+      .element(page.getByRole("link", { name: `${ALLIANCE_HOST} website` }))
       .toHaveAttribute("href", "https://pm/2");
     await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
     await expect
-      .element(page.getByText(unmarked(keysCopy.outside.postmark.stands.allSet, { named: "marchtofreeze.ai website" })))
+      .element(page.getByText(unmarked(keysCopy.outside.postmark.stands.allSet, { named: `${ALLIANCE_HOST} website` })))
       .not.toBeInTheDocument();
     await expect.element(page.getByText(unmarked(lines.unsubscribes["not-custom"]))).toBeVisible();
     await expect

@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -98,7 +99,7 @@ function postmarkServes({
   }
   server.use(
     http.get(`${POSTMARK}/server`, () =>
-      HttpResponse.json({ Name: "marchtofreeze.ai website", ServerLink: "https://pm/s/2" }),
+      HttpResponse.json({ Name: `${ALLIANCE_HOST} website`, ServerLink: "https://pm/s/2" }),
     ),
     http.get(`${POSTMARK}/message-streams`, () => HttpResponse.json({ MessageStreams: streams })),
     http.get(`${POSTMARK}/webhooks`, ({ request }) =>
@@ -116,7 +117,7 @@ describe("checking Postmark's server", () => {
     postmarkServes({ webhooks: {} });
     expect(await checkKey("postmark")).toEqual({
       works: true,
-      said: "marchtofreeze.ai website",
+      said: `${ALLIANCE_HOST} website`,
       link: "https://pm/s/2",
     });
   });
@@ -186,7 +187,7 @@ describeWithDatabase("the Keys page's cards", () => {
           {
             service: "postmark",
             source: { from: "environment" },
-            check: { works: true, said: "marchtofreeze.ai website", link: "https://pm/s/2" },
+            check: { works: true, said: `${ALLIANCE_HOST} website`, link: "https://pm/s/2" },
           },
           { service: "postmark-webhook", source: { from: "environment" } },
         ],

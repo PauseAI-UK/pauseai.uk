@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
@@ -584,7 +585,7 @@ describeWithDatabase("sending broadcasts", () => {
     await atAlliance(startDueBroadcasts);
     const run = await atAlliance(() => sendDueBroadcasts(LATER));
     expect(run).toMatchObject({ sent: 1, waiting: 0 });
-    expect(sent).toEqual([expect.objectContaining({ From: '"March to Freeze AI" <hello@marchtofreeze.ai>' })]);
+    expect(sent).toEqual([expect.objectContaining({ From: `"March to Freeze AI" <hello@${ALLIANCE_HOST}>` })]);
     const address = emailSettingsCopy.postalAddress("March to Freeze AI", ALLIANCE_ORGANISATION.email.postalAddress!);
     expect(sent[0].TextBody).toContain(address);
     expect(sent[0].HtmlBody).toContain(address);

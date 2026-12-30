@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation, setOrganisationOutsideRequests } from "@/lib/server/organisation.server";
@@ -36,10 +37,10 @@ describe("currentSite", () => {
   it("is the site of the organisation whose address the request in hand was made to", async () => {
     live();
     // As in a page, a Server Action or a route: nothing has been told the organisation, so it's the request's.
-    askedAt("marchtofreeze.ai");
+    askedAt(ALLIANCE_HOST);
     const site = await currentSite();
     expect(site.organisation).toBe(ALLIANCE_ORGANISATION);
-    expect(site.url("/contact-preferences/t").href).toBe("https://marchtofreeze.ai/contact-preferences/t");
+    expect(site.url("/contact-preferences/t").href).toBe(`${ALLIANCE_ORIGIN}/contact-preferences/t`);
     askedAt("pauseai.uk");
     expect((await currentSite()).url("/staff/login?sent=1").href).toBe("https://pauseai.uk/staff/login?sent=1");
   });
@@ -49,7 +50,7 @@ describe("currentSite", () => {
     // A job's run, for each organisation in turn, started by a call to PauseAI UK's address.
     askedAt("pauseai.uk");
     const site = await inOrganisation(ALLIANCE_ORGANISATION, currentSite);
-    expect(site.url("/staff").href).toBe("https://marchtofreeze.ai/staff");
+    expect(site.url("/staff").href).toBe(`${ALLIANCE_ORIGIN}/staff`);
   });
 
   it("is at the deploy's own address on any build but the live one, which serves every organisation's pages there", async () => {
@@ -97,9 +98,9 @@ describe("siteOf", () => {
   it("is the site of the organisation the request was made to, at the deploy's own address, not the request's", () => {
     live();
     // On Netlify the request's own URL is netlify.app's, whatever address it was made to.
-    const atAlliance = request("https://main--pauseaiuk.netlify.app/staff", "marchtofreeze.ai");
+    const atAlliance = request("https://main--pauseaiuk.netlify.app/staff", ALLIANCE_HOST);
     expect(siteOf(atAlliance).organisation).toBe(ALLIANCE_ORGANISATION);
-    expect(siteOf(atAlliance).url("/staff/login").href).toBe("https://marchtofreeze.ai/staff/login");
+    expect(siteOf(atAlliance).url("/staff/login").href).toBe(`${ALLIANCE_ORIGIN}/staff/login`);
     const atUk = request("https://main--pauseaiuk.netlify.app/staff/api/callback?token=t", "pauseai.uk");
     expect(siteOf(atUk).url("/staff/login?sent=1").href).toBe("https://pauseai.uk/staff/login?sent=1");
   });

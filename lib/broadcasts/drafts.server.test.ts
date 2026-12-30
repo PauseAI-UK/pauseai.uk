@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { onLiveSiteAt } from "@/tests/site";
@@ -285,7 +286,7 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("makes March to Freeze AI's email from its own name and hello@, and no text, as it has no text sender", async () => {
     const at = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
-    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "March to Freeze AI" });
+    expect(email).toMatchObject({ sentFrom: `hello@${ALLIANCE_HOST}`, fromName: "March to Freeze AI" });
     expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 
@@ -2098,7 +2099,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@example.com")).resolves.toMatchObject({
       sent: true,
     });
-    expect(sent()[0].TextBody).toContain(" https://marchtofreeze.ai/contact-preferences\n");
+    expect(sent()[0].TextBody).toContain(` ${ALLIANCE_ORIGIN}/contact-preferences\n`);
   });
 
   it("tests an email by what the broadcast goes by, with an unsubscribe link and headers that change nothing", async () => {

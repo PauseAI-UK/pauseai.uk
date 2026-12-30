@@ -298,6 +298,11 @@ text may be written in the page.
   (`lib/organisation-names.ts`). `tests/checks/organisation-names.test.ts`
   fails on "PauseAI UK" or "pauseai.uk" in a copy file or a staff
   component, but for the files it lists as PauseAI UK's own.
+- **March to Freeze AI's address** is written only in its entry in
+  `lib/organisations.ts`, as it may change. Code and tests take it from
+  `ALLIANCE_HOST` or `ALLIANCE_ORIGIN` (`lib/site-hosts.ts`), and
+  `tests/checks/alliance-address.test.ts` fails on it anywhere else but
+  the docs.
 - **A sentence with a link in it, or words in bold or as code**, is kept
   whole, with its marks (`lib/marked.ts`): what another site's screen says
   between `**`, such as `**Spam Complaint**`; what to type between

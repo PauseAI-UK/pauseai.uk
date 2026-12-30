@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextResponse } from "next/server";
 // Next 16.3.2 still exports this under its Middleware name, though its docs
@@ -33,7 +34,7 @@ describe("proxy", () => {
   it("runs on every address but the build's files, the fonts, the staff pages' pictures, each organisation's files and Netlify's functions", () => {
     const matches = (url: string, host = "pauseai.uk") =>
       unstable_doesMiddlewareMatch({ config, url, headers: { host } });
-    for (const host of ["pauseai.uk", "marchtofreeze.ai", "www.marchtofreeze.ai", "localhost"]) {
+    for (const host of ["pauseai.uk", ALLIANCE_HOST, `www.${ALLIANCE_HOST}`, "localhost"]) {
       for (const path of ["/", "/donate", "/staff", "/staff/api/logout", "/api/march/register", "/favicon.ico"]) {
         expect(matches(path, host)).toBe(true);
       }
@@ -102,10 +103,10 @@ describe("proxy", () => {
 describe("proxy, by the organisation a request is for", () => {
   it("sends a request to an organisation's other address to the same path at its own, before anything else answers it", () => {
     for (const [host, path, to] of [
-      ["www.marchtofreeze.ai", "/", "https://marchtofreeze.ai/"],
-      ["www.marchtofreeze.ai", "/about", "https://marchtofreeze.ai/about"],
-      ["www.marchtofreeze.ai", "/robots.txt?a=1", "https://marchtofreeze.ai/robots.txt?a=1"],
-      ["www.marchtofreeze.ai", "/staff/supporters/people", "https://marchtofreeze.ai/staff/supporters/people"],
+      [`www.${ALLIANCE_HOST}`, "/", `${ALLIANCE_ORIGIN}/`],
+      [`www.${ALLIANCE_HOST}`, "/about", `${ALLIANCE_ORIGIN}/about`],
+      [`www.${ALLIANCE_HOST}`, "/robots.txt?a=1", `${ALLIANCE_ORIGIN}/robots.txt?a=1`],
+      [`www.${ALLIANCE_HOST}`, "/staff/supporters/people", `${ALLIANCE_ORIGIN}/staff/supporters/people`],
       ["www.pauseai.uk", "/staff", "https://pauseai.uk/staff"],
       ["www.pauseai.uk", "/stories", "https://pauseai.uk/stories"],
     ]) {
@@ -113,11 +114,11 @@ describe("proxy, by the organisation a request is for", () => {
       expect(res.status).toBe(308);
       expect(res.headers.get("location")).toBe(to);
     }
-    expect(visitAt("marchtofreeze.ai", "/").headers.get("location")).toBeNull();
+    expect(visitAt(ALLIANCE_HOST, "/").headers.get("location")).toBeNull();
   });
 
   it("answers what every address serves at an organisation's other address, where an email sent from that address, or a service set up with it, still asks, and may follow no redirect", () => {
-    for (const host of ["marchtofreezeai.org", "www.marchtofreeze.ai", "www.pauseai.uk"]) {
+    for (const host of ["marchtofreezeai.org", `www.${ALLIANCE_HOST}`, "www.pauseai.uk"]) {
       for (const path of [
         "/api/unsubscribe?token=abc",
         "/api/postmark/bounce",
@@ -134,7 +135,7 @@ describe("proxy, by the organisation a request is for", () => {
   it("puts each organisation's pages, and its robots.txt, sitemap and icon, into its folder, keeping the query", () => {
     for (const [host, folder] of [
       ["pauseai.uk", "/pauseai-uk"],
-      ["marchtofreeze.ai", "/safeai-us"],
+      [ALLIANCE_HOST, "/safeai-us"],
     ]) {
       expect(rewrittenTo(visitAt(host, "/"))).toBe(folder);
       expect(rewrittenTo(visitAt(host, "/?_rsc=abc"))).toBe(`${folder}?_rsc=abc`);
@@ -143,7 +144,7 @@ describe("proxy, by the organisation a request is for", () => {
       expect(rewrittenTo(visitAt(host, "/sitemap.xml"))).toBe(`${folder}/sitemap.xml`);
       expect(rewrittenTo(visitAt(host, "/favicon.ico"))).toBe(`${folder}/images/favicon/favicon.ico`);
     }
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/register"))).toBe("/safeai-us/register");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/register"))).toBe("/safeai-us/register");
   });
 
   it("answers its redirects from the address as it was asked for, before putting it into the folder", () => {
@@ -155,11 +156,11 @@ describe("proxy, by the organisation a request is for", () => {
     expect(visitAt("pauseai.uk", "/stories/jane").status).toBe(308);
     expect(visitAt("pauseai.uk", "/stories/jane").headers.get("location")).toBe("https://pauseai.uk/people/jane");
     // March to Freeze AI has none of PauseAI UK's, so its /march is an address it hasn't got.
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/march"))).toBe("/safeai-us/march");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/march"))).toBe("/safeai-us/march");
   });
 
   it("serves what every address shares as it is: the build's files, the fonts and the staff pages' pictures", () => {
-    for (const host of ["pauseai.uk", "marchtofreeze.ai"]) {
+    for (const host of ["pauseai.uk", ALLIANCE_HOST]) {
       for (const path of ["/_next/static/chunks/main.js", "/fonts/inter.woff2", `${STAFF_IMAGES}/luma.png`]) {
         expect(rewrittenTo(visitAt(host, path))).toBeNull();
       }
@@ -167,10 +168,10 @@ describe("proxy, by the organisation a request is for", () => {
   });
 
   it("serves any organisation's folder at its address as an address it hasn't got, its own too, so a page has one address", () => {
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/safeai-us"))).toBe("/safeai-us/safeai-us");
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/safeai-us/register"))).toBe("/safeai-us/safeai-us/register");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/safeai-us"))).toBe("/safeai-us/safeai-us");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/safeai-us/register"))).toBe("/safeai-us/safeai-us/register");
     expect(rewrittenTo(visitAt("pauseai.uk", "/pauseai-uk/donate"))).toBe("/pauseai-uk/pauseai-uk/donate");
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/pauseai-uk/donate"))).toBe("/safeai-us/pauseai-uk/donate");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/pauseai-uk/donate"))).toBe("/safeai-us/pauseai-uk/donate");
     expect(rewrittenTo(visitAt("pauseai.uk", "/safeai-us"))).toBe("/pauseai-uk/safeai-us");
     expect(rewrittenTo(visitAt("pauseai.uk", `${ALLIANCE_FILES}-not`))).toBe(`/pauseai-uk${ALLIANCE_FILES}-not`);
   });
@@ -185,22 +186,20 @@ describe("proxy, by the organisation a request is for", () => {
       "/api/health/technical/database-and-jobs",
     ];
     for (const path of everyAddress) {
-      expect(rewrittenTo(visitAt("marchtofreeze.ai", path))).toBeNull();
+      expect(rewrittenTo(visitAt(ALLIANCE_HOST, path))).toBeNull();
       expect(rewrittenTo(visitAt("pauseai.uk", path))).toBeNull();
     }
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/api/march/register"))).toBe("/safeai-us/api/march/register");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/api/march/register"))).toBe("/safeai-us/api/march/register");
     // Only the route, and those under it, not one whose name starts the same.
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/api/healthy"))).toBe("/safeai-us/api/healthy");
-    expect(rewrittenTo(visitAt("marchtofreeze.ai", "/api/luma/webhooks"))).toBe("/safeai-us/api/luma/webhooks");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/api/healthy"))).toBe("/safeai-us/api/healthy");
+    expect(rewrittenTo(visitAt(ALLIANCE_HOST, "/api/luma/webhooks"))).toBe("/safeai-us/api/luma/webhooks");
   });
 
   it("gives an organisation's address the staff check where it has staff pages, sending the login to its own address", () => {
     vi.stubEnv("DEPLOY_CONTEXT", "production");
-    const res = visitAt("marchtofreeze.ai", "/staff/supporters/people");
+    const res = visitAt(ALLIANCE_HOST, "/staff/supporters/people");
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(
-      "https://marchtofreeze.ai/staff/login?next=%2Fstaff%2Fsupporters%2Fpeople",
-    );
+    expect(res.headers.get("location")).toBe(`${ALLIANCE_ORIGIN}/staff/login?next=%2Fstaff%2Fsupporters%2Fpeople`);
   });
 
   it("serves every organisation's pages at an address that's none of theirs: each in its folder, PauseAI UK's at the top too", () => {
@@ -217,7 +216,7 @@ describe("proxy, by the organisation a request is for", () => {
     const asked = (path: string) =>
       proxy(
         new NextRequest(`http://localhost:4278${path}`, {
-          headers: { host: "localhost:4278", [FIXTURE_HOST_HEADER]: "marchtofreeze.ai" },
+          headers: { host: "localhost:4278", [FIXTURE_HOST_HEADER]: ALLIANCE_HOST },
         }),
       );
     expect(rewrittenTo(asked("/"))).toBe("/pauseai-uk");
