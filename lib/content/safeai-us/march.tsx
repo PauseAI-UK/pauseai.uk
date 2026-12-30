@@ -25,7 +25,7 @@ export const freezeTitle = (march: Pick<March, "name" | "dateShort">) => `${marc
 
 /** What a search engine or a shared link says of the page: when `march`, its march as it stands, is, and every city there's one in. */
 export const freezeDescription = (march: Pick<March, "dateLong">) =>
-  `⁂ Join the biggest ever demonstration for AI safety. ${march.dateLong}, in ${everyCity("san-francisco")}.`;
+  `Join the biggest ever demonstration for AI safety. ${march.dateLong}, in ${everyCity("san-francisco")}.`;
 
 /** A photo in a panel of the hero, and the part of it the panel shows, as an object-position. */
 export type HeroPanel = { src: string; position: string };
