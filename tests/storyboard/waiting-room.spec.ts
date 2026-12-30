@@ -171,11 +171,7 @@ test("Held, then let in by staff", async ({ page: browser, request, flowDatabase
   await frame(browser, "Let in by staff");
 });
 
-test("Held over a day, messaged from a staff member's own WhatsApp", async ({
-  page: browser,
-  context,
-  flowDatabase,
-}) => {
+test("Let in over a day later, by a staff member's own WhatsApp", async ({ page: browser, context, flowDatabase }) => {
   linkSet(flowDatabase);
   const robin = addRowTo(flowDatabase, "waiting_room", {
     number: "+447700900329",
@@ -213,7 +209,12 @@ test("Held over a day, messaged from a staff member's own WhatsApp", async ({
   const chat = await opens;
   await chat.waitForURL(/wa\.me\/447700900329\?text=.*FixtureInvite/);
   await chat.close();
-  await expect(row).toBeVisible();
+  await expect(row).toHaveCount(0);
+  story("WhatsApp opens on a chat with Robin, the link typed. Robin's now among those let in, with who messaged them.");
+  await openWaitingRoom(browser, "let-in");
+  await row.getByText("hi", { exact: true }).first().click();
+  await expect(row.getByText("from their own WhatsApp", { exact: false })).toBeVisible();
+  await frame(browser, "Let in, and who messaged them");
 });
 
 test("Asked why, after only a postcode", async ({ page: browser, request, flowDatabase }) => {

@@ -11,6 +11,7 @@ import {
   answerWaiting,
   dismiss,
   letInByStaff,
+  messagedByStaff,
   nothingToDo,
   setCommunityLink,
   type DecisionRefusal,
@@ -21,6 +22,14 @@ import type { AnswerRefusal } from "../mailings/AnswerableReply";
 export async function letInNow(form: FormData): Promise<FormResult<DecisionRefusal>> {
   const { email } = await requireStaff("supporters/waiting-room");
   const result = await letInByStaff(ownId(form), email);
+  refreshStaff();
+  return result;
+}
+
+/** Records a chat with someone, the form's own `id`, opened in the staff member's own WhatsApp, which lets them in. Refused if they've gone. */
+export async function messagedNow(form: FormData): Promise<FormResult<"gone">> {
+  const { email } = await requireStaff("supporters/waiting-room");
+  const result = await messagedByStaff(ownId(form), email);
   refreshStaff();
   return result;
 }

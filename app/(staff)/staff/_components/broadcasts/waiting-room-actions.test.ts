@@ -7,7 +7,14 @@ import { requestCookies } from "@/tests/next-headers";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { docFromText } from "@/lib/letters/format";
-import { answerWaitingNow, dismissNow, letInNow, nothingToDoNow, setLinkNow } from "./waiting-room-actions";
+import {
+  answerWaitingNow,
+  dismissNow,
+  letInNow,
+  messagedNow,
+  nothingToDoNow,
+  setLinkNow,
+} from "./waiting-room-actions";
 
 vi.mock("next/headers", () => import("@/tests/next-headers"));
 // revalidatePath needs a Next request; here it only needs to have been asked.
@@ -49,6 +56,7 @@ describeWithDatabase("the waiting room's Server Actions", () => {
     const id = await janeHeld();
     await expect(dismissNow(form({ id: String(id) }))).rejects.toThrow();
     await expect(letInNow(form({ id: String(id) }))).rejects.toThrow();
+    await expect(messagedNow(form({ id: String(id) }))).rejects.toThrow();
     await expect(setLinkNow(form({ link: "https://chat.whatsapp.com/TestInvite" }))).rejects.toThrow();
     const [{ state }] = await query<{ state: string }>("SELECT state FROM waiting_room");
     expect(state).toBe("held");
@@ -66,6 +74,15 @@ describeWithDatabase("the waiting room's Server Actions", () => {
       "SELECT state, decided_by AS by FROM waiting_room",
     );
     expect({ state, by }).toEqual({ state: "dismissed", by: "jo@pauseai.uk" });
+    expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
+  });
+
+  it("record a chat opened in the staff member's own WhatsApp, which lets them in, and refresh the pages", async () => {
+    await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
+    const id = await janeHeld();
+    expect(await messagedNow(form({ id: String(id) }))).toEqual({ ok: true });
+    const [row] = await query<{ state: string; by: string }>("SELECT state, messaged_by AS by FROM waiting_room");
+    expect(row).toEqual({ state: "let-in", by: "jo@pauseai.uk" });
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 

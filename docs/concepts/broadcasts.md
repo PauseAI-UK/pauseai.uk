@@ -132,11 +132,11 @@ Someone in it (`waiting_room`, one row per number) is in one of five states:
   answering a text or asking to join. Its messages wait for staff, with no
   check.
 
-Staff can reply to anyone, and approve them, only within a day of their
-newest message, as our number can't send them the community's link after
-that. Then a button opens a chat with them in the staff member's own
-WhatsApp, the message with the link typed. The site doesn't see what's
-sent, so they stay as they were, unless they write to our number again.
+Staff can reply to anyone only within a day of their newest message, and our
+number can send the community's link only then too. After that, a button in
+Approve's place opens a chat with them in the staff member's own WhatsApp, the
+message with the link typed, and approves them. The site doesn't see what's
+sent, only who opened the chat and when (`messaged_by`, `messaged_at`).
 
 Every message both ways is kept (`waiting_room_messages`). What someone let in
 wrote shows on their supporter page as the oldest of their notes. It isn't a

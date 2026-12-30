@@ -50,6 +50,9 @@ export type WaitingPerson = {
   decidedBy: string | null;
   decidedAt: Date | null;
   linkSentAt: Date | null;
+  /** The staff member who last opened a chat with them in their own WhatsApp (messagedByStaff), and when. */
+  messagedBy: string | null;
+  messagedAt: Date | null;
   /** Who last answered them, a staff member, by a reply or Nothing to do; none for the site itself, or nobody. */
   dealtBy: string | null;
   /** Let in, and waiting for staff: their newest message came after our newest and after they were last answered. */
@@ -85,7 +88,7 @@ type Row = Omit<WaitingPerson, "messages" | "supporterId" | "answerable"> & {
 
 const COLUMNS = `w.id::int AS id, w.number, w.profile_name AS "profileName", w.came_from AS "cameFrom",
   coalesce(w.asked_at, (SELECT min(m.at) FROM waiting_room_messages m WHERE m.person_id = w.id)) AS "askedAt", w.state, w.held_why AS "heldWhy", w.decided_by AS "decidedBy", w.decided_at AS "decidedAt",
-  w.link_sent_at AS "linkSentAt", w.checking_sent_at AS "checkingSentAt", w.entry_id::int AS "entryId",
+  w.link_sent_at AS "linkSentAt", w.messaged_by AS "messagedBy", w.messaged_at AS "messagedAt", w.checking_sent_at AS "checkingSentAt", w.entry_id::int AS "entryId",
   w.dealt_by AS "dealtBy", coalesce(${TO_ANSWER}, false) AS "toAnswer", ${WAITS_ON_THEM} AS "waitsOnThem",
   ${THEIRS_AT} AS "theirsAt"`;
 
@@ -166,9 +169,8 @@ async function sendLink(person: Row): Promise<boolean> {
 
 /**
  * Lets someone in, by `by` (a staff member) or none (the check), with what
- * they gave: made a form entry, so a supporter, and sent the link, if
- * WhatsApp takes it: not more than a day after they last wrote, when the
- * staff page says it wasn't sent.
+ * they gave: made a form entry, so a supporter. The link is for whoever
+ * calls this to send.
  */
 async function letIn(person: Row, by: string | null, gave: Pick<Checked, "postcode" | "email">): Promise<void> {
   const entryId = await addFormEntry("whatsapp-join", {
@@ -186,8 +188,18 @@ async function letIn(person: Row, by: string | null, gave: Pick<Checked, "postco
      WHERE id = $1`,
     [person.id, by, now(), entryId],
   );
-  await sendLink({ ...person, entryId });
 }
+
+/** Lets someone held or gone quiet in, by staff member `by`, with the postcode and email in what they've said, logged. */
+async function letInAsStaff(person: Row, by: string): Promise<void> {
+  const reply = await theirReply(person.id);
+  const checked = reply ? await checkReply(reply) : null;
+  await letIn(person, by, { postcode: checked?.postcode ?? null, email: checked?.email ?? null });
+  await logChange(by, "let in from waiting room", { personId: person.id });
+}
+
+/** Whether someone waits to be let in: not decided, and not a stray number, which hasn't asked to join. */
+const undecided = (person: Row) => person.state === "held" || person.state === "asked";
 
 /** Holds someone for staff, with the check's why, or none where it couldn't be asked. */
 async function hold(personId: number, why: string | null): Promise<void> {
@@ -214,6 +226,7 @@ async function checkAndDecide(person: Row): Promise<WaitingState> {
   const checked = await checkReply(await theirReply(person.id));
   if (checked?.verdict === "pass" && (await communityLink())) {
     await letIn(person, null, checked);
+    await sendLink(person);
     return "let-in";
   }
   if (
@@ -374,13 +387,31 @@ export type DecisionRefusal = "gone" | "no-link";
 export async function letInByStaff(id: number, by: string): Promise<FormResult<DecisionRefusal>> {
   const person = await personBy("w.id", id);
   if (!person) return refused("gone");
-  // Decided, or a stray number, which hasn't asked to join.
-  if (person.state !== "held" && person.state !== "asked") return { ok: true };
+  if (!undecided(person)) return { ok: true };
   if (!(await communityLink())) return refused("no-link");
-  const reply = await theirReply(person.id);
-  const checked = reply ? await checkReply(reply) : null;
-  await letIn(person, by, { postcode: checked?.postcode ?? null, email: checked?.email ?? null });
-  await logChange(by, "let in from waiting room", { personId: id });
+  await letInAsStaff(person, by);
+  await sendLink(person);
+  await countWaitingRoom();
+  return { ok: true };
+}
+
+/**
+ * Records that staff member `by` opened a chat with person `id` in their own
+ * WhatsApp, to send them the link, and lets them in if they wait to be. Our
+ * number sends nothing. Someone rejected, or a stray number, is left as they
+ * are. Refused if they've gone.
+ */
+export async function messagedByStaff(id: number, by: string): Promise<FormResult<"gone">> {
+  const person = await personBy("w.id", id);
+  if (!person) return refused("gone");
+  if (undecided(person)) await letInAsStaff(person, by);
+  else if (person.state !== "let-in") return { ok: true };
+  await query("UPDATE waiting_room SET messaged_by = $2, messaged_at = $3 WHERE id = $1", [
+    id,
+    by.toLowerCase(),
+    now(),
+  ]);
+  await logChange(by, "message from own WhatsApp in waiting room", { personId: id });
   await countWaitingRoom();
   return { ok: true };
 }
@@ -470,6 +501,8 @@ async function withChats(rows: (Row & { supporterId: number | null })[]): Promis
     decidedBy: row.decidedBy,
     decidedAt: row.decidedAt,
     linkSentAt: row.linkSentAt,
+    messagedBy: row.messagedBy,
+    messagedAt: row.messagedAt,
     dealtBy: row.dealtBy,
     toAnswer: row.toAnswer,
     waitsOnThem: row.waitsOnThem,

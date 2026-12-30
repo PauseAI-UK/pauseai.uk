@@ -7,13 +7,13 @@ import { phoneWords } from "@/lib/phone";
 import { staffTime } from "@/lib/staff-time";
 import { cameFromWords, waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
 import { kindWords } from "@/lib/broadcasts/whatsapp-messages";
-import { chatLink, WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
+import { WAITING_ROOM_PATH, WAITING_STATES, type WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { Waiting } from "@/lib/email/notification-kinds";
 import type { CommunityLink, DecisionRefusal, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
+import MessageFromOwnWhatsApp from "./MessageFromOwnWhatsApp";
 import WaitingAnswer, { type WaitingAnswerActions } from "./WaitingAnswer";
 import Empty from "../ui/Empty";
-import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card, Column } from "../ui/Grid";
 import Rows, { FoldRow } from "../ui/Rows";
 import Shortened, { cutAtWord } from "../ui/Shortened";
@@ -28,6 +28,7 @@ const copy = waitingRoomCopy.page;
 /** The Server Actions the page's buttons send. */
 export type WaitingRoomActions = WaitingAnswerActions & {
   letIn: (form: FormData) => Promise<FormResult<DecisionRefusal>>;
+  messaged: (form: FormData) => Promise<FormResult<"gone">>;
   dismiss: (form: FormData) => Promise<FormResult<"gone">>;
   setLink: (form: FormData) => Promise<FormResult<"not-a-link">>;
 };
@@ -49,26 +50,9 @@ function Decided({ person, organisation }: { person: WaitingPerson; organisation
 }
 
 /**
- * Opens a chat with them in the staff member's own WhatsApp, for someone
- * WhatsApp won't let our number write to: the message that gives the
- * community's link typed, once one is set. The site doesn't see what's sent,
- * so nothing here changes.
- */
-function MessageButton({ person, link }: { person: WaitingPerson; link?: CommunityLink }) {
-  return (
-    <ExternalLink
-      href={chatLink(person.number, link && waitingRoomCopy.texts.link(link.link))}
-      className={buttonClass({ variant: person.state === "let-in" ? "ghost" : "primary", size: "small", fit: true })}
-    >
-      {copy.message}
-    </ExternalLink>
-  );
-}
-
-/**
  * Let in and Dismiss, for someone held or who hasn't replied; not a stray
  * number, which hasn't asked to join. Once WhatsApp won't take the link from
- * our number, a message from the staff member's own is in Let in's place.
+ * our number, a message from the staff member's own, which lets them in, is in its place.
  */
 function Buttons({
   person,
@@ -90,7 +74,7 @@ function Buttons({
           <Refusal />
         </ResultForm>
       ) : (
-        <MessageButton person={person} link={link} />
+        <MessageFromOwnWhatsApp person={person} link={link} messaged={actions.messaged} />
       )}
       <ResultForm action={actions.dismiss} says={{ gone: copy.refused.gone }} atTop={["gone"]}>
         <input type="hidden" name="id" value={person.id} />
@@ -184,7 +168,7 @@ function Person({
             deciding ? (
               <Buttons person={person} link={link} actions={actions} />
             ) : (
-              needsLink(person) && <MessageButton person={person} link={link} />
+              needsLink(person) && <MessageFromOwnWhatsApp person={person} link={link} messaged={actions.messaged} />
             )
           }
         >
@@ -195,7 +179,17 @@ function Person({
           )}
           {person.state === "stray" && <p className={styles.why}>{copy.strayWhy}</p>}
           {person.decidedAt && <Decided organisation={organisation} person={person} />}
-          {person.state === "let-in" && !person.linkSentAt && <p className={styles.quiet}>{copy.linkNotSent}</p>}
+          {person.messagedBy && (
+            <p className={styles.quiet}>
+              <StaffSentence
+                words={(who) => copy.messagedBy(who, staffTime(person.messagedAt!, organisation))}
+                email={person.messagedBy}
+              />
+            </p>
+          )}
+          {person.state === "let-in" && !person.linkSentAt && !person.messagedBy && (
+            <p className={styles.quiet}>{copy.linkNotSent}</p>
+          )}
         </WaitingAnswer>
       </Card>
     </FoldRow>

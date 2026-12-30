@@ -389,7 +389,11 @@ const politicianAddress: LeadOf<"add politician address" | "remove politician ad
  * message it sent.
  */
 const waitingPerson: LeadOf<
-  "answer in waiting room" | "let in from waiting room" | "dismiss from waiting room" | "nothing to do in waiting room"
+  | "answer in waiting room"
+  | "let in from waiting room"
+  | "dismiss from waiting room"
+  | "message from own WhatsApp in waiting room"
+  | "nothing to do in waiting room"
 > = (details, change, organisation) => {
   const person = change.waiting;
   if (!person) return { parts: [copy.gone(String(details.personId))], fields: ["personId", "messageId"] };
@@ -498,6 +502,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "answer in waiting room": waitingPerson,
   "let in from waiting room": waitingPerson,
   "dismiss from waiting room": waitingPerson,
+  "message from own WhatsApp in waiting room": waitingPerson,
   "nothing to do in waiting room": waitingPerson,
   "add press find": none,
   "remove press find": none,

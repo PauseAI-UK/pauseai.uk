@@ -36,6 +36,8 @@ const person = (id: number, more: Partial<WaitingPerson>): WaitingPerson => ({
   decidedBy: null,
   decidedAt: null,
   linkSentAt: null,
+  messagedBy: null,
+  messagedAt: null,
   dealtBy: null,
   toAnswer: false,
   waitsOnThem: false,

@@ -7,7 +7,8 @@ import type { WaitingState } from "@/lib/broadcasts/waiting-room";
 import type { CommunityLink, WaitingPerson } from "@/lib/broadcasts/waiting-room.server";
 import CommunityLinkForm from "./CommunityLinkForm";
 import WaitingRoom, { CommunityLinkButton } from "./WaitingRoom";
-import { exampleCounts } from "./WaitingRoom.examples";
+import MessageFromOwnWhatsApp from "./MessageFromOwnWhatsApp";
+import { exampleCounts, exampleLink } from "./WaitingRoom.examples";
 
 /** The page on tab `state`, showing `people`, with the community's link or none. */
 export function WaitingRoomExample({
@@ -37,6 +38,7 @@ export function WaitingRoomExample({
             counts={exampleCounts}
             actions={{
               letIn: (form) => (log("letIn")(form), Promise.resolve({ ok: true })),
+              messaged: (form) => (log("messaged")(form), Promise.resolve({ ok: true })),
               dismiss: (form) => (log("dismiss")(form), Promise.resolve({ ok: true })),
               setLink: (form) => (log("setLink")(form), Promise.resolve({ ok: true })),
               answer: (id, draftId, body) => (log("answer")(id, draftId, body), Promise.resolve({ ok: true })),
@@ -58,6 +60,21 @@ export function CommunityLinkButtonExample({ link }: { link?: CommunityLink }) {
           organisation={DEFAULT_ORGANISATION}
           link={link}
           setLink={(form) => (log("setLink")(form), Promise.resolve({ ok: true }))}
+        />
+      )}
+    </Logged>
+  );
+}
+
+/** The button to message `person` from the viewer's own WhatsApp, its form logged. */
+export function MessageFromOwnWhatsAppExample({ person }: { person: WaitingPerson }) {
+  return (
+    <Logged>
+      {(log) => (
+        <MessageFromOwnWhatsApp
+          person={person}
+          link={exampleLink}
+          messaged={(form) => (log("messaged")(form), Promise.resolve({ ok: true }))}
         />
       )}
     </Logged>
