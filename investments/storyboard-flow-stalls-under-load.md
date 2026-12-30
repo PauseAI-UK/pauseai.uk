@@ -15,3 +15,4 @@ Keep a failed flow's trace where the next run doesn't overwrite it, and read it 
 ## Hits
 
 - 2026-12-15: `gallery: staff-mailings-events` stalled on the phone for 4.2 minutes in a review at a load of about 30; passed alone in 49 seconds, ~15 min
+- 2026-12-30: "A template's words edited as a new one" (`broadcasts`) waited out its minute on the desktop, in a review with the unit tests running beside it. Its trace, copied by hand before another run could overwrite it, named the step: the flow began its change before the page was watching for the save. Fixed in `savedAfter()`, ~20 min
