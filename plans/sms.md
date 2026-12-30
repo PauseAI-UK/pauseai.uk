@@ -35,6 +35,13 @@ The test of it: adding SMS in step 2 touches only SMS's own module, its entry in
 
 The contract widens to cover everything about texts, and WhatsApp moves behind it, so in step 2 anything SMS doesn't yet provide is a compile error. PauseAI UK's texts work as they do now.
 
+It's four pull requests, each of which works alone:
+
+1. **The send log** ("What became of each message"), with its migration. It fixes a failed waiting-room message showing as sent, so it goes first.
+2. **The contract**: each organisation's text provider, every text through it, and what the writer offers.
+3. **The renames** ("What else changes"), with a small migration.
+4. **WhatsApp's keys** into `organisation_keys`. PauseAI UK's key is pasted into its Keys page first, and deleted from Netlify once texts are seen working.
+
 Each organisation's entry in `lib/organisations.ts` names its text provider: `texts: "whatsapp"` for PauseAI UK, and `texts: "sms"` for March to Freeze AI from step 2. An organisation without one sends no texts. A new text broadcast uses that provider.
 
 ### What every text provider does
