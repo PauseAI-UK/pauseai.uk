@@ -179,9 +179,6 @@
   --text-sm: 14px;
   --text-md: 16px;
   --text-lg: 18px;
-  /* The title of a page whose words are beside a picture (SplitHero), and one that's a sentence. */
-  --text-title: clamp(40px, 6vw, 64px);
-  --text-title-small: clamp(34px, 4vw, 46px);
 
   /* Corners. */
   --radius-sm: 4px;

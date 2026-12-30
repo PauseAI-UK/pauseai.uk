@@ -1,11 +1,39 @@
 /* An open letter's page (OpenLetterPage), its crowd and its form. */
 
-/* It fills the hero's frame, and its tips hang over the edge. */
+/* A dark band, which stops partway down the crowd's panel, so the panel hangs over its foot. */
+.hero {
+  --overhang: 120px;
+
+  padding-top: var(--space-8);
+  background: linear-gradient(var(--charcoal), var(--charcoal)) no-repeat top / 100% calc(100% - var(--overhang));
+  color: var(--white);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-7);
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: var(--space-7);
+}
+
+.hero h1 {
+  flex: 1 1 480px;
+  max-width: 14em;
+  margin: 0;
+  font-size: clamp(34px, 4.6vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
 .crowd {
   position: relative;
-  height: 340px;
-  border-radius: inherit;
+  height: 380px;
+  border-radius: var(--radius-xl);
   background: rgb(var(--amber-rgb));
+  box-shadow: 0 8px 32px var(--shadow-strong);
 }
 
 /* A finger can still scroll the page over it. */
@@ -38,11 +66,9 @@
 }
 
 .ask {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-5);
-  align-items: center;
-  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
 }
 
 .count {
@@ -63,13 +89,16 @@
   align-items: start;
 }
 
-.letter {
-  max-width: 660px;
+.paper {
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 8px 32px var(--shadow);
   font-size: var(--text-lg);
   line-height: 1.65;
 }
 
-.letter p {
+.paper p {
   margin: 0 0 1em;
 }
 
@@ -135,6 +164,22 @@
 @media (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    --overhang: 60px;
+
+    padding-top: var(--space-7);
+  }
+
+  .top {
+    margin-bottom: var(--space-6);
+  }
+
+  .crowd {
+    height: 240px;
   }
 }
 
