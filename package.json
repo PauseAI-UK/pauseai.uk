@@ -52,6 +52,7 @@
     "db:reset": "node scripts/db-reset.mjs",
     "db:schema": "node scripts/db-schema.mjs",
     "icons": "node scripts/icons.mjs",
+    "live": "node scripts/live.mjs",
     "fails-first": "node scripts/fails-first.mjs",
     "whatsapp:verify-token": "node scripts/whatsapp-verify-token.mjs"
   },
