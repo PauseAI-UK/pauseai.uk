@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { wikidataOf } from "@/tests/wikidata";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
 import { importHeld } from "./import-notifications.server";
@@ -350,15 +351,10 @@ describeWithDatabase("importPoliticians", () => {
     );
     let asked = "";
     server.use(
-      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
-        const query = new URLSearchParams(await request.text()).get("query") ?? "";
-        if (query.includes("wdt:P21")) asked = query;
-        return HttpResponse.json({
-          results: {
-            bindings: [{ id: { value: "93001" }, gender: { value: "http://www.wikidata.org/entity/Q6581072" } }],
-          },
-        });
-      }),
+      wikidataOf(
+        [{ id: { value: "93001" }, gender: { value: "http://www.wikidata.org/entity/Q6581072" } }],
+        (query) => (asked = query),
+      ),
     );
     await importPoliticians("ni-assembly", JO);
     expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
@@ -395,18 +391,13 @@ describeWithDatabase("importPoliticians", () => {
     );
     const asked: string[] = [];
     server.use(
-      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
-        const query = new URLSearchParams(await request.text()).get("query") ?? "";
-        if (query.includes("wdt:P21")) asked.push(query);
-        return HttpResponse.json({
-          results: {
-            bindings: ["93001", "93002", "93003", "93004"].map((id) => ({
-              id: { value: id },
-              gender: { value: "http://www.wikidata.org/entity/Q6581072" },
-            })),
-          },
-        });
-      }),
+      wikidataOf(
+        ["93001", "93002", "93003", "93004"].map((id) => ({
+          id: { value: id },
+          gender: { value: "http://www.wikidata.org/entity/Q6581072" },
+        })),
+        (query) => asked.push(query),
+      ),
     );
     await importPoliticians("ni-assembly", JO);
     expect((await people()).map((p) => [p.name, p.salutation, p.toCheck])).toEqual([
@@ -502,15 +493,11 @@ describeWithDatabase("importPoliticians", () => {
     await importPoliticians("senedd", JO);
     let asked = 0;
     server.use(
-      http.post("https://query.wikidata.org/sparql", async ({ request }) => {
-        // Who's Sir or Dame is asked every time; genders only for those who need them.
-        if (new URLSearchParams(await request.text()).get("query")?.includes("wdt:P21")) asked++;
-        return HttpResponse.json({
-          results: {
-            bindings: [{ id: { value: "92002" }, gender: { value: "http://www.wikidata.org/entity/Q6581097" } }],
-          },
-        });
-      }),
+      // Who's Sir or Dame is asked every time; genders only for those who need them.
+      wikidataOf(
+        [{ id: { value: "92002" }, gender: { value: "http://www.wikidata.org/entity/Q6581097" } }],
+        () => asked++,
+      ),
     );
     expect((await importPoliticians("senedd", JO)).status).toBe("unchanged");
     expect(asked).toBe(0);
@@ -541,17 +528,11 @@ describeWithDatabase("importPoliticians", () => {
     const female = { value: "http://www.wikidata.org/entity/Q6581072" };
     const male = { value: "http://www.wikidata.org/entity/Q6581097" };
     server.use(
-      http.post("https://query.wikidata.org/sparql", () =>
-        HttpResponse.json({
-          results: {
-            bindings: [
-              { id: { value: "92004" }, gender: female, surname: { value: "Cooper" } },
-              { id: { value: "92005" }, gender: female, surname: { value: "Long Bailey" } },
-              { id: { value: "92006" }, gender: male, surname: { value: "Iorwerth" } },
-            ],
-          },
-        }),
-      ),
+      wikidataOf([
+        { id: { value: "92004" }, gender: female, surname: { value: "Cooper" } },
+        { id: { value: "92005" }, gender: female, surname: { value: "Long Bailey" } },
+        { id: { value: "92006" }, gender: male, surname: { value: "Iorwerth" } },
+      ]),
       http.get("https://business.senedd.wales/mgwebservice.asmx/GetCouncillorsByWard", () =>
         HttpResponse.text(
           `<wards><ward><wardtitle>Ynys Môn</wardtitle>` +

@@ -18,6 +18,7 @@ import {
 } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { server } from "@/tests/fixtures/msw";
+import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { conferenceCopy } from "./copy";
 import { createConference } from "./records.server";
@@ -134,7 +135,7 @@ function lumaDecides(fails: string[] = []) {
       sent.push(body);
       return fails.includes(body.guest_id) ? new HttpResponse("Down", { status: 500 }) : HttpResponse.json({});
     }),
-    http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})),
+    http.post("https://public-api.luma.com/v1/events/guests/add", () => lumaGuestsAdded()),
   );
   return sent;
 }

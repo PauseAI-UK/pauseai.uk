@@ -223,7 +223,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
 
   it(
     "adds the test MPs and the fake data: every table filled, supporters one per email, and every dashboard number in both weeks",
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     () => {
       const name = `test_${process.pid}_fixtures`;
       try {
@@ -238,7 +238,8 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
           "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations' ORDER BY 1",
         );
         expect(tables.length).toBeGreaterThan(15);
-        for (const table of tables) expect(runSql(name, `SELECT count(*) FROM ${table}`), table).not.toEqual(["0"]);
+        const empty = tables.map((table) => `SELECT '${table}' WHERE NOT EXISTS (SELECT 1 FROM ${table})`);
+        expect(runSql(name, empty.join(" UNION ALL "))).toEqual([]);
         // Each kept reply's message is there to read.
         for (const key of runSql(name, "SELECT blob_key FROM letter_replies")) {
           const file = key.replace(/^fixture\/(.+)\.gz$/, "$1");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { lumaEventPage } from "@/tests/luma-answers";
 import { pausefest } from "@/lib/content/pauseai-uk/pausefest";
 import { getPauseFestLive } from "./pausefest.server";
 
@@ -17,10 +18,10 @@ describe("getPauseFestLive", () => {
     expect(live[hidden.lumaId]).toEqual({ time: "6–9pm", going: null });
   });
 
-  it("gives no time when Luma gives no end", async () => {
-    const event = { name: "", start_at: "2026-11-20T18:00:00.000Z", timezone: "Europe/London" };
-    server.use(http.get(EVENT, () => HttpResponse.json({ event, guest_count: 1, featured_guests: [] })));
-    expect((await getPauseFestLive())[events[0].lumaId]).toEqual({ time: null, going: null });
+  it("gives no time when Luma gives an end that isn't a moment", async () => {
+    const shown = events.find((event) => !event.hideGuests)!;
+    server.use(http.get(EVENT, () => lumaEventPage({ guest_count: 1 }, { end_at: "later" })));
+    expect((await getPauseFestLive())[shown.lumaId]).toEqual({ time: null, going: { count: 1, guests: [] } });
   });
 
   it("gives nothing when Luma errs", async () => {

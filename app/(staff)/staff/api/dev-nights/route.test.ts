@@ -6,6 +6,7 @@ import { conferenceForSignup, signUp } from "@/lib/conferences/signups.server";
 import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
+import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { requestCookies } from "@/tests/next-headers";
 import { downloadAs } from "@/tests/staff-download";
 import { PAUSECON_SLUG } from "@/lib/conferences/pausecon-uk-2027";
@@ -48,7 +49,7 @@ describeWithDatabase("GET /staff/api/dev-nights", () => {
     vi.stubEnv("LUMA_API_KEY", "key");
     vi.stubEnv("POSTMARK_SERVER_TOKEN", "server-token");
     server.use(
-      http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})),
+      http.post("https://public-api.luma.com/v1/events/guests/add", () => lumaGuestsAdded()),
       http.post("https://api.postmarkapp.com/email", () => HttpResponse.json({ ErrorCode: 0, MessageID: "m" })),
     );
   });

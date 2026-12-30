@@ -15,6 +15,7 @@ import {
 } from "./supporters";
 import { supportersCopy } from "./copy";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 
 it("counts a sign-up for any march as signing up for a march", () => {
   expect(signedUpForMarch(["luma", "march-2026-11"])).toBe(true);
@@ -62,26 +63,20 @@ it("gives the supporter at their own ID, and redirects a merged one's old ID to 
 
 it("shows of an organisation's other parts only those it has", () => {
   expect(supporterShows(PAUSEAI_UK_ORGANISATION)).toEqual({ events: true, letters: true, mps: true, broadcasts: true });
-  // March to Freeze AI has Events and Broadcasts of them.
-  const alliance = ALLIANCE_ORGANISATION;
-  expect(supporterShows(alliance)).toEqual({ events: true, letters: false, mps: false, broadcasts: true });
-  const some: Organisation = { ...alliance, parts: ["supporters", "outreach/events"] };
+  expect(supporterShows(WITH_BROADCASTS)).toEqual({ events: true, letters: false, mps: false, broadcasts: true });
+  const some: Organisation = { ...WITH_BROADCASTS, parts: ["supporters", "outreach/events"] };
   expect(supporterShows(some)).toEqual({ events: true, letters: true, mps: false, broadcasts: true });
 });
 
 it("gives an organisation's supporters the activities whose job it runs, whose part it has, or one of whose forms it has", () => {
-  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, [])).toEqual(["lumaContact", "registered"]);
-  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, ["march-2027-02", "bulk-upload"])).toEqual([
+  expect(supporterBadgesOf(WITH_BROADCASTS, [])).toEqual(["lumaContact", "registered"]);
+  expect(supporterBadgesOf(WITH_BROADCASTS, ["march-2027-02", "bulk-upload"])).toEqual([
     "lumaContact",
     "registered",
     "march",
   ]);
   // One with the form to be told of a march nearby has its lozenge, apart from a march sign-up's.
-  expect(supporterBadgesOf(ALLIANCE_ORGANISATION, ["march-interest"])).toEqual([
-    "lumaContact",
-    "registered",
-    "marchNearby",
-  ]);
+  expect(supporterBadgesOf(WITH_BROADCASTS, ["march-interest"])).toEqual(["lumaContact", "registered", "marchNearby"]);
   const more: Organisation = {
     ...ALLIANCE_ORGANISATION,
     globalChapter: true,

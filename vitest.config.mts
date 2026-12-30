@@ -1,8 +1,9 @@
 import { configDefaults, defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import path from "node:path";
-// With its extension, and written in TypeScript that Node can strip, as
+// With their extensions, and written in TypeScript that Node can strip, as
 // scripts/test-changed.mjs loads this file in Node itself.
+import { BROWSER_PACKAGES } from "./tests/browser-packages.mts";
 import { HungFiles } from "./tests/hung-files.mts";
 
 // Two projects, one coverage report (see docs/testing.md):
@@ -74,44 +75,7 @@ export default defineConfig({
             "next/script": path.resolve(import.meta.dirname, "node_modules/next/dist/esm/client/script.js"),
           },
         },
-        // Pre-bundle every browser dependency up front. If Vite discovers one
-        // mid-run it re-optimises, which can load a second copy of React into
-        // the page or lose track of the test runner.
-        optimizeDeps: {
-          include: [
-            "react",
-            "react-dom",
-            "react-dom/client",
-            "react-dom/server",
-            "client-only",
-            "react/jsx-dev-runtime",
-            "next/link",
-            "next/form",
-            "next/image",
-            "next/navigation",
-            "next/script",
-            "next/dist/client/components/is-next-router-error",
-            "next/dist/client/components/not-found",
-            "next/dist/client/components/redirect",
-            "next/dist/client/components/unrecognized-action-error",
-            "vitest-browser-react",
-            "d3-geo",
-            "topojson-client",
-            "pdf-lib",
-            "jszip",
-            "libphonenumber-js",
-            "qrcode-generator",
-            "jsqr",
-            "rough-notation",
-            "@tiptap/react",
-            "@tiptap/starter-kit",
-            "@tiptap/extension-blockquote",
-            "@tiptap/pm/model",
-            "@tiptap/pm/state",
-            "@tiptap/pm/transform",
-            "unpdf",
-          ],
-        },
+        optimizeDeps: { include: BROWSER_PACKAGES },
         test: {
           name: "browser",
           include: ["**/*.browser.test.{ts,tsx}"],
@@ -135,6 +99,8 @@ export default defineConfig({
             // No address but this machine's resolves, so a test that loads a real page from the internet, as an
             // iframe given a real src does, fails at once on every run, rather than now and then as the network allows.
             provider: playwright({
+              // A click or a fill of what isn't there fails in this long, naming it, rather than at the test's own limit.
+              actionTimeout: 10_000,
               launchOptions: { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] },
             }),
             headless: true,

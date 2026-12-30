@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { lumaEventPage } from "@/tests/luma-answers";
+import { takeRefused } from "@/tests/refused-answers";
 import { currentOrganisation, givenOrganisation } from "@/lib/server/organisation.server";
 import { registerProblemKeeper } from "@/lib/server/problems.server";
 import { MARCHES } from "@/lib/marches";
@@ -109,11 +111,7 @@ describe("marchGuests", () => {
     server.use(
       http.get("https://api.lu.ma/event/get", ({ request }) => {
         asked = new URL(request.url).searchParams.get("event_api_id");
-        return HttpResponse.json({
-          event: { name: "", start_at: "", end_at: "", timezone: "" },
-          guest_count: 1,
-          featured_guests: [{ name: "Jane Fixture", avatar_url: null }],
-        });
+        return lumaEventPage({ guest_count: 1, featured_guests: [{ name: "Jane Fixture", avatar_url: null }] });
       }),
     );
     expect(await marchGuests(id)).toEqual([{ name: "Jane Fixture", avatar: null }]);
@@ -162,11 +160,7 @@ function pageOf(event: object | undefined, asked: { event?: string | null } = {}
   server.use(
     http.get("https://api.lu.ma/event/get", ({ request }) => {
       asked.event = new URL(request.url).searchParams.get("event_api_id");
-      return HttpResponse.json({
-        event: event && { name: "", timezone: "", ...event },
-        guest_count: 1,
-        featured_guests: [],
-      });
+      return lumaEventPage({}, event ? { name: "", timezone: "", ...event } : null);
     }),
   );
 }
@@ -227,10 +221,17 @@ describe("marchNow", () => {
   });
 
   it.each([
+    ["no event", undefined],
+    ["no start", { start_at: undefined, end_at: "2027-04-10T14:00:00Z" }],
+    ["no end", { start_at: "2027-04-10T11:00:00Z", end_at: undefined }],
+  ])("is as written when Luma gives %s", async (_what, event) => {
+    pageOf(event);
+    expect(await marchNow("uk-2027-04")).toEqual(london);
+    expect(takeRefused()).toHaveLength(1);
+  });
+
+  it.each([
     ["Luma errs", null],
-    ["Luma gives no event", undefined],
-    ["its start is missing", { end_at: "2027-04-10T14:00:00Z" }],
-    ["its end is missing", { start_at: "2027-04-10T11:00:00Z" }],
     ["its end isn't after its start", { start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T11:00:00Z" }],
     ["a time isn't a moment", { start_at: "soon", end_at: "2027-04-10T14:00:00Z" }],
   ])("is as written when %s", async (_what, event) => {
@@ -269,15 +270,7 @@ describe("freezeMarchesNow", () => {
     server.use(
       http.get("https://api.lu.ma/event/get", ({ request }) =>
         new URL(request.url).searchParams.get("event_api_id") === MARCHES["uk-2027-04"].lumaEventId
-          ? HttpResponse.json({
-              event: {
-                name: "",
-                start_at: "2027-04-10T11:00:00Z",
-                end_at: "2027-04-10T14:00:00Z",
-                timezone: "Europe/London",
-              },
-              featured_guests: [],
-            })
+          ? lumaEventPage({}, { name: "", start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" })
           : new HttpResponse(null, { status: 500 }),
       ),
     );

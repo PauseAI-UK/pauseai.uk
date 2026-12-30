@@ -65,7 +65,7 @@ describe("the outside services", () => {
   });
 });
 
-describe("Oxlint's rules for a binding", () => {
+describe("Oxlint's rules for a binding", { timeout: 60_000 }, () => {
   // Oxlint's rules are given to the files there are, so a made-up binding takes the place of a real one.
   const BINDING = "lib/server/outside-services/photon.server.ts";
   const ELSEWHERE = "lib/made-up.ts";

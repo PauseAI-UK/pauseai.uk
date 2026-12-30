@@ -8,6 +8,7 @@ import { emailCopy } from "./copy";
 import MyGmail from "./MyGmail";
 import { MyGmailExample } from "./MyGmail.gallery.client";
 import { shellCopy } from "../shell/copy";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 
 const gmail = emailCopy.gmail;
 
@@ -145,14 +146,14 @@ describe("MyGmail, on what's kept from your Gmail", () => {
     };
     const props = { account, outcome: "", disconnect: vi.fn() };
     const { rerender } = await render(
-      <MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="hello@marchtofreeze.ai" sendsBroadcasts />,
+      <MyGmail organisation={WITH_BROADCASTS} {...props} me="hello@marchtofreeze.ai" sendsBroadcasts />,
     );
     await says(emailCopy.gmail.notKeptBroadcastsAlone.before);
     await expect
       .element(link(shellCopy.nav.parts["supporters/broadcasts"]))
       .toHaveAttribute("href", "/staff/supporters/broadcasts");
     expect(link(shellCopy.nav.parts["politicians/mailings"]).query()).toBeNull();
-    await rerender(<MyGmail organisation={ALLIANCE_ORGANISATION} {...props} me="jo@marchtofreeze.ai" />);
+    await rerender(<MyGmail organisation={WITH_BROADCASTS} {...props} me="jo@marchtofreeze.ai" />);
     expect(link(shellCopy.nav.parts["supporters/broadcasts"]).query()).toBeNull();
     expect(document.querySelector("em")).toBeNull();
   });

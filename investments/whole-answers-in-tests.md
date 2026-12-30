@@ -4,15 +4,14 @@ Size: S. Kind: tools.
 
 ## Problem
 
-A test that stands in for an outside service writes the answer itself, with the few fields it's about. The service's shape needs every field the site reads, so a new required field means completing the answer in each test that has one. Luma's calendar events and guests, and Postmark's inbound emails, have a helper that fills in the rest (`lib/server/fixtures/luma-shapes.ts`, `tests/postmark-webhooks.ts`). Other services, and Luma's public event page, have none.
+A test that stands in for an outside service writes the answer itself, with the few fields it's about, but the service's shape needs every field the site reads. So a new required field means completing the answer in each test that has one. Luma's events, guests and event pages, Wikidata's people and Postmark's inbound emails have a helper that fills in the rest (`docs/testing.md`, "Mocking"). Gmail, WhatsApp, CiviCRM, Postmark's own API, postcodes.io and the rest have none, or one inside a single test file.
 
-An answer that's missing a field can also pass its test for the wrong reason: a test that expects nothing back gets it because the whole answer was refused, whatever the test is about.
+A test whose answer is refused, and that would pass for the wrong reason, fails (`tests/refused-answers.ts`), so this costs time rather than hiding anything.
 
 ## Fix
 
-Give each service whose answers tests write out a helper like Luma's, one whole answer with what the test says laid over it, typed by the service's shape so a new field is a type error in the helper alone. Then have a test that logs a shape's refusal fail unless it says it expects one.
+Give a service a helper like Luma's when a field is next added to its shape: one whole answer, with what the test says laid over it.
 
 ## Hits
 
 - 2026-12-23: completed services' answers by hand in about 40 test files when each answer got a shape
-- 2026-12-23: three tests passed only because their answer was refused whole, found by reading a CI log

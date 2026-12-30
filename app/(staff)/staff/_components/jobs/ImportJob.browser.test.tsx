@@ -6,7 +6,7 @@ import {
   type Organisation,
 } from "@/lib/organisations";
 import { staffPartAt } from "@/lib/staff-sections";
-import { WITHOUT_EVENTS } from "@/tests/organisations";
+import { WITHOUT_EVENTS, WITH_BROADCASTS } from "@/tests/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -385,11 +385,11 @@ describe("ImportJobPage", () => {
         await unmount();
       }
     }
-    // March to Freeze AI runs the tidying, and has no mailings, so its list leaves their drafts out.
+    // An organisation that runs the tidying and has no mailings: its list leaves their drafts out.
     const { container } = await render(
       <ImportJobPage
         waiting={false}
-        organisation={ALLIANCE_ORGANISATION}
+        organisation={WITH_BROADCASTS}
         job="tidy-logs"
         runs={[]}
         run={vi.fn()}
@@ -415,7 +415,7 @@ describe("ImportJobPage", () => {
     );
   });
 
-  it("says March to Freeze AI's sending sends its broadcasts, and its Gmail reading reads their replies, as it has no mailings", async () => {
+  it("says, at an organisation with broadcasts and no mailings, that the sending sends its broadcasts, and the Gmail reading reads their replies", async () => {
     const intro = async (job: ImportJob, organisation: Organisation) => {
       const { container, unmount } = await render(
         <ImportJobPage
@@ -432,17 +432,17 @@ describe("ImportJobPage", () => {
       await unmount();
       return text;
     };
-    expect(await intro("send-mailings", ALLIANCE_ORGANISATION)).toBe(
+    expect(await intro("send-mailings", WITH_BROADCASTS)).toBe(
       [jobsCopy.sending.intro.before, jobsCopy.sending.introLast.link, jobsCopy.sending.list.end].join(""),
     );
-    expect(await intro("read-gmail", ALLIANCE_ORGANISATION)).toBe(
+    expect(await intro("read-gmail", WITH_BROADCASTS)).toBe(
       Object.values(jobsCopy.gmailReading.introBroadcasts).join(""),
     );
     expect(await intro("read-gmail", PAUSEAI_UK_ORGANISATION)).toBe(
       Object.values(jobsCopy.gmailReading.intro).join(""),
     );
     // A job that isn't a list keeps the words of a place the organisation hasn't, unlinked.
-    expect(await intro("import-edm", ALLIANCE_ORGANISATION)).toContain(jobsCopy.edm.introThen.link);
+    expect(await intro("import-edm", WITH_BROADCASTS)).toContain(jobsCopy.edm.introThen.link);
   });
 
   it("says each link of a job's description leads to the place its address is at", () => {

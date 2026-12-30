@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { hashOf } from "@/lib/supporters/preference-links.server";
 import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
+import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { notifications } from "@/tests/notifications";
 import { PAUSECON_SLUG } from "./pausecon-uk-2027";
 import { decideBed, keepNights, nightsLinkOf, nightsPath } from "./beds.server";
@@ -74,7 +75,7 @@ beforeEach(() => {
   vi.stubEnv("LUMA_API_KEY", "key");
   vi.stubEnv("FIXTURE_NOW", "2027-01-04T19:02:00.000Z");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
+  server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => lumaGuestsAdded()));
 });
 
 afterEach(() => {

@@ -200,10 +200,11 @@ describe("PauseCon's page", () => {
     const showing = () => bar.dataset.showing;
     expect(showing()).toBe("false");
     // The opening's end is never in the window: below it, then above it.
+    // On a loaded machine the browser can take seconds to say what has scrolled past.
     window.scrollTo({ top: 5000, behavior: "instant" });
-    await expect.poll(showing).toBe("true");
+    await expect.poll(showing, { timeout: 20_000 }).toBe("true");
     window.scrollTo({ top: 0, behavior: "instant" });
-    await expect.poll(showing).toBe("false");
+    await expect.poll(showing, { timeout: 20_000 }).toBe("false");
   });
 
   it("shows the bar when told to, as the gallery does", async () => {

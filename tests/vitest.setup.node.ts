@@ -4,7 +4,8 @@
 // they take from the global as they load.
 import "next/dist/server/node-environment-baseline";
 import { afterAll, afterEach, beforeAll, inject, vi } from "vitest";
-import { server } from "./fixtures/msw";
+import { server, takeUnanswered } from "./fixtures/msw";
+import { takeRefused } from "./refused-answers";
 import { count, JIT_ABOVE_COST, keepTally, priceQueries, tooCostly, type Priced, type Tally } from "./query-costs";
 import { LETTERS_INBOX } from "@/lib/server/fixtures/fixture-env.mjs";
 import { resetFlowLuma } from "@/lib/server/fixtures/flow-luma";
@@ -49,11 +50,40 @@ vi.mock("@/lib/server/organisation-keys.server", async (importOriginal) => {
   return { ...keys, organisationKey: async (service: KeyService) => keys.environmentKey(service) };
 });
 
+// Each error the site reports or keeps is looked at for an answer of a test's
+// own that it refused (tests/refused-answers.ts).
+vi.mock("@/lib/server/problems.server", async (importOriginal) => {
+  const problems = await importOriginal<typeof import("@/lib/server/problems.server")>();
+  const { seeRefused } = await import("./refused-answers");
+  return {
+    ...problems,
+    problem: (...[reported, error, options]: Parameters<typeof problems.problem>) => {
+      seeRefused(error);
+      problems.problem(reported, error, options);
+    },
+    keptError: (error: unknown) => {
+      seeRefused(error);
+      return problems.keptError(error);
+    },
+  };
+});
+
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   // Each test starts with the fixture's calendar alone, whatever the one before gave the fake or added to it.
   resetFlowLuma();
+  // Both taken before either fails the test, so neither is left for the next.
+  const asked = takeUnanswered();
+  const refused = takeRefused();
+  if (asked.length > 0)
+    throw new Error(
+      `The test asked for what no fixture answers. Answer it with server.use(), or in lib/server/fixtures/fakes/:\n${asked.join("\n")}`,
+    );
+  if (refused.length > 0)
+    throw new Error(
+      `The site refused an answer the test gave it, and carried on. Give it every field the site reads, or take it with takeRefused() (tests/refused-answers.ts):\n${refused.join("\n")}`,
+    );
 });
 afterAll(() => server.close());
 

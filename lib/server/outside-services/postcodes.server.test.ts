@@ -3,6 +3,7 @@ import { inRun } from "@/lib/server/run-store.server";
 import { postcodesProblems } from "./postcodes-copy";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { takeRefused } from "@/tests/refused-answers";
 import {
   constituencyForPostcode,
   placeFor,
@@ -84,6 +85,7 @@ describe("constituencyForPostcode", () => {
     // So is an answer without a field it reads.
     server.use(http.get(POSTCODES, () => HttpResponse.json({ result: postcode({ codes: undefined }) })));
     expect(await looked()).toEqual(failed);
+    expect(takeRefused()).toHaveLength(1);
   });
 });
 
