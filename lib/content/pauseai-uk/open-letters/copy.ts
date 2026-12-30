@@ -22,7 +22,7 @@ export const openLetterCopy = {
     emailHint: "We'll email you a link to confirm your signature. Your address is never shown.",
     college: "College",
     chooseCollege: "Choose your college",
-    noCollege: "⁂ No college",
+    noCollege: "No college",
     role: "I am a",
     chooseRole: "Choose one",
     roles: {
