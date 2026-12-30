@@ -118,6 +118,26 @@ it("puts a student's card on the side with room for it", async () => {
   expect(await sidesFrom(box.width * 0.6, box.width)).toEqual(["left"]);
 });
 
+it("shows a student's card in dark words, over the dark band's white ones", async () => {
+  lessMotion(true);
+  const signatures = { count: 1, named: [{ number: 1, name: "Jane Smith", college: "Newnham" }] };
+  const { container } = await render(<OpenLetterPage name="cambridge" signatures={signatures} ask={vi.fn()} />);
+  await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
+  const canvas = container.querySelector("canvas")!;
+  const box = canvas.getBoundingClientRect();
+  let tip: HTMLElement | null = null;
+  for (let y = 0; y < box.height && !tip; y += 12) {
+    for (let x = 0; x < box.width && !tip; x += 12) {
+      const at = { clientX: box.left + x, clientY: box.top + y, bubbles: true };
+      canvas.dispatchEvent(new PointerEvent("pointerdown", at));
+      await Promise.resolve();
+      tip = container.querySelector<HTMLElement>("p[data-side]");
+    }
+  }
+  const { color, backgroundColor } = getComputedStyle(tip!);
+  expect(color).not.toBe(backgroundColor);
+});
+
 it("walks the crowd in, saying whose they are only once they've arrived", async () => {
   lessMotion(false);
   const { container } = await render(<Crowd spells={cambridgeLetter.spells} signatures={exampleSignatures} />);
