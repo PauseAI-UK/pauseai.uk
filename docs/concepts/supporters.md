@@ -281,16 +281,16 @@ domains whose addresses can sign, and its form, one for each letter.
 
 Filling in the form makes no form entry. It keeps a request
 (`open_letter_requests`) and emails the address a link, which works for 7
-days. Opening the link makes the form entry, with a row of
+days. The button on the page it opens makes the form entry, with a row of
 `open_letter_signatures` for the college, what they are at the university and
 whether their name shows. So nobody is a supporter, nor counted on the page,
-until the link sent to their address has been opened. The link goes on
-working till it runs out, as some mail systems open every link in an email
-before the person does. The nightly tidying deletes requests whose links have
-run out.
+until someone with the link has pressed it. Opening the link does nothing by
+itself, as some mail systems open every link in an email to check it. The
+link goes on working till it runs out, and the nightly tidying then deletes
+the request.
 
 The link proves the address, not the name, the college or the role. An
-address signs a letter once, however often its links are opened. The form's
+address signs a letter once, however often its links are used. The form's
 answer is the same for an address that has signed, as whether someone has
 signed is theirs to know.
 

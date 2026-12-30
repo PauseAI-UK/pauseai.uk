@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ButtonLink } from "@/components/ui/Button";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/Field";
 import { useSave } from "@/components/ui/useSave";
 import type { OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
@@ -10,10 +10,10 @@ import type { OpenLetter, SigningDone } from "@/lib/open-letters/open-letters";
 import styles from "./OpenLetter.module.css";
 
 /**
- * The page the emailed link opens, which confirms their signature as it
- * opens, then thanks them; or, once the link no longer `works`, says so. The
- * browser confirms it, not the server as it draws the page, so a mail
- * system that only fetches the links in an email signs nothing.
+ * The page the emailed link opens, whose button confirms their signature,
+ * then thanks them; or, once the link no longer `works`, says so. It takes a
+ * button because some mail systems open every link in an email to check it,
+ * a few in a real browser, which would confirm for someone who never asked.
  */
 export default function ConfirmSignature({
   name,
@@ -29,12 +29,7 @@ export default function ConfirmSignature({
   sign: (name: OpenLetterName, token: string) => Promise<SigningDone>;
 }) {
   const [result, setResult] = useState<SigningDone>();
-  const [send, , failed] = useSave(sign, { done: setResult });
-  useEffect(() => {
-    if (works) send(name, token);
-    // Once, as the page opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [send, sending, failed] = useSave(sign, { done: setResult });
   if (!works || result?.ok === false) {
     return (
       <>
@@ -52,6 +47,11 @@ export default function ConfirmSignature({
       <>
         <h1>{copy.meta.title(university)}</h1>
         {failed && <FieldError announce="alert">{copy.form.failed}</FieldError>}
+        <div className={styles.next}>
+          <Button variant="primary" size="large" pending={sending} onClick={() => send(name, token)}>
+            {copy.confirm}
+          </Button>
+        </div>
       </>
     );
   }

@@ -97,9 +97,13 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   const sent = newestEmailTo(email)!;
   await emailFrame(page, sent, "The email with her link");
 
-  story("Opening the link confirms her signature.");
+  story("The link opens a page with a button, which confirms her signature.");
   const path = new RegExp(`${letter.path}/sign/[\\w-]+`).exec(sent.TextBody)![0];
   await page.goto(`${BASE}${path}`);
+  await expect(page.getByRole("button", { name: copy.confirm })).toBeVisible();
+  await frame(page, "The page her link opens");
+  await hydrated(page);
+  await page.getByRole("button", { name: copy.confirm }).click();
   await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
   await frame(page, "Signed");
   await page.getByRole("link", { name: copy.done.back }).click();
@@ -123,6 +127,8 @@ test("A signature on a supporter's page", async ({ page, flowDatabase }) => {
     expires_at: "2100-01-01",
   });
   await page.goto(`${BASE}${letter.path}/sign/${token}`);
+  await hydrated(page);
+  await page.getByRole("button", { name: copy.confirm }).click();
   await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
 
   story("Staff open her page, and see her college and that her name shows on the letter's page.");

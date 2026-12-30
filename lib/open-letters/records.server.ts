@@ -126,8 +126,8 @@ export async function linkWorks(letter: OpenLetter, token: string): Promise<bool
 
 /**
  * Signs `letter` with a link's token. The link goes on working until it runs
- * out, as a mail system may open it before the person does, but an address
- * signs once, however many links it was sent and however often they're opened.
+ * out, but an address signs once, however many links it was sent and however
+ * often they're used.
  */
 export async function sign(letter: OpenLetter, token: string): Promise<SigningDone> {
   const signed = await transaction(async (db) => {
