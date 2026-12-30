@@ -30,6 +30,7 @@ import {
   exampleLumaResult,
   exampleRun,
 } from "../app/(staff)/staff/_components/jobs/RunList.examples";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 
 it("knows the jobs", () => {
   expect(isImportJob("import-parliament")).toBe(true);
@@ -163,10 +164,10 @@ it("gives each job a page of its own, and finds the job from its page's slug", (
   expect(organisationsRunning("import-civicrm", [some, ALLIANCE_ORGANISATION])).toEqual([some]);
   expect(organisationsRunning("import-luma", [some, PAUSEAI_UK_ORGANISATION])).toEqual([PAUSEAI_UK_ORGANISATION]);
   expect(jobsOf(some)).toEqual(["import-civicrm", "tidy-logs"]);
-  // PauseAI UK has every job but the list of postal codes, and March to Freeze AI the list, Luma, Gmail, the sending and
-  // the tidying.
+  // PauseAI UK has every job but the list of postal codes, and one in the US with Broadcasts the list, Luma, Gmail,
+  // the sending and the tidying.
   expect(jobsOf(PAUSEAI_UK_ORGANISATION)).toEqual(IMPORT_JOBS.filter((job) => job !== "import-postal-codes"));
-  expect(jobsOf(ALLIANCE_ORGANISATION)).toEqual([
+  expect(jobsOf(WITH_BROADCASTS)).toEqual([
     "import-luma",
     "read-gmail",
     "send-mailings",

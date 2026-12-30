@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { conferenceToEdit } from "@/lib/conferences/records.server";
 import { watchersOf } from "@/lib/email/watchers.server";
 import { query } from "@/lib/server/db.server";
@@ -136,7 +137,7 @@ describeWithDatabase("the conference pages' Server Actions", () => {
 
   it("decides a bed at a conference, for any staff member; throws on a decision that's neither", async () => {
     vi.stubEnv("LUMA_API_KEY", "key");
-    server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
+    server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => lumaGuestsAdded()));
     await notifications();
     await expectRedirect(() => newConference(form({ ...PAUSECON, slug: PAUSECON_SLUG })));
     await signUp((await conferenceForSignup(PAUSECON_SLUG))!, "pausecon-london-2027", {

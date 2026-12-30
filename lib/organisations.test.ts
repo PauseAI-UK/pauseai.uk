@@ -29,6 +29,7 @@ import {
   ALLIANCE_ORGANISATION,
   type Organisation,
 } from "./organisations";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 
 describe("the organisations", () => {
   it("each have an id and addresses of their own", () => {
@@ -53,18 +54,18 @@ describe("the organisations", () => {
     expect(hasPart(some, "admin/errors")).toBe(true);
     expect(hasPart(some, "supporters/broadcasts")).toBe(false);
     expect(hasPart(PAUSEAI_UK_ORGANISATION, "supporters/broadcasts")).toBe(true);
-    expect(hasPart(ALLIANCE_ORGANISATION, "supporters/people")).toBe(true);
-    expect(hasPart(ALLIANCE_ORGANISATION, "supporters/campaigns")).toBe(false);
+    expect(hasPart(WITH_BROADCASTS, "supporters/people")).toBe(true);
+    expect(hasPart(WITH_BROADCASTS, "supporters/campaigns")).toBe(false);
   });
 
   it("have a place by having its part, and the dashboard and Your account by having any staff pages", () => {
-    expect(hasPlace(ALLIANCE_ORGANISATION, "admin/keys")).toBe(true);
-    expect(hasPlace(ALLIANCE_ORGANISATION, "admin/sent-emails")).toBe(true);
-    expect(hasPlace(ALLIANCE_ORGANISATION, "supporters/blocked-addresses")).toBe(true);
-    expect(hasPlace(ALLIANCE_ORGANISATION, "supporters/campaigns")).toBe(false);
-    expect(hasPlace(ALLIANCE_ORGANISATION, "me")).toBe(true);
-    expect(hasPlace(ALLIANCE_ORGANISATION, "dashboard")).toBe(true);
-    expect(hasPlace({ ...ALLIANCE_ORGANISATION, parts: [] }, "me")).toBe(false);
+    expect(hasPlace(WITH_BROADCASTS, "admin/keys")).toBe(true);
+    expect(hasPlace(WITH_BROADCASTS, "admin/sent-emails")).toBe(true);
+    expect(hasPlace(WITH_BROADCASTS, "supporters/blocked-addresses")).toBe(true);
+    expect(hasPlace(WITH_BROADCASTS, "supporters/campaigns")).toBe(false);
+    expect(hasPlace(WITH_BROADCASTS, "me")).toBe(true);
+    expect(hasPlace(WITH_BROADCASTS, "dashboard")).toBe(true);
+    expect(hasPlace({ ...WITH_BROADCASTS, parts: [] }, "me")).toBe(false);
   });
 
   it("have staff pages by having a part", () => {

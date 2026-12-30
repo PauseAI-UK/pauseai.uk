@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { http, HttpResponse } from "msw";
+import { http } from "msw";
 import { decideBed } from "@/lib/conferences/beds.server";
 import { createConference } from "@/lib/conferences/records.server";
 import { pauseConNightsLink, pauseConNightsOpened } from "@/lib/conferences/pausecon-nights.server";
@@ -8,6 +8,7 @@ import { pauseConNightsCopy as copy } from "@/lib/content/pauseai-uk/pausecon-ni
 import { query } from "@/lib/server/db.server";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
+import { lumaGuestsAdded } from "@/tests/luma-answers";
 import { notifications } from "@/tests/notifications";
 import { POST } from "./route";
 
@@ -54,7 +55,7 @@ const answers = { emergency: "Sam Smith, 07700 900456", nights: ["2027-02-27"], 
 beforeEach(() => {
   vi.stubEnv("LUMA_API_KEY", "key");
   vi.stubEnv("FIXTURE_NOW", "2027-01-20T10:00:00.000Z");
-  server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => HttpResponse.json({})));
+  server.use(http.post("https://public-api.luma.com/v1/events/guests/add", () => lumaGuestsAdded()));
 });
 afterEach(() => vi.unstubAllEnvs());
 

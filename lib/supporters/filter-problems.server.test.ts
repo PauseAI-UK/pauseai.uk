@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { supportersFilterProblems } from "./filter-problems.server";
 
@@ -61,7 +62,7 @@ describeWithDatabase("supportersFilterProblems", () => {
 
   it("checks a filter's activities against those the organisation's supporters can have", async () => {
     expect(await supportersFilterProblems({ params: { activity: ["member", "paper", "march"] } })).toEqual([]);
-    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+    await inOrganisation(WITH_BROADCASTS, async () => {
       expect(await supportersFilterProblems({ params: { activity: ["march", "paper", "!lumaContact"] } })).toEqual([]);
       expect(await supportersFilterProblems({ params: { activity: ["member", "!letter", "whatsapp"] } })).toEqual([
         "activity=member",

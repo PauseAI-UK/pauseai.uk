@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
+import { takeRefused } from "@/tests/refused-answers";
 import { inRun } from "@/lib/server/run-store.server";
 import { wholeLumaEvent } from "@/lib/server/fixtures/luma-shapes";
 import { lumaProblems } from "./luma-copy";
@@ -203,6 +204,7 @@ describe("getEvents", () => {
         why: run.problems.map((problem) => problem.said),
       })),
     ).toEqual({ events: null, why: [expect.stringContaining("entries.0.start_at")] });
+    expect(takeRefused()).toHaveLength(1);
   });
 
   it("gives null when Luma rejects the key", async () => {

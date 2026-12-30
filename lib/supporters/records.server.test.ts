@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
+import { WITH_BROADCASTS } from "@/tests/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { sql } from "@/tests/build";
@@ -815,7 +816,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
       "paper",
       "whatsapp",
     ]);
-    expect((await inOrganisation(ALLIANCE_ORGANISATION, supporterChoices)).badges).toEqual([
+    expect((await inOrganisation(WITH_BROADCASTS, supporterChoices)).badges).toEqual([
       "lumaContact",
       "registered",
       "march",

@@ -505,6 +505,8 @@ serve` has each at a port, whose proxy names the organisation's address
   can still hold what is PauseAI UK's alone. Some of it is logic, such as
   MPs and constituencies, the three topics a person can hear about, and
   who an email is from. Some of it is words, such as "written to their MP".
+  `tests/checks/organisation-parts.test.ts` fails on an organisation given a
+  part without the parts it needs, and has the list of what each needs.
   Before a part is added to another organisation's `parts`, go through its
   pages, its logic and its copy, and make each such thing the
   organisation's own: a setting in its entry, something the caller hands

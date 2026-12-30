@@ -85,19 +85,32 @@ the canned responses are each service's fake, in
 `lib/server/fixtures/fakes/`.
 
 - **Vitest Node:** MSW (`tests/fixtures/msw.ts`) answers every outside
-  request from the fakes. A request with no fake fails the test. To test a
-  different response, use `server.use(http.get(...))` in the test, with
-  every field the service gives, as the binding fails on an answer without
-  one it reads. `wholeLumaEvent()` and `wholeLumaGuest()`
-  (`lib/server/fixtures/luma-shapes.ts`) and `inboundEmail()`
-  (`tests/postmark-webhooks.ts`) fill in the ones a test doesn't care about.
+  request from the fakes. A request with no fake gets a network error and
+  fails the test, whatever the code does about the error, so none reaches
+  the internet. To test a different response, use
+  `server.use(http.get(...))` in the test, with every field the service
+  gives, as the binding fails on an answer without one it reads.
+  `wholeLumaEvent()` and `wholeLumaGuest()`
+  (`lib/server/fixtures/luma-shapes.ts`), `lumaEventPage()` and
+  `lumaGuestsAdded()` (`tests/luma-answers.ts`), `wikidataOf()`
+  (`tests/wikidata.ts`) and `inboundEmail()` (`tests/postmark-webhooks.ts`)
+  fill in the ones a test doesn't care about.
+- **An answer the site refuses** for its shape fails the test too, where the
+  code reports it and carries on: a test that expects nothing back would
+  otherwise pass on it for the wrong reason. A test that's about such an
+  answer takes it, with `takeRefused()` (`tests/refused-answers.ts`).
 - **Vitest Browser:** components receive data as props, so pass fixture data
   in. `next/navigation` is mocked in `tests/vitest.setup.browser.tsx`, since
   there is no Next router. Every test starts at the storyboard's moment,
   16 October 2026 (`FIXTURE_NOW`), so a fixed day in a test stays ahead of
   today or behind it whenever the test runs. A test that needs another
   moment fakes its own; one that fakes timers fakes `Date` with them if it
-  reads today, as faking only timers puts the real date back.
+  reads today, as faking only timers puts the real date back. A label or a
+  text given as a string is matched whole: for part of one, give a pattern
+  (`getByLabelText(/^ZIP code/)`). `toHaveTextContent()` matches the whole
+  text too, and takes no pattern, so for part of a text look for it with
+  `getByText(/…/)`. A click or a fill of what isn't there fails after ten
+  seconds (`actionTimeout` in `vitest.config.mts`).
 - **Playwright:** the build runs with `DATA_FIXTURES=1`, so `outsideFetch`
   answers from the fakes, and a page renders the same data every time. Use
   `page.route` only for browser requests that mustn't really happen, such
@@ -316,6 +329,9 @@ maintainer pushes the change.
 
 ## Rules for new code
 
+- **A test of what an organisation hasn't got** uses one made for tests
+  (`tests/organisations.ts`), never March to Freeze AI's parts as they
+  stand, as it breaks when they grow.
 - **A flaky test is fixed at once**, Vitest or Playwright, by whoever
   finds it, in the branch they're on, even when that branch has nothing
   to do with it. A test that sometimes fails, or a frame that sometimes
