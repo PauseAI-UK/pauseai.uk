@@ -44,8 +44,8 @@ export const openLetterCopy = {
     failed: "Sorry, that didn't go through, so you have not signed yet. Please try again in a minute.",
   },
   sent: {
-    title: "⁂ Check your email",
-    body: (email: string) => `⁂ We've sent a link to ${email}. Click it to confirm your signature.`,
+    title: "Check your email",
+    body: (email: string) => `We've sent a link to ${email}. Click it to confirm your signature.`,
   },
   linkEmail: {
     subject: (university: string) => `⁂ Confirm your signature on PauseAI ${university}'s open letter`,
