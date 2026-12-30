@@ -1,6 +1,7 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
-import { parse, serverSources } from "./server-code";
+import { serverSources } from "./server-code";
+import { parse, repoPath } from "../../scripts/parse.mjs";
 
 // An error that's caught is rethrown or reported, so that carrying on past
 // it leaves a record: with problem() (lib/server/problems.server.ts), on the
@@ -195,7 +196,7 @@ function reports(node: ts.Node): boolean {
   if (ts.isThrowStatement(node)) return true;
   if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && REPORTERS.includes(node.expression.text))
     return true;
-  return ts.forEachChild(node, reports) ?? false;
+  return node.forEachChild(reports) ?? false;
 }
 
 /**
@@ -214,13 +215,13 @@ function exitsBeforeReport(body: ts.Node): ts.Node[] {
       else exits.push(node);
       return;
     }
-    if (ts.isThrowStatement(node) || (ts.isCallExpression(node) && reports(node) && !ts.forEachChild(node, reports))) {
+    if (ts.isThrowStatement(node) || (ts.isCallExpression(node) && reports(node) && !node.forEachChild(reports))) {
       reported = true;
       return;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
-  ts.forEachChild(body, visit);
+  body.forEachChild(visit);
   return exits;
 }
 
@@ -246,7 +247,7 @@ function declaredFunctions(sources: ts.SourceFile[]): Map<string, ts.Node> {
   for (const source of sources) {
     const visit = (node: ts.Node) => {
       if (ts.isFunctionDeclaration(node) && node.name && node.body) found.set(node.name.text, node.body);
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(source);
   }
@@ -260,7 +261,7 @@ export function unhandledCatches(sources: ts.SourceFile[]): Hit[] {
   for (const source of sources) {
     const hit = (node: ts.Node, what: string) =>
       hits.push({
-        file: source.fileName,
+        file: repoPath(source),
         what,
         line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1,
         fn: enclosingFunction(node),
@@ -279,7 +280,7 @@ export function unhandledCatches(sources: ts.SourceFile[]): Hit[] {
         if (!body || !(answers ? reports(body) : handles(body)))
           hit(node, `.catch(${ts.isIdentifier(handler) ? handler.text : "…"})`);
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(source);
   }
@@ -293,7 +294,7 @@ export function hasCatch(source: ts.SourceFile): boolean {
     (ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === "catch") ||
-    (ts.forEachChild(node, visit) ?? false);
+    (node.forEachChild(visit) ?? false);
   return visit(source);
 }
 
@@ -339,7 +340,7 @@ describe("caught errors", () => {
     () => {
       const files = serverSources()
         .filter(hasCatch)
-        .map((source) => source.fileName);
+        .map((source) => repoPath(source));
       expect(
         files.filter((file) => !OWN_CATCHES.includes(file)),
         "carry on without an outside service with orFallback() (lib/server/outside-services/fallback.server.ts), send with sendWithCare() (lib/email/send-with-care.server.ts), or let the error be thrown; if none fits, list the file in OWN_CATCHES with why",

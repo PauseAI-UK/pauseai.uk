@@ -1,8 +1,9 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { ORGANISATIONS, servesApi } from "@/lib/organisations";
 import { pathInApp } from "@/lib/site-hosts";
-import { parse, siteSources } from "./server-code";
+import { siteSources } from "./server-code";
+import { parse, repoPath } from "../../scripts/parse.mjs";
 
 // A webhook's route is its spec handed to webhookRoute()
 // (lib/server/webhook-route.server.ts), which owns the order of the steps
@@ -45,7 +46,7 @@ function isUse(node: ts.Node): node is ts.Identifier {
   if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false;
   if (ts.isPropertyAssignment(parent) && parent.name === node) return false;
   return !(
-    (ts.isFunctionDeclaration(parent) || ts.isVariableDeclaration(parent) || ts.isParameter(parent)) &&
+    (ts.isFunctionDeclaration(parent) || ts.isVariableDeclaration(parent) || ts.isParameterDeclaration(parent)) &&
     parent.name === node
   );
 }
@@ -55,7 +56,7 @@ function usesOf(node: ts.Node, names: ReadonlySet<string>): ts.Identifier[] {
   const found: ts.Identifier[] = [];
   const visit = (each: ts.Node) => {
     if (isUse(each) && names.has(each.text)) found.push(each);
-    ts.forEachChild(each, visit);
+    each.forEachChild(visit);
   };
   visit(node);
   return found;
@@ -72,7 +73,7 @@ export function secretChecks(sources: ts.SourceFile[], stops: ReadonlySet<string
     const visit = (node: ts.Node) => {
       const declared = declaredFunction(node);
       if (declared) functions.push(declared);
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(source);
   }
@@ -93,7 +94,7 @@ function specOf(source: ts.SourceFile): { spec: ts.ObjectLiteralExpression; veri
       const [handed] = node.arguments;
       if (handed && ts.isObjectLiteralExpression(handed)) spec = handed;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   if (!spec) return undefined;
@@ -119,12 +120,12 @@ export function handWrittenChecks(sources: ts.SourceFile[], notAService: Readonl
   const all = secretChecks(sources, notAService);
   const services = new Set([...all].filter((name) => !notAService.has(name)));
   return sources
-    .filter((source) => /(^|\/)route\.ts$/.test(source.fileName))
+    .filter((source) => /(^|\/)route\.ts$/.test(repoPath(source)))
     .flatMap((source) => {
       const verify = specOf(source)?.verify;
       return usesOf(source, services)
         .filter((use) => !isInside(use, verify))
-        .map((use) => `${source.fileName}  ${use.text}`);
+        .map((use) => `${repoPath(source)}  ${use.text}`);
     });
 }
 
@@ -187,7 +188,7 @@ describe("webhook routes", { timeout: 60_000 }, () => {
   });
 
   const sources = siteSources();
-  const routes = sources.filter((source) => /(^|\/)route\.ts$/.test(source.fileName) && specOf(source));
+  const routes = sources.filter((source) => /(^|\/)route\.ts$/.test(repoPath(source)) && specOf(source));
 
   it("a route that checks an outside service's signature or secret is a spec handed to webhookRoute()", () => {
     const checks = secretChecks(sources, new Set(NOT_A_SERVICE.keys()));
@@ -202,21 +203,21 @@ describe("webhook routes", { timeout: 60_000 }, () => {
   });
 
   it("every webhook's route is its spec, exported as POST", () => {
-    expect(routes.map((source) => source.fileName)).toContain("app/api/luma/webhook/route.ts");
+    expect(routes.map((source) => repoPath(source))).toContain("app/api/luma/webhook/route.ts");
     for (const source of routes) {
-      expect(source.text, source.fileName).toContain("export const POST = webhookRoute({");
-      expect(source.text, source.fileName).not.toMatch(/export (async )?function POST/);
+      expect(source.text, repoPath(source)).toContain("export const POST = webhookRoute({");
+      expect(source.text, repoPath(source)).not.toMatch(/export (async )?function POST/);
     }
   });
 
   it("only a route's spec says a call is for the organisation whose address it came to", () => {
     const elsewhere = sources
-      .filter((source) => source.fileName !== SHARED)
+      .filter((source) => repoPath(source) !== SHARED)
       .flatMap((source) => {
         const verify = specOf(source)?.verify;
         return usesOf(source, new Set(["WHOSE_ADDRESS"]))
           .filter((use) => !isInside(use, verify))
-          .map(() => source.fileName);
+          .map(() => repoPath(source));
       });
     expect(
       elsewhere,
@@ -226,7 +227,9 @@ describe("webhook routes", { timeout: 60_000 }, () => {
 
   it("a webhook that goes by the address it came to is served only where the rest of the API is, and one that goes by who signed it at every organisation's address", () => {
     for (const source of routes) {
-      const path = `/${source.fileName.replace(/^app\//, "").replace(/\/route\.ts$/, "")}`;
+      const path = `/${repoPath(source)
+        .replace(/^app\//, "")
+        .replace(/\/route\.ts$/, "")}`;
       const byAddress = saysWhoseAddress(specOf(source)!.verify);
       for (const organisation of ORGANISATIONS) {
         const served = pathInApp(organisation, path, true) === path;

@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { ORGANISATIONS } from "@/lib/organisations";
 import { queryAsOwner } from "@/lib/server/db.server";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { parse } from "../../scripts/parse.mjs";
 
 // No code asks which organisation it's running for (docs/code-rules.md,
 // "Organisations"): it asks whether the organisation has a
@@ -47,12 +48,12 @@ const MENTIONS = new RegExp(
 /** Each place in `text`, a file's code, that compares an organisation, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
   if (!MENTIONS.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   const names = new Set(ORGANISATIONS.map(({ name }) => name));
   const written = (node: ts.Node) =>
-    ts.isNumericLiteral(node) || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node);
+    ts.isNumericLiteral(node) || ts.isStringLiteralLikeNode(node) || ts.isTemplateExpression(node);
   const naming = (node: ts.Node) =>
-    NAMED.test(node.getText(source)) || (ts.isStringLiteralLike(node) && names.has(node.text));
+    NAMED.test(node.getText(source)) || (ts.isStringLiteralLikeNode(node) && names.has(node.text));
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
@@ -60,9 +61,9 @@ function comparisons(file: string, text: string): string[] {
       const idOrName = sides.some((side) => ID_OR_NAME.test(side.getText(source)));
       if (sides.some(naming) || (idOrName && sides.some(written))) found.push(node);
     } else if (ts.isCaseClause(node) && naming(node.expression)) found.push(node);
-    else if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && SQL_ORG.test(node.text))
+    else if ((ts.isStringLiteralLikeNode(node) || ts.isTemplateLiteralToken(node)) && SQL_ORG.test(node.text))
       found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

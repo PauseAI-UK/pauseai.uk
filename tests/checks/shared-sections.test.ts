@@ -22,8 +22,8 @@ const IMPORTS = [
 ];
 
 describe("the sites' shared sections", () => {
-  const findings = lintMadeUp(config, { [SHARED]: importing(IMPORTS), [OWN]: importing(IMPORTS) }).filter((finding) =>
-    finding.rule.endsWith("no-restricted-imports"),
+  const findings = lintMadeUp(config, { [SHARED]: importing(IMPORTS), [OWN]: importing(IMPORTS) }).filter(
+    (finding) => finding.rule === "site/layer-imports",
   );
   /** The lines of `file` an import was refused on, counting from one import to the next. */
   const refused = (file: string) =>

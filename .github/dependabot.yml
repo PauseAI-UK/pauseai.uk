@@ -25,12 +25,6 @@ updates:
       # accepts ESLint 9 at most.
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
-      # @typescript-eslint/eslint-plugin, one of whose rules
-      # oxlint-plugin.mjs runs, needs TypeScript below 6.1; and the type
-      # check (scripts/typecheck.mjs) and tests/checks/ use the compiler
-      # API, which TypeScript 7.0 doesn't have.
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
       # The types follow the Node version in .nvmrc.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
@@ -40,9 +34,7 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: weekly
     ignore:
-      # The backup Worker keeps the site's TypeScript and Node types.
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
+      # The backup Worker keeps the site's Node types.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 

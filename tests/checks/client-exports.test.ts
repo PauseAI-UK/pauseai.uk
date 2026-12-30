@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { resolveImport } from "@/scripts/storyboard-reach.mjs";
-import { parse, siteSources } from "./server-code";
+import { siteSources } from "./server-code";
+import { isTypeImport, parse, repoPath } from "../../scripts/parse.mjs";
 
 // A file without "use client" takes only components and hooks from a
 // "use client" file, never data or a plain function. Next hands the server
@@ -28,7 +29,7 @@ function clientValuesTaken(source: ts.SourceFile, clientFile: (spec: string) => 
   return source.statements.flatMap((statement) => {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) return [];
     const bindings = statement.importClause?.namedBindings;
-    if (!bindings || statement.importClause.isTypeOnly) return [];
+    if (!bindings || isTypeImport(statement.importClause)) return [];
     const from = clientFile(statement.moduleSpecifier.text);
     if (!from) return [];
     const names = ts.isNamespaceImport(bindings)
@@ -37,7 +38,7 @@ function clientValuesTaken(source: ts.SourceFile, clientFile: (spec: string) => 
           .filter((element) => !element.isTypeOnly)
           .map((element) => (element.propertyName ?? element.name).text)
           .filter((name) => !isComponentOrHook(name));
-    return names.map((name) => `${source.fileName}: ${name} from ${from}`);
+    return names.map((name) => `${repoPath(source)}: ${name} from ${from}`);
   });
 }
 
@@ -55,7 +56,7 @@ function repoClientFile(importer: string, spec: string): string | undefined {
 describe("what server files take from client files", { timeout: 60_000 }, () => {
   it("is only components and hooks", () => {
     const taken = siteSources().flatMap((source) =>
-      clientValuesTaken(source, (spec) => repoClientFile(source.fileName, spec)),
+      clientValuesTaken(source, (spec) => repoClientFile(repoPath(source), spec)),
     );
     expect(taken).toEqual([]);
   });

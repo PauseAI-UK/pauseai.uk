@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { CAMPAIGN_KINDS } from "@/lib/campaign-kinds";
+import { parse, switchedOn } from "../../scripts/parse.mjs";
 
 // No code asks which kind of campaign it has by the kind's name, or by what
 // stands for one (lib/campaign-kinds.ts; docs/code-rules.md, "Kinds of
@@ -48,21 +49,21 @@ const MENTIONS = /campaign/i;
 /** Each place in `text`, a file's code, that asks a campaign's kind by its name, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
   if (!MENTIONS.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   /** Whether `node` is a kind's name written out, compared with something named as a kind. */
   const naming = (node: ts.Node, against: ts.Node) =>
-    ts.isStringLiteralLike(node) && KINDS.includes(node.text) && NAMED.test(against.getText(source));
+    ts.isStringLiteralLikeNode(node) && KINDS.includes(node.text) && NAMED.test(against.getText(source));
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
       if (naming(node.left, node.right) || naming(node.right, node.left)) found.push(node);
-    } else if (ts.isCaseClause(node) && naming(node.expression, node.parent.parent.expression)) found.push(node);
+    } else if (ts.isCaseClause(node) && naming(node.expression, switchedOn(node))) found.push(node);
     else if (
-      (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) &&
+      (ts.isStringLiteralLikeNode(node) || ts.isTemplateExpression(node)) &&
       (SQL_KIND.test(node.getText(source)) || SQL_MADE.test(node.getText(source)))
     )
       found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

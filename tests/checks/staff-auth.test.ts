@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffPartAt } from "@/lib/staff-sections";
+import { parse } from "../../scripts/parse.mjs";
 
 // Every staff page, route handler and Server Action under app/(staff)/ must
 // call requireStaff() first. proxy.ts only checks that a cookie exists; this
@@ -53,7 +54,7 @@ function entryPoints(root: string) {
 }
 
 function isExported(node: ts.Node): boolean {
-  return ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  return ts.canHaveModifiers(node) && (node.getModifiers() ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 }
 
 // A call to requireStaff() in this code, but not inside a function defined
@@ -63,13 +64,12 @@ function callsRequireStaff(node: ts.Node): boolean {
     return true;
   }
   if (ts.isFunctionLike(node)) return false;
-  return ts.forEachChild(node, callsRequireStaff) ?? false;
+  return node.forEachChild(callsRequireStaff) ?? false;
 }
 
 /** What's wrong with one entry point file: each exported function that doesn't call requireStaff() first. */
 function problems(name: string, source: string): string[] {
-  const kind = name.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, kind);
+  const file = parse(name, source);
   const found: string[] = [];
 
   function check(fn: string, body: ts.Node | undefined) {
@@ -107,7 +107,7 @@ function requirement(node: ts.Node): string | undefined {
     const [arg] = node.arguments;
     return arg && ts.isStringLiteral(arg) ? arg.text : arg?.getText();
   }
-  return ts.forEachChild(node, requirement);
+  return node.forEachChild(requirement);
 }
 
 /**
@@ -121,8 +121,7 @@ function placeProblems(name: string, source: string): string[] {
   const path = `/${name.replace(/\([^/]+\)\//g, "").replace(/\/?(page\.tsx|route\.ts)$/, "")}`;
   const wanted = staffPartAt(path)?.id ?? OUTSIDE_THE_TREE[path];
   if (!wanted) return [`${name}: ${path} isn't in any part of lib/staff-sections.ts`];
-  const kind = name.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const file = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true, kind);
+  const file = parse(name, source);
   return file.statements.flatMap((statement) => {
     if (!ts.isFunctionDeclaration(statement) || !isExported(statement) || !statement.body) return [];
     const fn = statement.name?.text ?? "default export";

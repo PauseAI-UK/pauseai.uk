@@ -32,7 +32,7 @@ function add(path: string, code: string): () => Finding[] {
         finding.file === path &&
         finding.line >= first &&
         finding.line <= last &&
-        finding.rule.endsWith("no-restricted-imports"),
+        /^site\/(no-restricted|layer)-imports$/.test(finding.rule),
     );
   };
 }

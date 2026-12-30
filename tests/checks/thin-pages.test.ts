@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
+import { parse } from "../../scripts/parse.mjs";
 
 // Pages and layouts have no branches (docs/code-rules.md, "Pages are
 // thin"). The coverage gate leaves them out, as they can't render in Vitest,
@@ -42,18 +43,18 @@ function branch(node: ts.Node): string | undefined {
     node.questionDotToken
   )
     return "?.";
-  if ((ts.isParameter(node) || ts.isBindingElement(node)) && node.initializer) return "default value";
+  if ((ts.isParameterDeclaration(node) || ts.isBindingElement(node)) && node.initializer) return "default value";
   return undefined;
 }
 
 /** Every branch in some TSX, as "what@line". */
 function branches(file: string, text: string): string[] {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   const found: string[] = [];
   const visit = (node: ts.Node) => {
     const what = branch(node);
     if (what) found.push(`${what}@${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found;

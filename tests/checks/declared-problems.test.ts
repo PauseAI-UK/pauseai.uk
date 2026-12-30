@@ -1,6 +1,7 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
-import { parse, siteSources } from "./server-code";
+import { siteSources } from "./server-code";
+import { parse } from "../../scripts/parse.mjs";
 
 // A problem is one a feature has declared (defineProblems in lib/problems.ts),
 // so it has a code, which a run's alert knows it by, and values that the
@@ -28,11 +29,11 @@ export function declarations(source: ts.SourceFile): Declaration[] {
         found.push({
           feature: feature.text,
           name: node.name.text,
-          problems: sentences.properties.map((property) => property.name!.getText(source)),
+          problems: sentences.properties.filter(ts.isPropertyAssignment).map(({ name }) => name.getText(source)),
         });
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found;
@@ -49,7 +50,7 @@ export function calls(source: ts.SourceFile): Set<string> {
     ) {
       found.add(`${node.expression.expression.text}.${node.expression.name.text}`);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found;

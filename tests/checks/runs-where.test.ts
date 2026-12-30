@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, normalize } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
+import { isTypeImport, parse } from "../../scripts/parse.mjs";
 
 // A module's name says where it runs (docs/code-structure.md, "Where code
 // runs"): x.server.ts only on the server, and it imports "server-only";
@@ -65,14 +66,14 @@ function target(file: string, specifier: string): string | undefined {
 
 /** What `text`, the module at `path`, does that says where it runs. */
 function facts(path: string, text: string) {
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const source = parse(path, text);
   const imports: string[] = [];
   let readsEnv = false;
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       const typesOnly =
-        clause?.isTypeOnly ||
+        isTypeImport(clause) ||
         (clause !== undefined &&
           !clause.name &&
           clause.namedBindings !== undefined &&
@@ -102,7 +103,7 @@ function facts(path: string, text: string) {
     ) {
       readsEnv = true;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   const directive = source.statements[0];

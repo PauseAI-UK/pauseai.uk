@@ -8,10 +8,11 @@ import "@tensorflow/tfjs-backend-cpu";
 import * as tf from "@tensorflow/tfjs-core";
 import * as blazeface from "@tensorflow-models/blazeface";
 import sharp from "sharp";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { parse } from "./parse.mjs";
 
 // tfjs-node (native binding) crashes on this project's Node version, so we run
 // on the plain CPU backend instead — slower, but fine for a handful of small
@@ -35,7 +36,7 @@ const peopleTsPath = path.join(rootDir, "lib/content/pauseai-uk/people.ts");
 // splice the updated JSON back into that same span, leaving the type defs
 // and helper functions as-is.
 function findPeopleArrayLiteral(source) {
-  const sourceFile = ts.createSourceFile(peopleTsPath, source, ts.ScriptTarget.Latest, true);
+  const sourceFile = parse(peopleTsPath, source);
   for (const statement of sourceFile.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const decl of statement.declarationList.declarations) {

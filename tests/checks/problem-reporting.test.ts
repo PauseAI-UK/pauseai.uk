@@ -1,6 +1,7 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
-import { isAppServerFile, parse, serverSources } from "./server-code";
+import { isAppServerFile, serverSources } from "./server-code";
+import { parse, repoPath } from "../../scripts/parse.mjs";
 
 // Something going wrong is reported with problem() (lib/server/problems.server.ts),
 // which keeps it, never only written to the log, where nobody looks. Oxlint
@@ -64,7 +65,7 @@ export function handWrittenReports(source: ts.SourceFile): Hit[] {
         hit(node, `String(${first.text})`);
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found;
@@ -102,10 +103,12 @@ describe("problem reporting", { timeout: 60_000 }, () => {
 
   it("nothing where jobs and requests run only notes an error, or loses its cause", () => {
     const hits = serverSources()
-      .filter((source) => source.fileName !== HELPER)
+      .filter((source) => repoPath(source) !== HELPER)
       .flatMap((source) =>
         handWrittenReports(source).map((hit) =>
-          hit.what === "note(error)" ? `${source.fileName}  ${hit.fn}` : `${source.fileName}  ${hit.what}@${hit.line}`,
+          hit.what === "note(error)"
+            ? `${repoPath(source)}  ${hit.fn}`
+            : `${repoPath(source)}  ${hit.what}@${hit.line}`,
         ),
       );
     const unexplained = hits.filter((hit) => !ONLY_NOTED.has(hit));

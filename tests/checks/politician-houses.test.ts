@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { BODIES, HOUSES } from "@/lib/politician-houses";
+import { parse, switchedOn } from "../../scripts/parse.mjs";
 
 // No code asks which house or which body it has by its name
 // (lib/politician-houses.ts; docs/code-rules.md, "Kinds of a thing"):
@@ -57,20 +58,20 @@ const MENTIONS = new RegExp(NAMES.join("|"));
 /** Each place in `text`, a file's code, that compares a house or a body with its name, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
   if (!MENTIONS.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   /** Whether `node` is a house's or a body's name written out, compared with `against`. */
   const naming = (node: ts.Node, against: ts.Node) =>
-    ts.isStringLiteralLike(node) &&
+    ts.isStringLiteralLikeNode(node) &&
     NAMES.includes(node.text) &&
     (!SHARED_WORDS.includes(node.text) || NAMED.test(against.getText(source)));
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
       if (naming(node.left, node.right) || naming(node.right, node.left)) found.push(node);
-    } else if (ts.isCaseClause(node) && naming(node.expression, node.parent.parent.expression)) found.push(node);
-    else if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && SQL_HOUSE.test(node.text))
+    } else if (ts.isCaseClause(node) && naming(node.expression, switchedOn(node))) found.push(node);
+    else if ((ts.isStringLiteralLikeNode(node) || ts.isTemplateLiteralToken(node)) && SQL_HOUSE.test(node.text))
       found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

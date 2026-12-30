@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
+import { parse } from "../../scripts/parse.mjs";
 
 // The staff pages are every organisation's (docs/code-rules.md, "Organisations"), so
 // their words name the organisation whose pages they are, never PauseAI UK:
@@ -52,13 +53,13 @@ function files(dir: string): string[] {
 /** Each place in `text`, a file's code, whose words name PauseAI UK, as `file:line  words`. */
 function named(file: string, text: string): string[] {
   if (!NAMES_IT.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     const words =
-      ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node) ? node.text : undefined;
+      ts.isStringLiteralLikeNode(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node) ? node.text : undefined;
     if (words !== undefined && NAMES_IT.test(words)) found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

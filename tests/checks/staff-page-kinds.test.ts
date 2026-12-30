@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { PAGE_KINDS } from "@/lib/staff-page-kinds";
 import { staffPartAt } from "@/lib/staff-sections";
+import { parse } from "../../scripts/parse.mjs";
 
 // Every staff page is one of a few kinds, and starts the way its kind does
 // (docs/staff-pages.md, "Kinds of page"), so the pages can't each grow a
@@ -47,10 +48,10 @@ function returned(source: ts.SourceFile): ts.Expression | undefined {
   let found: ts.Expression | undefined;
   const isDefault = (node: ts.Node) =>
     ts.isFunctionDeclaration(node) &&
-    (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword);
+    (node.getModifiers() ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword);
   const visit = (node: ts.Node) => {
     if (ts.isReturnStatement(node) && node.expression) found = node.expression;
-    else if (!ts.isFunctionLike(node)) ts.forEachChild(node, visit);
+    else if (!ts.isFunctionLike(node)) node.forEachChild(visit);
   };
   source.forEachChild((node) => {
     if (isDefault(node)) (node as ts.FunctionDeclaration).body!.forEachChild(visit);
@@ -72,7 +73,7 @@ function attributes(element: ts.JsxOpeningLikeElement): Record<string, string> {
 
 /** What's wrong with how a page says its kind and where it is: nothing, for a page that says both rightly. */
 function problems(route: string, text: string): string[] {
-  const source = ts.createSourceFile("page.tsx", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse("page.tsx", text);
   const root = returned(source);
   const opening = root && ts.isJsxElement(root) ? root.openingElement : undefined;
   if (!opening || opening.tagName.getText() !== "Page") return ["doesn't return <Page>"];

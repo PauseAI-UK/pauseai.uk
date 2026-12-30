@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { featureLibFolders } from "../../oxlint.config.mts";
+import { parse } from "../../scripts/parse.mjs";
 
 // The code where jobs and requests run, for the checks of how it handles
 // what goes wrong (caught-errors.test.ts, problem-reporting.test.ts):
@@ -49,8 +50,4 @@ export function siteSources(having = ""): ts.SourceFile[] {
     .map((path) => [relative(ROOT, path), readFileSync(path, "utf8")] as const)
     .filter(([, text]) => text.includes(having))
     .map(([file, text]) => parse(file, text));
-}
-
-export function parse(file: string, text: string): ts.SourceFile {
-  return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 }

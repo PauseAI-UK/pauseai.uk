@@ -659,8 +659,8 @@ const STAFF_BUTTON_LINK_RULES = [
 // another route's folder, by the @/app/ alias or by a relative path that
 // climbs into one. The component gallery imports every route's components
 // to show them. Tests may reach across, to load what they test. These use
-// typescript-eslint's copy of no-restricted-imports, so they're
-// independent of the per-file lists in siteCodeRules().
+// no-restricted-imports under a name of their own (oxlint-plugin.mjs), so
+// they're independent of the per-file lists in siteCodeRules().
 const ROUTE_IMPORTS = [
   {
     group: ["@/app", "@/app/**"],
@@ -830,12 +830,12 @@ export function belowFeaturesLayer(features: Features): Layer {
 // A component's gallery examples, beside it (docs/testing.md, "The component gallery"): part of the gallery.
 const GALLERY_BESIDE = "**/*.gallery{,.client}.tsx";
 
-/** A set of files, and the imports they may not make: typescript-eslint's no-restricted-imports' options. */
+/** A set of files, and the imports they may not make: no-restricted-imports' options. */
 export type Layer = { files: string[]; ignores?: string[]; patterns: object[]; paths?: object[] };
 
 /**
- * typescript-eslint's no-restricted-imports for each of `layers`, leaving
- * out tests and the gallery, which may reach across; and the gallery's own.
+ * site/layer-imports for each of `layers`, leaving out tests and the
+ * gallery, which may reach across; and the gallery's own.
  */
 export function importRules(layers: Layer[]): Override[] {
   return layers
@@ -843,13 +843,13 @@ export function importRules(layers: Layer[]): Override[] {
       files,
       excludeFiles: ["**/*.test.{ts,tsx}", "app/(sites)/pauseai-uk/(tools)/gallery/**", GALLERY_BESIDE, ...ignores],
       rules: {
-        "site/ts-no-restricted-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
+        "site/layer-imports": ["error", { patterns: [...patterns, ...TESTS_IMPORTS], paths }],
       },
     }))
     .concat({
       files: ["app/(sites)/pauseai-uk/(tools)/gallery/**/*.{ts,tsx}", GALLERY_BESIDE],
       excludeFiles: ["**/*.test.{ts,tsx}"],
-      rules: { "site/ts-no-restricted-imports": ["error", { patterns: TESTS_IMPORTS }] },
+      rules: { "site/layer-imports": ["error", { patterns: TESTS_IMPORTS }] },
     });
 }
 const LAYERS: Layer[] = [
@@ -872,10 +872,11 @@ const LAYERS: Layer[] = [
 ];
 
 // The rules for what goes wrong that need the types, which Oxlint's
-// type-aware mode gives from tsconfig (docs/code-rules.md, "Errors"). A
-// promise used where its value was meant, as in `Boolean(promise)`, needs
-// TypeScript's own checker, so the type check finds it
-// (scripts/typecheck.mjs).
+// type-aware mode gives from tsconfig (docs/code-rules.md, "Errors"). None
+// refuses a promise used where its value was meant, as in
+// `Boolean(promise)`, and a rule of our own in oxlint-plugin.mjs isn't given
+// the types, so the type check finds it (scripts/typecheck.mjs, which says
+// when to move it here).
 const TYPED_RULES: Rules = {
   // A promise nobody waits for fails silently: its rejection reaches only
   // the console, where nobody looks. One that's meant to run on its own says

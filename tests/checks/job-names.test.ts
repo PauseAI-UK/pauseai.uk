@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { IMPORT_JOBS } from "@/lib/import-runs";
+import { parse } from "../../scripts/parse.mjs";
 
 // No code asks which job it has by the job's name. What differs between
 // jobs is a field of each one's declaration (JOBS in lib/import-runs.ts),
@@ -40,8 +41,8 @@ const MENTIONS = new RegExp(IMPORT_JOBS.join("|"));
 /** Each place in `text`, a file's code, that compares something with a job's name, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
   if (!MENTIONS.test(text)) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const named = (node: ts.Node) => ts.isStringLiteralLike(node) && NAMES.has(node.text);
+  const source = parse(file, text);
+  const named = (node: ts.Node) => ts.isStringLiteralLikeNode(node) && NAMES.has(node.text);
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
@@ -55,7 +56,7 @@ function comparisons(file: string, text: string): string[] {
       node.expression.expression.elements.some(named)
     )
       found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

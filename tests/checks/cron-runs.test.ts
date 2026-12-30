@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { featureLibFolders } from "../../oxlint.config.mts";
+import { isTypeImport, parse } from "../../scripts/parse.mjs";
 
 // Every job runs as a run of the import log: inside asRun()
 // (lib/server/import-runs.server.ts), so that a failure is kept as a failed run and
@@ -27,16 +28,12 @@ export function serverImports(file: string, source: ts.SourceFile): string[] {
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
     // A type runs nothing.
-    if (statement.importClause?.isTypeOnly) continue;
+    if (isTypeImport(statement.importClause)) continue;
     const from = statement.moduleSpecifier.text;
     const path = from.startsWith("@/") ? from.slice(2) : from.startsWith(".") ? join(dirname(file), from) : "";
     if (SERVER.some((folder) => normalize(path).startsWith(`${folder}/`))) found.push(`${normalize(path)}.ts`);
   }
   return found;
-}
-
-function parse(file: string, text: string): ts.SourceFile {
-  return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 }
 
 describe("jobs", () => {
