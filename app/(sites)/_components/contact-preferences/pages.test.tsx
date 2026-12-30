@@ -34,7 +34,7 @@ describeWithDatabase("the contact preferences page, as each site has it", () => 
 
   it("opens an email's unsubscribe link's page with its button, as the organisation's", async () => {
     await atAlliance(() =>
-      addFormEntry("march-2027-02", {
+      addFormEntry("march-freeze", {
         name: "Dana Treaty",
         email: "dana@example.com",
         phone: null,

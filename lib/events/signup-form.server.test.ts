@@ -16,7 +16,7 @@ function form(
   keep: SignupForm<{ name: string; email: string }, Answer>["keep"],
 ): SignupForm<{ name: string; email: string }, Answer> {
   return {
-    form: "march-2027-04",
+    form: "march-freeze",
     called: "test",
     guard: { kind: "turnstile" },
     check: async (raw) =>
@@ -41,7 +41,7 @@ function form(
 
 const keepEntry: Parameters<typeof form>[0] = (kept, luma, db) =>
   addFormEntry(
-    "march-2027-04",
+    "march-freeze",
     { ...kept, phone: null, city: null, postcode: null, consent: false, utmSource: null },
     luma,
     db,

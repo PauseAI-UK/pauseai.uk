@@ -116,11 +116,11 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
       await query(
         `SELECT f.form, f.email, f.postcode, f.contact_consent AS consent, g.event_id AS "eventId", g.status
          FROM form_entries f JOIN form_entry_luma g ON g.entry_id = f.id
-         WHERE f.form = 'march-2027-04'`,
+         WHERE f.form = 'march-freeze'`,
       ),
     ).toEqual([
       {
-        form: "march-2027-04",
+        form: "march-freeze",
         email: "jane.smith@example.com",
         postcode: "SW1A 1AA",
         consent: true,
@@ -139,7 +139,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     expect(await signUp({ ...jane, march: "yes" })).toMatchObject({ ok: true, march: true });
     expect(
       await query(
-        "SELECT status FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id WHERE f.form = 'march-2027-04'",
+        "SELECT status FROM form_entry_luma l JOIN form_entries f ON f.id = l.entry_id WHERE f.form = 'march-freeze'",
       ),
     ).toEqual([{ status: "not-configured" }]);
     vi.restoreAllMocks();
@@ -177,7 +177,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     await pausecon();
     vi.spyOn(console, "info").mockImplementation(() => {});
     const [ali] = await addRows("form_entries", {
-      form: "march-2027-04",
+      form: "march-freeze",
       name: "Ali Khan",
       email: "Ali.Khan@example.com ",
     });
@@ -187,7 +187,7 @@ describeWithDatabase("POST /api/pausecon-uk-2027/sign-up", () => {
     expect(
       await signUp({ ...jane, email: "ali.khan@example.com", days: ["saturday"], bed: "no", march: "yes" }),
     ).toMatchObject({ ok: true, march: true });
-    expect(await query("SELECT email FROM form_entries WHERE form = 'march-2027-04'")).toEqual([
+    expect(await query("SELECT email FROM form_entries WHERE form = 'march-freeze'")).toEqual([
       { email: "Ali.Khan@example.com " },
     ]);
     vi.restoreAllMocks();

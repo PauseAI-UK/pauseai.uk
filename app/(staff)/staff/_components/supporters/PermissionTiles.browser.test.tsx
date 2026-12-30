@@ -140,7 +140,7 @@ describe("PermissionTiles", () => {
       send: "yes" as const,
       reason: way === "email" ? ("gave-email" as const) : ("asked" as const),
       at: null,
-      source: "march-2027-02",
+      source: "march-freeze",
     });
     await render(
       <PermissionTiles organisation={ALLIANCE_ORGANISATION} permissions={[answer("email"), answer("text")]} />,

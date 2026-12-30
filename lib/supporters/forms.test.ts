@@ -4,7 +4,7 @@ import { FORM_NAMES, FORMS, MARCH_FORMS, MARCH_INTEREST_FORMS, WHATSAPP_FORMS, f
 it("gives one phrase of every form by the form's name", () => {
   const names = formWords("name");
   expect(Object.keys(names)).toEqual(FORM_NAMES);
-  expect(names["march-2027-04"]).toBe(FORMS["march-2027-04"].name);
+  expect(names["march-freeze"]).toBe(FORMS["march-freeze"].name);
   expect(formWords("from")["paper-signup"]).toBe(FORMS["paper-signup"].from);
 });
 
@@ -17,7 +17,7 @@ it("leaves out of a phrase's list the forms without it", () => {
 });
 
 it("takes as a march's sign-up each form whose own entry says it's one, whatever it's called: not the one for no march yet", () => {
-  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02"]);
+  expect(MARCH_FORMS).toEqual(["march-2026-11", "march-2027-04", "march-2027-02", "march-freeze"]);
   expect(FORM_NAMES.filter((form) => FORMS[form].march)).toEqual(MARCH_FORMS);
   expect(MARCH_INTEREST_FORMS).toEqual(["march-interest", "march-interest-city"]);
   for (const form of MARCH_INTEREST_FORMS) expect(FORMS[form].march).toBe(false);

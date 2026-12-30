@@ -544,8 +544,8 @@ describeWithDatabase("eraseSupporter", () => {
     // supporter, as the older has one (merge_supporters_by_phone()).
     await addRows(
       "form_entries",
-      { form: "march-2027-04", name: "Jane", email: "jane.smith@example.com", phone: "+447700900123" },
-      { form: "march-2027-04", name: "Jane", email: "jane@work.example", phone: "+447700900123" },
+      { form: "march-freeze", name: "Jane", email: "jane.smith@example.com", phone: "+447700900123" },
+      { form: "march-freeze", name: "Jane", email: "jane@work.example", phone: "+447700900123" },
     );
     await linkSupporters();
     expect(await query("SELECT id::int AS id FROM supporters")).toEqual([first]);

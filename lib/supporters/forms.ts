@@ -109,6 +109,7 @@ export const FORMS = {
     when: "when you wrote to your MP",
   },
   "march-2026-11": { name: "November 2026 march sign-up", ...marchSignup("March Against AI Extinction") },
+  // London's sign-ups for the March to Freeze AI that aren't kept as `march-freeze`. No form makes one.
   "march-2027-04": { name: "London 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   "paper-signup": {
     name: "Paper sign-up",
@@ -157,7 +158,7 @@ export const FORMS = {
     when: "when you signed up for PauseCon UK 2027",
     where: "the PauseCon UK 2027 sign-up",
   },
-  // The March to Freeze AI's, whose box is for texts alone.
+  // The US cities' sign-ups for it that aren't kept as `march-freeze`. No form makes one.
   "march-2027-02": { name: "US 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
@@ -176,6 +177,8 @@ export const FORMS = {
   // email given is the yes.
   "march-interest-city": { name: "March to Freeze AI, another country", ...MARCH_INTEREST },
   "cambridge-open-letter": { name: "Cambridge open letter", ...openLetter("Cambridge") },
+  // For any city's march. Each organisation that keeps some has a row for it, which says what its box is a yes to.
+  "march-freeze": { name: "March to Freeze AI sign-up", ...marchSignup("March to Freeze AI") },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */

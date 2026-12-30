@@ -37,7 +37,7 @@ describe("SupporterBadges", () => {
   });
 
   it("marks a sign-up for the next march as it does the last's", async () => {
-    await render(<SupporterBadges supporter={{ ...exampleSupporter, sources: ["march-2027-04"] }} />);
+    await render(<SupporterBadges supporter={{ ...exampleSupporter, sources: ["march-freeze"] }} />);
     await expect.element(page.getByText(supportersCopy.supporters.badges.march)).toBeVisible();
   });
 

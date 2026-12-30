@@ -47,7 +47,7 @@ const REMOVE = "https://public-api.luma.com/v1/calendars/contacts/remove";
  * newsletter by email and text, and events by text.
  */
 async function jane(consent = true) {
-  await addFormEntry("march-2027-04", {
+  await addFormEntry("march-freeze", {
     name: "Jane Smith",
     email: JANE,
     phone: phoneNumber("07700 900123", "GB"),
@@ -148,7 +148,7 @@ describeWithDatabase("the contact preferences page", () => {
     onLiveSiteAt(ALLIANCE_ORGANISATION);
     const sent = await notifications();
     // Its own march's sign-up, as PauseAI UK's forms aren't its.
-    await addFormEntry("march-2027-02", {
+    await addFormEntry("march-freeze", {
       name: "Jane Smith",
       email: JANE,
       phone: null,

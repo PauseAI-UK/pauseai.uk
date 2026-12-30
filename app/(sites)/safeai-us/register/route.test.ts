@@ -67,7 +67,7 @@ describeWithDatabase("POST /register at March to Freeze AI's address", () => {
     expect(await register({ ...person, email: "sam@example.com" }, "marchtofreeze.ai")).toEqual({ ok: true });
     expect(await entries()).toEqual([
       {
-        form: "march-2027-02",
+        form: "march-freeze",
         name: "Jane Smith",
         email: "jane.smith@example.com",
         phone: "+14155550100",

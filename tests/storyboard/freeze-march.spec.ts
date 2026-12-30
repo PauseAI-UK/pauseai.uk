@@ -120,7 +120,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   );
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
-  await expect(page.getByText(FORMS["march-2027-02"].firstCame)).toBeVisible();
+  await expect(page.getByText(FORMS["march-freeze"].firstCame)).toBeVisible();
   const contact = page.getByRole("region", { name: copy.detail.listsTitle });
   // The row's name, before the same name at the top of its "?" bubble.
   await expect(contact.getByText(copy.filters.lists["updates-events"], { exact: true }).first()).toBeVisible();
@@ -210,7 +210,7 @@ test("Signing up for London's march at marchtofreeze.ai", { tag: "@phone" }, asy
   await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
-  await expect(page.getByText(FORMS["march-2027-04"].firstCame)).toBeVisible();
+  await expect(page.getByText(FORMS["march-freeze"].firstCame)).toBeVisible();
   await frame(page, "Jane's page at PauseAI UK");
 });
 
@@ -265,7 +265,7 @@ test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, as
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
-  await expect(page.getByText(FORMS["march-2027-02"].firstCame)).toBeVisible();
+  await expect(page.getByText(FORMS["march-freeze"].firstCame)).toBeVisible();
   await frame(page, "Ana's page at March to Freeze AI");
 });
 
