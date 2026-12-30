@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
+import { refused } from "@/lib/form-result";
 import { action } from "@/tests/browser/staff";
 import AccountFacts from "./AccountFacts";
 import { accountsCopy } from "./copy";
@@ -64,5 +65,14 @@ describe("AccountFacts", () => {
     expect(remove.sent).toHaveLength(0);
     await userEvent.click(page.getByRole("button", { name: accountsCopy.account.removeAgain }));
     await vi.waitFor(() => expect(remove.sent).toEqual([{ email: "alex@pauseai.uk" }]));
+  });
+
+  it("says under Remove why it's refused", async () => {
+    const remove = action();
+    remove.fn.mockResolvedValueOnce(refused("last-admin") as never);
+    await render(<AccountFacts organisation={PAUSEAI_UK_ORGANISATION} account={ALEX} remove={remove.fn} />);
+    await page.getByRole("button", { name: copy.remove }).click();
+    await page.getByRole("button", { name: copy.removeAgain }).click();
+    await expect.element(page.getByRole("alert")).toHaveTextContent(accountsCopy.accounts.lastAdmin);
   });
 });

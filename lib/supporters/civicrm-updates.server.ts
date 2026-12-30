@@ -10,7 +10,7 @@ import {
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
 import { problem } from "@/lib/server/problems.server";
 import type { Topic, Way } from "./contact-permissions";
-import { supporterProblems } from "./copy";
+import { supporterProblems } from "./problems-copy";
 import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
 
 // Our opt-outs of email sent to CiviCRM's updateSubscriptions, so Global's

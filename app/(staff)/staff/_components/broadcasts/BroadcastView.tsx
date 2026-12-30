@@ -49,7 +49,7 @@ import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
 import view from "../mailings/MailingView.module.css";
 import styles from "./Broadcasts.module.css";
-import { supportersCopy } from "../supporters/copy";
+import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { mailingsCopy } from "../mailings/copy";
 import { lettersCopy } from "../letters/copy";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
@@ -231,9 +231,7 @@ function recipientColumns(
       cell: (r) => (
         <span className={styles.stack}>
           {r.supporterId ? (
-            <StaffLink href={`/staff/supporters/people/${r.supporterId}`}>
-              {r.name ?? supportersCopy.supporters.noName}
-            </StaffLink>
+            <StaffLink href={`/staff/supporters/people/${r.supporterId}`}>{r.name ?? NO_NAME}</StaffLink>
           ) : (
             copy.erased
           )}

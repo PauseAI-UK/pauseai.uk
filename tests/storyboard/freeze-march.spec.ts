@@ -12,7 +12,6 @@ import { marchPlaceNames as places, marchPlacesCopy } from "@/lib/content/march-
 import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { postalCodeNameOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
-import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { MARCHES } from "@/lib/marches";
 import { freezeQr } from "@/lib/content/safeai-us/qr";
 import { FORMS } from "@/lib/supporters/forms";
@@ -111,7 +110,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   await expect(page.getByRole("link", { name: "Jane Smith" })).toBeVisible();
-  await expect(page.getByText(supportersWords.supporters.total(1))).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.total(1))).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.letters })).toHaveCount(0);
   await frame(page, "March to Freeze AI's supporters, with Jane");
@@ -338,14 +337,14 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const ana = page.getByRole("row").filter({ hasText: "Ana Lopez" });
-  await expect(ana).toContainText(supportersWords.supporters.badges.marchNearby);
-  await expect(ana).not.toContainText(supportersWords.supporters.badges.march);
+  await expect(ana).toContainText(supportersCopy.supporters.badges.marchNearby);
+  await expect(ana).not.toContainText(supportersCopy.supporters.badges.march);
   await frame(page, "March to Freeze AI's supporters, with Ana");
 
   story(
     "Activities filters the list to everyone who wants a march nearby, which is how staff find whom to tell when one is set up.",
   );
-  await addFilter(page, copy.columns.badges, supportersWords.supporters.badges.marchNearby);
+  await addFilter(page, copy.columns.badges, supportersCopy.supporters.badges.marchNearby);
   await expect(page).toHaveURL(/[?&]activity=marchNearby$/);
   await expect(ana).toBeVisible();
   await frame(page, "Everyone who wants a march nearby");
@@ -356,7 +355,7 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
-  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.badges.marchNearby)).toBeVisible();
   await frame(page, "Ana's page");
 });
 
@@ -424,7 +423,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
   const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
-  await expect(lena).toContainText(supportersWords.supporters.badges.marchNearby);
+  await expect(lena).toContainText(supportersCopy.supporters.badges.marchNearby);
   await expect(lena).toContainText("Berlin");
   await frame(page, "March to Freeze AI's supporters, with Lena");
 
@@ -484,8 +483,8 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await page.getByRole("link", { name: "Tom Brown" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tom Brown" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
-  await expect(page.getByText(supportersWords.supporters.badges.marchNearby)).toBeVisible();
-  await expect(page.getByText(supportersWords.supporters.badges.march, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(supportersCopy.supporters.badges.marchNearby)).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.badges.march, { exact: true })).toHaveCount(0);
   await frame(page, "Tom's page at PauseAI UK");
 });
 

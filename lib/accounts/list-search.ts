@@ -23,7 +23,7 @@ export function accountsSearch(params: GivenParams): {
 } {
   const search = ACCOUNTS_LIST.read(params);
   return {
-    notice: ["last-admin", "last", "not-pauseai", "removed"].includes(search.notice) ? search.notice : "",
+    notice: search.notice === "removed" ? search.notice : "",
     sort: ACCOUNTS_LIST.sort(search),
   };
 }

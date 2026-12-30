@@ -19,7 +19,7 @@ import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { importRunsCopy, jobTitle } from "@/lib/import-runs-copy";
-import { supporterProblems } from "@/lib/supporters/copy";
+import { supporterProblems } from "@/lib/supporters/problems-copy";
 import { jobProblems } from "@/lib/jobs/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
 import { emailCopy } from "@/app/(staff)/staff/_components/email/copy";

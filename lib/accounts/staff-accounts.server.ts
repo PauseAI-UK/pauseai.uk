@@ -83,7 +83,7 @@ export async function accountOnLogin(email: string): Promise<void> {
  * address not at one of its staff domains; one with an account here already
  * is left as it is.
  */
-export async function addStaffAccount(email: string, by: string): Promise<AccountChange> {
+export async function addStaffAccount(email: string, by: string): Promise<"changed" | "unchanged" | "not-pauseai"> {
   const [address] = normalise(email, []);
   if (!isStaffEmail(address, (await currentOrganisation()).staffDomains)) return "not-pauseai";
   return (await transaction((db) => addAccount(address, by, db))) ? "changed" : "unchanged";
@@ -154,12 +154,11 @@ export async function admins(db?: Queryable): Promise<string[]> {
   return rows.map((row) => row.email);
 }
 
-/**
- * How a change to an account ended: done, nothing to do, or refused,
- * because it would leave no admin, or a part with notifications with
- * nobody on All for it, or the address isn't at pauseai.uk.
- */
-export type AccountChange = "changed" | "unchanged" | "last-admin" | "last" | "not-pauseai";
+/** Why a change to an account is refused: it would leave no admin, or a part with notifications with nobody on All for it. */
+export type AccountRefusal = "last-admin" | "last";
+
+/** How a change to an account ended: done, nothing to do, or refused. */
+type AccountChange = "changed" | "unchanged" | AccountRefusal;
 
 /** An address as kept, and its ticks as kept(). */
 function normalise(email: string, permissions: readonly Permission[]): [string, Permission[]] {

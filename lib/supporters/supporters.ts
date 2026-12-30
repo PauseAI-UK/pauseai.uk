@@ -4,7 +4,7 @@ import type { SupporterSort } from "./list-search";
 import { permanentRedirect } from "next/navigation";
 import type { ContactPermission, ContactState } from "./contact-permissions";
 import type { SortDirection } from "@/lib/staff-sort";
-import { supportersCopy } from "./copy";
+import { NO_NAME, registrationWords } from "./shared-copy";
 import {
   FORM_NAMES,
   MARCH_FORMS,
@@ -298,7 +298,7 @@ export const SUPPORTERS_PAGE_SIZE = 100;
  * written to follow a dot in the history.
  */
 export function registrationStatus(status: string | null): string {
-  const words = supportersCopy.supporters.detail.statuses[status ?? ""] ?? supportersCopy.supporters.detail.registered;
+  const words = registrationWords.statuses[status ?? ""] ?? registrationWords.registered;
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -322,7 +322,7 @@ export function eventsCounted(activity: SupporterActivity[]): number {
 
 /** A supporter's page's name: theirs, or the stand-in for one with none. */
 export function supporterTitle(summary: Pick<SupporterSummary, "name">): string {
-  return summary.name ?? supportersCopy.supporters.noName;
+  return summary.name ?? NO_NAME;
 }
 
 /**

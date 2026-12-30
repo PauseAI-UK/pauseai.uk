@@ -1,6 +1,6 @@
 import type { Organisation } from "@/lib/organisations";
 import { ADDED_BY_LOGIN } from "@/lib/accounts/permissions";
-import type { StaffAccount } from "@/lib/accounts/staff-accounts.server";
+import type { AccountRefusal, StaffAccount } from "@/lib/accounts/staff-accounts.server";
 import type { FormResult } from "@/lib/form-result";
 import { staffDate } from "@/lib/staff-time";
 import { Card } from "../ui/Grid";
@@ -14,7 +14,7 @@ import { accountsCopy } from "./copy";
  * A staff member's account, a card of their page, for an admin: when it was
  * added and by whom, or that its first login made it; when it last logged
  * in; since when its Gmail is connected, if it is; then Remove, pressed
- * twice.
+ * twice, which says under it why if it's refused.
  */
 export default function AccountFacts({
   account,
@@ -22,7 +22,7 @@ export default function AccountFacts({
   organisation,
 }: {
   account: StaffAccount;
-  remove: (form: FormData) => Promise<FormResult<never>>;
+  remove: (form: FormData) => Promise<FormResult<AccountRefusal>>;
   organisation: Organisation;
 }) {
   const copy = accountsCopy.account;
@@ -50,7 +50,7 @@ export default function AccountFacts({
         label={copy.remove}
         again={copy.removeAgain}
         action={remove}
-        says={{}}
+        says={{ "last-admin": words.lastAdmin, last: words.lastOnAll }}
       />
     </Card>
   );

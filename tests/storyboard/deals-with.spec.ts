@@ -4,6 +4,7 @@ import { BASE, expect, frame, story, test } from "./fixtures";
 import { openBubble, reload, saved } from "./settle";
 import type { Section } from "./report/frames";
 import { addRowsTo } from "./rows";
+import { accountHref } from "@/lib/accounts/list-search";
 import { accountsCopy } from "@/app/(staff)/staff/_components/accounts/copy";
 import { shellCopy } from "@/app/(staff)/staff/_components/shell/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -104,6 +105,16 @@ test("The last one on All can't leave it", async ({ page, flowDatabase }) => {
   await notifications.save.click();
   await expect(page.getByText(accountsCopy.accounts.lastOnAll)).toBeVisible();
   await frame(page, "Refused, as the last one on All for Scheduled jobs");
+
+  story(
+    "They try to give up being an admin, on their own page in Staff accounts, by unticking Admin. As they're the only one, that's refused too, beside the button they pressed.",
+  );
+  await page.goto(`${BASE}${accountHref("admin@pauseai.uk")}`);
+  const permissions = page.getByRole("region", { name: accountsCopy.account.permissionsTitle });
+  await permissions.getByRole("checkbox", { name: shellCopy.nav.sections.admin, exact: true }).first().uncheck();
+  await permissions.getByRole("button", { name: accountsCopy.accounts.save }).click();
+  await expect(permissions.getByText(accountsCopy.accounts.lastAdmin)).toBeVisible();
+  await frame(page, "Refused, as the last admin");
 });
 
 test("An admin sets who's notified about what", async ({ page, flowDatabase }) => {

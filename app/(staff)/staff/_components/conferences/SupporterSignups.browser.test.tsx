@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { exampleSupporterSignups } from "./Conference.examples";
-import { supportersCopy } from "@/lib/supporters/copy";
+import { supportersCopy } from "../supporters/copy";
 import { eventsCopy } from "../events/copy";
 import { conferencesCopy } from "./copy";
 import SupporterSignups, { BedMark, NightsHeading, NightsTotal, SignupNights } from "./SupporterSignups";

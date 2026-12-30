@@ -4,7 +4,6 @@ import { eventHref } from "@/lib/staff-sections";
 import { importPath } from "@/lib/import-runs";
 import { importRunsCopy } from "@/lib/import-runs-copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
-import { supportersCopy as supportersWords } from "@/lib/supporters/copy";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
 import { addLumaKeyAt, addPostalCodesAt, addStaffAccountAt, addSupportersAt } from "./organisation-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
@@ -164,7 +163,7 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await page.goto(`${addressOf(alliance)}/staff/supporters/people`);
   await page.getByRole("searchbox", { name: copy.filters.search }).fill("alex.fixture@example.com");
   await page.getByRole("button", { name: staffVocabulary.search }).click();
-  await expect(page.getByText(supportersWords.supporters.total(0))).toBeVisible();
+  await expect(page.getByText(supportersCopy.supporters.total(0))).toBeVisible();
   await frame(page, "Nobody found");
 });
 
@@ -196,7 +195,7 @@ test("A supporter's state, on a map of the US", async ({ page, flowDatabase }) =
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: new RegExp(`^${copy.columns.badges}$`) }) });
   await openGroup(activities.locator("summary"));
-  const { badges } = supportersWords.supporters;
+  const { badges } = supportersCopy.supporters;
   await expect(activities.getByRole("link")).toHaveText([
     badges.lumaContact,
     badges.registered,

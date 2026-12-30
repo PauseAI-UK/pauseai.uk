@@ -13,7 +13,7 @@ import type { Linked, LoggedChange, Named } from "@/lib/oversight/audit-log.serv
 import type { CampaignTitles } from "@/lib/server/audit.server";
 import { accountHref } from "@/lib/accounts/list-search";
 import { DotParts } from "../ui/Logged";
-import { supportersCopy } from "../supporters/copy";
+import { PAST_IMPORTS } from "@/lib/supporters/shared-copy";
 import { politiciansCopy } from "../politicians/copy";
 import { emailCopy } from "@/lib/email/copy";
 import { permissionNames } from "../accounts/permission-names";
@@ -473,7 +473,7 @@ const LEADS: { [A in AuditAction]: LeadOf<A> } = {
   "import sign-ups": (details) => ({
     parts: [
       <StaffLink key="upload" href={signupUploadPath(details.uploadId)}>
-        {supportersCopy.signupUpload.uploads.title}
+        {PAST_IMPORTS}
       </StaffLink>,
     ],
     fields: ["uploadId"],

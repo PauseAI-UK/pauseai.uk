@@ -16,7 +16,7 @@ import {
 import { problem } from "@/lib/server/problems.server";
 import { cityPlace } from "./cities";
 import { cityNamed, countryName } from "./cities.server";
-import { supporterProblems } from "./copy";
+import { supporterProblems } from "./problems-copy";
 import { placeInPostalCodeList } from "./postal-codes.server";
 
 // Where an organisation's supporters are (the supporter_place view), worked

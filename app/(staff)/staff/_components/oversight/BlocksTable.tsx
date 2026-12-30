@@ -20,14 +20,14 @@ import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import TestTag from "../ui/TestTag";
 import BlockHistory, { copyPath } from "./BlockHistory";
-import { supportersCopy } from "../supporters/copy";
+import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { emailCopy } from "@/lib/email/copy";
 import styles from "./BlocksTable.module.css";
 
 const copy = emailCopy.emails;
 
 /** A supporter's name, or that they have none. */
-const supporterName = (s: Block["supporters"][number]) => s.name ?? supportersCopy.supporters.noName;
+const supporterName = (s: Block["supporters"][number]) => s.name ?? NO_NAME;
 
 /**
  * Which one was being sent, beside what kind (Block's `found`): a letter, by

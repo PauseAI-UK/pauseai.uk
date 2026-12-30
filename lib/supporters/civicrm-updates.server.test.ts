@@ -13,7 +13,7 @@ import {
 } from "./civicrm-updates.server";
 import { recordOptOut, STOP_ALL, type OptOut } from "@/lib/supporters/opt-outs.server";
 import { inRun } from "@/lib/server/run-store.server";
-import { supporterProblems } from "./copy";
+import { supporterProblems } from "./problems-copy";
 
 // CiviCRM's binding as it is, with sending updates stood in for, so one test can have it throw what CiviCRM never would.
 const { sendsUpdates } = vi.hoisted(() => ({ sendsUpdates: vi.fn() }));

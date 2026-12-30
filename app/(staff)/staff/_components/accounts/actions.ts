@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { disconnectGmail } from "@/lib/email/gmail-access.server";
 import {
-  type AccountChange,
+  type AccountRefusal,
   addStaffAccount,
   endStaffSessions,
   removeStaffAccount,
@@ -20,49 +20,55 @@ import { setDealsWith } from "@/lib/accounts/deals-with.server";
 import { type FormResult, refused } from "@/lib/form-result";
 import { accountHref } from "@/lib/accounts/list-search";
 
-/**
- * Where an admin goes after changing an account: back to its page, saying
- * why if the change was refused (the last admin, or the last on All for a
- * part); or, for an address not at pauseai.uk, which has none, or one
- * removed, to the accounts page, saying so.
- */
-function afterChange(email: string, change: AccountChange | "removed" | "gone"): never {
+/** Where an admin goes once an account is removed: the accounts page, saying what that leaves them. */
+function afterRemoval(): never {
   refreshStaff();
-  if (change === "not-pauseai" || change === "removed" || change === "gone")
-    redirect(`/staff/admin/accounts?notice=${change === "gone" ? "removed" : change}`);
-  const page = accountHref(email);
-  redirect(change === "last-admin" || change === "last" ? `${page}?notice=${change}` : page);
+  redirect("/staff/admin/accounts?notice=removed");
+}
+
+/** Where an admin goes once an account is changed: its page. */
+function toAccount(email: string): never {
+  refreshStaff();
+  redirect(accountHref(email));
 }
 
 /**
  * Add staff: gives the address typed an account, as the admin, with what a
- * new account can open, then goes to its page to tick more. An address not
- * at pauseai.uk is refused, and said on the accounts page.
+ * new account can open, then goes to its page to tick more. Refused for an
+ * address not at one of the organisation's staff domains.
  */
-export async function addStaffAccountNow(form: FormData): Promise<never> {
+export async function addStaffAccountNow(form: FormData): Promise<FormResult<"not-pauseai">> {
   const { email } = await requireStaff("admin/accounts");
   const address = addedFrom(form);
-  afterChange(address, await addStaffAccount(address, email));
+  const change = await addStaffAccount(address, email);
+  return change === "not-pauseai" ? refused(change) : toAccount(address);
 }
 
 /**
  * A staff member's Permissions card: sets what they can open to exactly
- * the ticks in the form, as the admin, then goes back to their page. A
- * change refused (the last admin, the last on All for a part) is said on
- * the page, and changes nothing.
+ * the ticks in the form, as the admin, then goes back to their page.
+ * Refused, changing nothing, for the last admin and the last on All for a
+ * part; and for an account removed since the page loaded, it goes to the
+ * accounts page, which says what that leaves them.
  */
-export async function setPermissionsNow(form: FormData): Promise<never> {
+export async function setPermissionsNow(form: FormData): Promise<FormResult<AccountRefusal>> {
   const { email } = await requireStaff("admin/accounts");
   const address = ownEmail(form);
-  afterChange(address, await setPermissions(address, permissionsFrom(form), email));
+  const change = await setPermissions(address, permissionsFrom(form), email);
+  if (change === "last-admin" || change === "last") return refused(change);
+  return change === "gone" ? afterRemoval() : toAccount(address);
 }
 
-/** A staff member's page: removes their account, ending their sessions, and says on the accounts page what that leaves them. One gone already is as removed as was asked. */
-export async function removeStaffAccountNow(form: FormData): Promise<never> {
+/**
+ * A staff member's page: removes their account, ending their sessions, and
+ * says on the accounts page what that leaves them. One gone already is as
+ * removed as was asked. Refused for the last admin, and the last on All for
+ * a part.
+ */
+export async function removeStaffAccountNow(form: FormData): Promise<FormResult<AccountRefusal>> {
   const { email } = await requireStaff("admin/accounts");
-  const address = ownEmail(form);
-  const change = await removeStaffAccount(address, email);
-  afterChange(address, change === "changed" || change === "unchanged" ? "removed" : change);
+  const change = await removeStaffAccount(ownEmail(form), email);
+  return change === "last-admin" || change === "last" ? refused(change) : afterRemoval();
 }
 
 /** A staff member's page: ends every session they have, as the admin; the admin's own included, which logs them out. */
@@ -70,7 +76,7 @@ export async function endStaffSessionsNow(form: FormData): Promise<never> {
   const { email } = await requireStaff("admin/accounts");
   const address = ownEmail(form);
   await endStaffSessions(address, email);
-  afterChange(address, "changed");
+  toAccount(address);
 }
 
 /**

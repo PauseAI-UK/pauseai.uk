@@ -268,6 +268,11 @@ text may be written in the page.
   shares with `lib/`). `_components/<feature>/copy.ts` has those only its
   components use, and spreads the first, so a component imports only its
   own folder's `copy.ts`.
+  Words that far more of the site reaches than the feature's
+  others are in a file of their own beside them, so changing the others
+  reaches less: supporters has the few that name one
+  (`lib/supporters/shared-copy.ts`) and its jobs' problems
+  (`lib/supporters/problems-copy.ts`).
 - **Words several features share** are `staffVocabulary`
   (`lib/staff-vocabulary.ts`): the kit's, and the few of the domain's that
   features which can't use one another both read. A feature's words that

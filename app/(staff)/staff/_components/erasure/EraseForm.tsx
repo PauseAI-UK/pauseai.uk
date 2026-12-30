@@ -13,7 +13,7 @@ import type { FormResult } from "@/lib/form-result";
 import type { SupporterSummary } from "@/lib/supporters/supporters";
 import { Refusal, RefusedTextInput, ResultForm } from "../ui/ResultForm";
 import styles from "./EraseForm.module.css";
-import { supportersCopy } from "../supporters/copy";
+import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { erasureCopy } from "@/lib/erasure/copy";
 
 /** The Server Action that erases a supporter: refused without the request's reference, or for one already erased. */
@@ -41,7 +41,7 @@ export default function EraseForm({
   return (
     <>
       <PageHead intro={copy.intro}>
-        {copy.title}: {supporter.name ?? supportersCopy.supporters.noName}
+        {copy.title}: {supporter.name ?? NO_NAME}
       </PageHead>
       <Grid>
         <Card span={4}>

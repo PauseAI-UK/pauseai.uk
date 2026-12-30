@@ -17,7 +17,7 @@ import {
 import { EventColumnsExample, EventsListExample } from "./EventColumns.gallery.client";
 import { EventsTableExample } from "./EventsTable.gallery.client";
 import { eventsCopy } from "./copy";
-import { supportersCopy } from "@/lib/supporters/copy";
+import { NO_NAME } from "@/lib/supporters/shared-copy";
 
 const copy = eventsCopy.events;
 const noAction: SaveEvent = async () => ({ ok: true, emailed: [], owner: null });
@@ -86,7 +86,7 @@ describe("EventsTable", () => {
       "Parliament Square, London",
       "Big events, London",
       "42",
-      `Jane Smith, John Smith, ${supportersCopy.supporters.noName}`,
+      `Jane Smith, John Smith, ${NO_NAME}`,
       "joseph@pauseai.uk",
       copy.doc,
     ]);
@@ -232,13 +232,13 @@ describe("EventsTable", () => {
     const headings = [...document.querySelectorAll("thead th")].map((th) => th.textContent!.replace(/[▲▼ ]+$/, ""));
     expect(headings.slice(5, 7)).toEqual([copy.columns.hosts, copy.owner]);
     const hosts = row("Protest at Parliament").getByRole("cell").nth(5);
-    expect(hosts.element().textContent).toBe(`Jane Smith, John Smith, ${supportersCopy.supporters.noName}`);
+    expect(hosts.element().textContent).toBe(`Jane Smith, John Smith, ${NO_NAME}`);
     await expect
       .element(hosts.getByRole("link", { name: "Jane Smith" }))
       .toHaveAttribute("href", "/staff/supporters/people/12");
     expect(hosts.getByRole("link", { name: "John Smith" }).query()).toBeNull();
     await expect
-      .element(hosts.getByRole("link", { name: supportersCopy.supporters.noName }))
+      .element(hosts.getByRole("link", { name: NO_NAME }))
       .toHaveAttribute("href", "/staff/supporters/people/14");
     expect(document.body.textContent).not.toContain("@example.com");
     // Its heading doesn't sort.

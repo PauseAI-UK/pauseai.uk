@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { refused } from "@/lib/form-result";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { action } from "@/tests/browser/staff";
 import { shellCopy } from "../shell/copy";
@@ -67,6 +68,21 @@ describe("AccountPermissions", () => {
     await tick(nav.sections.outreach).click();
     await page.getByRole("button", { name: accountsCopy.accounts.save }).click();
     await vi.waitFor(() => expect(save.sent).toEqual([{ email: "sam@pauseai.uk", "permission:outreach": "on" }]));
+  });
+
+  it("says under Save why a change is refused, keeping the ticks", async () => {
+    const save = action();
+    await render(<AccountPermissions email="sam@pauseai.uk" permissions={["admin"]} save={save.fn} />);
+    for (const [reason, words] of [
+      ["last-admin", accountsCopy.accounts.lastAdmin],
+      ["last", accountsCopy.accounts.lastOnAll],
+    ] as const) {
+      save.fn.mockResolvedValueOnce(refused(reason) as never);
+      if (reason === "last-admin") await tick(nav.sections.admin).click();
+      await page.getByRole("button", { name: accountsCopy.accounts.save }).click();
+      await expect.element(page.getByRole("alert")).toHaveTextContent(words);
+      await expect.element(tick(nav.sections.admin)).not.toBeChecked();
+    }
   });
 
   it("says under Save when saving fails, keeping the ticks", async () => {

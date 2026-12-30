@@ -13,7 +13,7 @@ import {
 } from "@/lib/conferences/conferences";
 import type { SignupColumn, SignupDayStatus, SignupEventStatus, SupporterSignup } from "@/lib/conferences/signups";
 import { staffDate, staffTime } from "@/lib/staff-time";
-import { supportersCopy } from "@/lib/supporters/copy";
+import { supportersCopy } from "../supporters/copy";
 import { GUEST_TONES } from "../events/EventRecord";
 import { eventHref } from "@/lib/staff-sections";
 import { eventsCopy } from "../events/copy";
