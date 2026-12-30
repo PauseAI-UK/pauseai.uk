@@ -125,8 +125,14 @@ describeWithDatabase("the sending and the tidying, as runs of the import log", (
 
   it("keeps a night's tidying as a run: done when something went, unchanged when nothing did", async () => {
     await addRows("import_runs", { at: sql("now() - interval '8 days'") }, { at: sql("now()") });
-    expect(await runTidying("nightly")).toEqual({ importRuns: 1, auditEntries: 0, drafts: 0, errors: 0 });
-    expect(await runTidying(JO)).toEqual({ importRuns: 0, auditEntries: 0, drafts: 0, errors: 0 });
+    expect(await runTidying("nightly")).toEqual({
+      importRuns: 1,
+      auditEntries: 0,
+      drafts: 0,
+      errors: 0,
+      signingRequests: 0,
+    });
+    expect(await runTidying(JO)).toEqual({ importRuns: 0, auditEntries: 0, drafts: 0, errors: 0, signingRequests: 0 });
     expect(await listRuns("tidy-logs")).toMatchObject([
       { status: "unchanged", startedBy: JO },
       { status: "ok", startedBy: "nightly", result: { importRuns: 1 } },
@@ -142,7 +148,13 @@ describeWithDatabase("the sending and the tidying, as runs of the import log", (
       first_seen: sql("now() - interval '3 months'"),
       last_seen: sql("now() - interval '2 months'"),
     });
-    expect(await runTidying("nightly")).toEqual({ importRuns: 0, auditEntries: 0, drafts: 0, errors: 1 });
+    expect(await runTidying("nightly")).toEqual({
+      importRuns: 0,
+      auditEntries: 0,
+      drafts: 0,
+      errors: 1,
+      signingRequests: 0,
+    });
     expect(await listRuns("tidy-logs")).toMatchObject([{ status: "ok", result: { errors: 1 } }]);
   });
 });

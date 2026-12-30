@@ -440,7 +440,7 @@ export default function SupporterDetails({
 }: {
   supporter: Details;
   erase?: ReactNode;
-  /** The card of their sign-ups to conferences (SupporterSignups), under their events. */
+  /** The cards of their sign-ups to conferences (SupporterSignups) and the open letters they signed (SupporterSignatures), under their events. */
   signups?: ReactNode;
   /** The links of the events that card says they registered for, which the events' card leaves to it. */
   signupEvents?: string[];

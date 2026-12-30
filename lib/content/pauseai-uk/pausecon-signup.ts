@@ -4,6 +4,7 @@
 // its answer exactly as it's worded here
 // (lib/conferences/pausecon-uk-2027.ts). The words of its own page are
 // in that page's components.
+import { privacyLine } from "@/lib/content/privacy-line";
 import { marchSignupCopy } from "./march-signup";
 import { site } from "./site";
 
@@ -149,8 +150,7 @@ export const pauseConSignupCopy = {
   consent: marchSignupCopy.form.consent,
   submit: "Sign up for PauseCon",
   submitting: "Signing up…",
-  privacy: "We only use your data to organise and improve our campaigns. See our",
-  privacyLink: marchSignupCopy.form.privacyLink,
+  ...privacyLine,
 
   // What's wrong, under the field it's about.
   errors: {

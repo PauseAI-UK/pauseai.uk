@@ -25,3 +25,4 @@ Import sign-ups then needs no kinds. Staff say what a file's people agreed to, a
 
 - 2026-12-14: planning how to bring a second organisation's list of supporters in took most of a day, as each way of doing it met the two definitions, the rows for each organisation and the two kinds of upload
 - 2026-12-18: a new form two organisations keep, planned as needing no change to the database, needed a migration for its two rows, which only the test that compares the lists says, ~15 min
+- 2026-12-30: an open letter's form needed the same entry added to the form list, the dashboard's parts and colours, the migration, three lists in tests and the seed, each found by a failing test, ~15 min

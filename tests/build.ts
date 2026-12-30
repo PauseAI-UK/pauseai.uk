@@ -117,6 +117,16 @@ const DEFAULTS = {
     size: 100,
   },
   one_off_threads: { latest_at: "2026-12-01T10:00:00Z" },
+  open_letter_requests: {
+    form: "cambridge-open-letter",
+    name: "Jane Smith",
+    email: "js123@cam.ac.uk",
+    role: "undergraduate",
+    show_name: false,
+    contact_consent: false,
+    expires_at: "2026-12-08T10:00:00Z",
+  },
+  open_letter_signatures: { role: "undergraduate", show_name: false },
   opt_outs: {
     address: "jane.smith@example.com",
     list: "all",

@@ -14,7 +14,7 @@ import { hasPart } from "@/lib/organisations";
 import { staffMemberText } from "@/lib/staff-member";
 import { sectionOf, STAFF_SECTIONS, type StaffSectionId } from "@/lib/staff-sections";
 import { Card } from "../ui/Grid";
-import { helpButtonClass } from "../ui/HelpButton";
+import { helpButtonClass } from "@/components/ui/HelpButton";
 import IconText from "../ui/IconText";
 import { Refusal, ResultForm } from "../ui/ResultForm";
 import { emailCopy } from "../email/copy";

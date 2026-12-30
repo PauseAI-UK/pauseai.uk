@@ -861,6 +861,18 @@ UPDATE conference_signups s SET answers = s.answers || (
   ) a (n, question, answer, fixed))
 FROM form_entries f WHERE f.id = s.entry_id AND f.email = 'jane.fixture@example.com';
 
+-- Jane signed the open letter to Cambridge too, by the address the seed
+-- knows her by, so she's one supporter; and someone who filled in its form
+-- hasn't used their link yet.
+WITH entry AS (
+  INSERT INTO form_entries (form, created_at, name, email, contact_consent)
+  VALUES ('cambridge-open-letter', now() - interval '20 days', 'Jane Fixture', 'jane.fixture@example.com', false)
+  RETURNING id
+)
+INSERT INTO open_letter_signatures (entry_id, college, role, show_name) SELECT id, 'Newnham', 'alumni', true FROM entry;
+INSERT INTO open_letter_requests (token_hash, form, name, email, college, role, show_name, contact_consent, expires_at)
+VALUES ('seed', 'cambridge-open-letter', 'Una Fixture', 'una.fixture@cam.ac.uk', 'Girton', 'undergraduate', false, false, now() + interval '7 days');
+
 -- More sign-ups by the form, just now, asking for accommodation and not the
 -- panel, each where Luma took them for Saturday, as the import hasn't run
 -- since: Kim's and Robin's accommodation is approved, Kim's nights not sent

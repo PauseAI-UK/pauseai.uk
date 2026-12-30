@@ -13,6 +13,7 @@ import type { Backend, ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
 import { SEND_OUTCOMES } from "@/lib/email/send-outcomes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
+import { SIGNER_ROLES } from "@/lib/open-letters/open-letters";
 import { FORM_NAMES } from "@/lib/supporters/forms";
 import type { ImportList } from "@/lib/events/luma-import.server";
 import { GUEST_STATUSES } from "@/lib/events/guests";
@@ -125,6 +126,8 @@ const LISTED: Record<string, readonly string[]> = {
   "notable_people.status": PERSON_STATUSES,
   // How a notification ended (lib/email/notify.server.ts): done, by what finished it, or dismissed, as news.
   "notifications.ended_how": ["dismissed", "done"],
+  "open_letter_requests.role": SIGNER_ROLES,
+  "open_letter_signatures.role": SIGNER_ROLES,
   "opt_outs.way": WAYS,
   "supporter_links.matched_by": CONTACT_CHANNELS,
   "opt_outs.list": Object.keys(OPT_OUT_LISTS),

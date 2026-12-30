@@ -4,7 +4,7 @@ import { useId } from "react";
 import Bubble from "@/components/ui/Bubble";
 import { lettersCopy } from "../letters/copy";
 import ExternalLink from "./ExternalLink";
-import { helpButtonClass } from "./HelpButton";
+import { helpButtonClass } from "@/components/ui/HelpButton";
 import IconText from "./IconText";
 import styles from "./OpenInGmail.module.css";
 

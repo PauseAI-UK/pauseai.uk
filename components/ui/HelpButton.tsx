@@ -3,8 +3,7 @@ import { bubbleTrigger } from "@/components/ui/bubble-trigger";
 import styles from "./HelpButton.module.css";
 
 /**
- * The small grey round button beside something on a staff page, with a "?"
- * or an "i" in it, that opens a bubble of a few words on it. Its class, for
+ * The small grey round button beside something, with a "?" or an "i" in it, that opens a bubble of a few words on it. Its class, for
  * a Bubble to draw it with (its `trigger`), with `className` for its place
  * in the layout, never its look.
  */

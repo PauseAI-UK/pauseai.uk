@@ -37,6 +37,7 @@ export const oversightCopy = {
       "preferences-link": "Preferences link",
       "bulk-notice": "Bulk email notice",
       "conference-notice": "Conference notice",
+      "open-letter-link": "Open letter link",
       "broadcast-answer": "Broadcast answer",
       "mailing-answer": "Mailing answer",
     } satisfies Record<Purpose, string>,

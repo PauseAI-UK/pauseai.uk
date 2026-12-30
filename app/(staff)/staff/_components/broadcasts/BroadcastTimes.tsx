@@ -3,7 +3,7 @@
 import { useOrganisation } from "@/components/layout/Organisation";
 import { useId, useState } from "react";
 import Bubble from "@/components/ui/Bubble";
-import { helpButtonClass } from "../ui/HelpButton";
+import { helpButtonClass } from "@/components/ui/HelpButton";
 import { Select } from "@/components/ui/Controls";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { FormResult } from "@/lib/form-result";

@@ -4,6 +4,7 @@ import { now } from "@/lib/now";
 import { broadcastsToSupporter } from "@/lib/broadcasts/supporter-pages.server";
 import { signupEventLinks } from "@/lib/conferences/signups";
 import { signupsOf } from "@/lib/conferences/signups.server";
+import { signaturesOf } from "@/lib/open-letters/records.server";
 import { notesOn } from "@/lib/notes/records.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { getSupporter } from "@/lib/supporters/records.server";
@@ -23,6 +24,7 @@ import EraseLink from "../../../../_components/erasure/EraseLink";
 import Notes from "../../../../_components/notes/Notes";
 import SupporterBroadcasts from "../../../../_components/broadcasts/SupporterBroadcasts";
 import SupporterSignups from "../../../../_components/conferences/SupporterSignups";
+import SupporterSignatures from "../../../../_components/open-letters/SupporterSignatures";
 import SupporterDetails from "../../../../_components/supporters/SupporterDetails";
 import { supporterOneOffs } from "@/lib/letters/one-off-emails.server";
 import { OneOffTable } from "../../../../_components/letters/OneOffList";
@@ -48,12 +50,13 @@ export default async function SupporterPage({ params }: Params) {
   const staff = await requireStaff("supporters/people");
   const { organisation } = staff;
   const supporter = await supporterOf(params);
-  const [notes, oneOffs, broadcasts, reason, signups] = await Promise.all([
+  const [notes, oneOffs, broadcasts, reason, signups, signatures] = await Promise.all([
     notesOn({ supporterId: supporter.summary.id }),
     supporterOneOffs(supporter.summary.id),
     broadcastsToSupporter(supporter.summary.id),
     joiningReason(supporter.summary.id),
     signupsOf(supporter.summary.id),
+    signaturesOf(supporter.summary.id),
   ]);
   return (
     <Page kind="record" under="supporters/people" here={supporterTitle(supporter.summary)}>
@@ -61,7 +64,12 @@ export default async function SupporterPage({ params }: Params) {
         organisation={organisation}
         supporter={supporter}
         erase={<EraseLink supporterId={supporter.summary.id} />}
-        signups={<SupporterSignups organisation={organisation} signups={signups} />}
+        signups={
+          <>
+            <SupporterSignups organisation={organisation} signups={signups} />
+            <SupporterSignatures organisation={organisation} signatures={signatures} />
+          </>
+        }
         signupEvents={signupEventLinks(signups)}
         oneOffs={<OneOffTable organisation={organisation} threads={oneOffs} />}
         messages={<SupporterBroadcasts organisation={organisation} broadcasts={broadcasts} />}

@@ -99,6 +99,18 @@ export const PERSONAL_TABLES = {
     onErasure: { rows: "deleted" },
     except: null,
   },
+  open_letter_signatures: {
+    holds: "Their signature on an open letter: their college, what they are there, and whether their name is shown",
+    found: { by: "cascade", from: "form_entries", column: "entry_id" },
+    onErasure: { rows: "deleted" },
+    except: null,
+  },
+  open_letter_requests: {
+    holds: "An open letter's form they filled in, whose emailed link they haven't used: all they gave on it",
+    found: { by: "address", email: "email", number: null },
+    onErasure: { rows: "deleted" },
+    except: null,
+  },
 
   // Their letters to MPs.
   letters: {

@@ -37,17 +37,20 @@ export function FieldSet({ label, disabled, children }: { label: ReactNode; disa
 /**
  * A field's label on its own, over a control elsewhere: a <label> for the
  * control `htmlFor` names, or a <span> over a group of buttons. `note`
- * follows it in lighter type.
+ * follows it in lighter type. `help` is a HelpButton after it, outside the
+ * <label>, so pressing it doesn't go to the control.
  */
 export function Label({
   htmlFor,
   id,
   note,
+  help,
   children,
 }: {
   htmlFor?: string;
   id?: string;
   note?: ReactNode;
+  help?: ReactNode;
   children: ReactNode;
 }) {
   const content = (
@@ -56,13 +59,20 @@ export function Label({
       {note && <span className={styles.note}>{note}</span>}
     </>
   );
-  return htmlFor ? (
+  const label = htmlFor ? (
     <label className={styles.standalone} htmlFor={htmlFor} id={id}>
       {content}
     </label>
   ) : (
     <span className={styles.standalone} id={id}>
       {content}
+    </span>
+  );
+  if (!help) return label;
+  return (
+    <span className={styles.helped}>
+      {label}
+      {help}
     </span>
   );
 }
