@@ -252,6 +252,16 @@ function freshDatabase(dir, name, email, key) {
   return execFileSync("node", ["--input-type=module", "-e", script], { cwd: dir, encoding: "utf8" }).trim();
 }
 
+/** The ZIP codes, not the UK's postcodes, that database `name` knows, by the worktree's own script too: none on a branch from before it had a list. */
+function zipCodes(dir, name) {
+  const script = `
+    import { runSql } from "./scripts/fresh-database.mjs";
+    const [there] = runSql(${JSON.stringify(name)}, "SELECT to_regclass('postcode_places') IS NOT NULL");
+    if (there === "t") console.log(runSql(${JSON.stringify(name)}, "SELECT DISTINCT postcode FROM postcode_places WHERE length(postcode) = 5 AND postcode BETWEEN '0' AND '99999' ORDER BY 1").join(" "));`;
+  const said = execFileSync("node", ["--input-type=module", "-e", script], { cwd: dir, encoding: "utf8" });
+  return said.split(/\s+/).filter(Boolean);
+}
+
 async function waitFor(url, seconds) {
   for (let i = 0; i < seconds; i++) {
     try {
@@ -322,7 +332,8 @@ async function main(args) {
     if (asked.real.includes("anthropic")) env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY ?? "";
   }
   env.NEXT_DIST_DIR = SERVE_DIST_DIR;
-  env.NETLIFY_DB_URL = freshDatabase(dir, `pauseai_serve_${hash}`, TEST_MP_EMAIL, env.GMAIL_TOKEN_KEY);
+  const serveDatabase = `pauseai_serve_${hash}`;
+  env.NETLIFY_DB_URL = freshDatabase(dir, serveDatabase, TEST_MP_EMAIL, env.GMAIL_TOKEN_KEY);
 
   // In its own process group, so stopping it stops what it starts.
   const server = spawn(
@@ -366,6 +377,10 @@ async function main(args) {
   console.log(`\nServing ${dir} at ${link}`);
   for (const { host, link: its } of as) console.log(`As ${host}, at ${its}`);
   console.log(`Log in at ${link}staff/login with the dev login's ${ADMIN}, who can open every staff page.`);
+  const zips = zipCodes(dir, serveDatabase);
+  console.log(`Its database is ${env.NETLIFY_DB_URL}, for psql to read what a form saved.`);
+  if (zips.length > 0)
+    console.log(`Where a US form must have a ZIP code, it takes only the fake data's: ${zips.join(", ")}.`);
   console.log(`The emails the site sends are in ${outbox}. Stop with Ctrl-C, or npm run serve -- --stop.`);
 }
 

@@ -39,7 +39,7 @@
 //
 // A run narrowed by hand (a section, -g, one viewport) starts from the
 // latest run's frames, as hard links, and replaces the flows it runs, each
-// flow saying when it was shot. Flows gone from the suite aren't carried.
+// flow saying when it was shot, and if its code may have changed since. Flows gone from the suite aren't carried.
 //
 // A review also runs a few flows the change doesn't reach (spotChecks), and
 // compares each with main's frames of it, which it should look the same as.
@@ -102,6 +102,7 @@ import {
 import {
   flowsReached,
   flowsToRun,
+  olderFlows,
   reachContext,
   readByNoFlow,
   spotCheckKeys,
@@ -461,6 +462,20 @@ function spotChecks(keys, reached, chosen) {
     }));
     return [{ key, frames, whole: true }];
   });
+}
+
+/** The latest run's flows `manifest`, those whose code may have changed since they were shot marked, for the page to say so. */
+function markOlder(manifest) {
+  const older = olderFlows({
+    carried: manifest.frames.map(withKey),
+    tree: treeBefore,
+    phoneTagged: suite,
+    context: reachContext(process.cwd()),
+    setup: setupOf(process.cwd()),
+    changedSince: (at) => changedBetween(at, treeBefore),
+  });
+  // Undefined isn't written to frames.json, so a flow marked before and no longer older loses its mark.
+  return { frames: manifest.frames.map((run) => ({ ...run, older: older.has(flowKey(run)) || undefined })) };
 }
 
 /** Where a frame of the run a review carries from (`source`, chosen's) has its picture: the latest run's folder, or the store. */
@@ -985,7 +1000,8 @@ if (carried) {
   for (const folder of mainFolders)
     if (existsSync(join(carried, folder))) linkTree(join(carried, folder), join(runDir, folder));
   // Flows gone from the suite go from the review, and those a review no longer pictures.
-  writeJson(branchFrames, carryable(readJson(branchFrames), leftAlone || suite));
+  const kept = carryable(readJson(branchFrames), leftAlone || suite);
+  writeJson(branchFrames, reached ? kept : markOlder(kept));
 } else if (reached) {
   // Main's frames of the flows this run leaves alone, their pictures linked into the run's folder: or, with
   // nothing to carry from, no flow yet.
@@ -1036,7 +1052,10 @@ if (existsSync(branchFrames) && (full || reached) && (nothing || (builtHere && w
   // Each flow the review carried is known to look as it does at this tree, so the next review asks only what
   // changed since (flowsToRun).
   const manifest = readJson(branchFrames);
-  for (const run of manifest.frames) if (run.tree && run.tree !== treeBefore) run.seen = treeBefore;
+  for (const run of manifest.frames) {
+    if (run.tree && run.tree !== treeBefore) run.seen = treeBefore;
+    delete run.older;
+  }
   writeJson(branchFrames, manifest);
   keepRuns(STORE, treeBefore, runDir, manifest.frames, Object.fromEntries(suite));
 }

@@ -51,6 +51,8 @@
     "db:own": "node scripts/own-postgres.mjs",
     "db:reset": "node scripts/db-reset.mjs",
     "db:schema": "node scripts/db-schema.mjs",
+    "icons": "node scripts/icons.mjs",
+    "fails-first": "node scripts/fails-first.mjs",
     "whatsapp:verify-token": "node scripts/whatsapp-verify-token.mjs"
   },
   "dependencies": {

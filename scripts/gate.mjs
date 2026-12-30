@@ -9,7 +9,8 @@
 // The fast checks look at the files changed since this branch left
 // origin/main, committed or not, and untracked ones: Prettier formats them,
 // then the types, Oxlint and Stylelint check them, and new migrations are
-// checked to come after main's (scripts/migration-order.mjs). If one fails, the gate
+// checked to come after main's (scripts/migration-order.mjs), and the checkout to
+// have what the rest needs (scripts/checkout-ready.mjs). If one fails, the gate
 // stops there. Then what .github/workflows/ci.yml runs, in parallel lanes as
 // CI's jobs are: the types then the storyboard (both write .next), the tests with coverage, the linters and the
 // placeholder check one after another, and the backup Worker's package. On a
@@ -173,10 +174,10 @@ export function fastPlan(files) {
       ],
       [
         {
-          id: "packages",
-          label: "node scripts/packages-installed.mjs",
+          id: "checkout",
+          label: "node scripts/checkout-ready.mjs",
           command: "node",
-          args: ["scripts/packages-installed.mjs"],
+          args: ["scripts/checkout-ready.mjs"],
           minutes: 1,
         },
       ],
