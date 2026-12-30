@@ -8,7 +8,7 @@ export default function PrivacyPolicy() {
   return (
     <ProsePage>
       <h1>Privacy Policy</h1>
-      <ProseMeta>Last updated: 30 December 2026</ProseMeta>
+      <ProseMeta>Last updated: 31 December 2026</ProseMeta>
 
       <p>
         PauseAI UK is part of the global PauseAI movement and is run in the UK by <strong>Safe AI Alliance Ltd</strong>,
@@ -88,6 +88,13 @@ export default function PrivacyPolicy() {
       <p>
         When you join our WhatsApp community, we keep your profile name, number, the groups you&apos;re in, and our
         chat, with any postcode and email you give in it.
+      </p>
+
+      <p>
+        ⁂ When you sign one of our open letters, we keep your name, university email address, college and whether
+        you&apos;re a student, a member of staff or a former student, and email you a link to confirm it. We show your
+        name and college publicly on the letter&apos;s page only if you tick the box for that. If you don&apos;t use the
+        link, we delete what you gave us after 7 days.
       </p>
 
       <h2>Saved in your browser</h2>

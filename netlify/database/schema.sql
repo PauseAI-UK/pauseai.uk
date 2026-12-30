@@ -2300,7 +2300,7 @@ CREATE TABLE public.email_sends (
     CONSTRAINT email_sends_from_address_check CHECK ((from_address = lower(from_address))),
     CONSTRAINT email_sends_gmail_sender CHECK (((backend = 'postmark'::text) OR (sender IS NOT NULL))),
     CONSTRAINT email_sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
-    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text]))),
+    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'open-letter-link'::text]))),
     CONSTRAINT email_sends_sender_check CHECK ((sender = lower(sender)))
 );
 
@@ -3017,6 +3017,47 @@ ALTER TABLE public.one_off_threads ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
     NO MAXVALUE
     CACHE 1
 );
+
+--
+-- Name: open_letter_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.open_letter_requests (
+    token_hash text NOT NULL,
+    form text NOT NULL,
+    name text NOT NULL,
+    email text NOT NULL,
+    college text,
+    role text NOT NULL,
+    show_name boolean NOT NULL,
+    contact_consent boolean NOT NULL,
+    utm_source text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    CONSTRAINT open_letter_requests_college_check CHECK ((college <> ''::text)),
+    CONSTRAINT open_letter_requests_email_check CHECK ((email = lower(email))),
+    CONSTRAINT open_letter_requests_name_check CHECK ((name <> ''::text)),
+    CONSTRAINT open_letter_requests_role_check CHECK ((role = ANY (ARRAY['undergraduate'::text, 'postgraduate'::text, 'staff'::text, 'alumni'::text])))
+);
+
+ALTER TABLE ONLY public.open_letter_requests FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: open_letter_signatures; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.open_letter_signatures (
+    entry_id bigint NOT NULL,
+    college text,
+    role text NOT NULL,
+    show_name boolean NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    CONSTRAINT open_letter_signatures_college_check CHECK ((college <> ''::text)),
+    CONSTRAINT open_letter_signatures_role_check CHECK ((role = ANY (ARRAY['undergraduate'::text, 'postgraduate'::text, 'staff'::text, 'alumni'::text])))
+);
+
+ALTER TABLE ONLY public.open_letter_signatures FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: opt_outs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -4648,6 +4689,20 @@ ALTER TABLE ONLY public.one_off_threads
     ADD CONSTRAINT one_off_threads_pkey PRIMARY KEY (id);
 
 --
+-- Name: open_letter_requests open_letter_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_requests
+    ADD CONSTRAINT open_letter_requests_pkey PRIMARY KEY (token_hash);
+
+--
+-- Name: open_letter_signatures open_letter_signatures_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_signatures
+    ADD CONSTRAINT open_letter_signatures_pkey PRIMARY KEY (entry_id);
+
+--
 -- Name: opt_outs opt_outs_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5524,6 +5579,12 @@ CREATE INDEX one_off_thread_people_person ON public.one_off_thread_people USING 
 --
 
 CREATE INDEX one_off_threads_latest ON public.one_off_threads USING btree (latest_at DESC, id DESC);
+
+--
+-- Name: open_letter_requests_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX open_letter_requests_email ON public.open_letter_requests USING btree (email);
 
 --
 -- Name: opt_outs_open; Type: INDEX; Schema: public; Owner: -
@@ -6554,6 +6615,34 @@ ALTER TABLE ONLY public.one_off_threads
     ADD CONSTRAINT one_off_threads_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: open_letter_requests open_letter_requests_form_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_requests
+    ADD CONSTRAINT open_letter_requests_form_org_id_fkey FOREIGN KEY (form, org_id) REFERENCES public.forms(form, org_id);
+
+--
+-- Name: open_letter_requests open_letter_requests_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_requests
+    ADD CONSTRAINT open_letter_requests_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: open_letter_signatures open_letter_signatures_entry_id_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_signatures
+    ADD CONSTRAINT open_letter_signatures_entry_id_org_id_fkey FOREIGN KEY (entry_id, org_id) REFERENCES public.form_entries(id, org_id) ON DELETE CASCADE;
+
+--
+-- Name: open_letter_signatures open_letter_signatures_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_letter_signatures
+    ADD CONSTRAINT open_letter_signatures_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: opt_outs opt_outs_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7316,6 +7405,18 @@ ALTER TABLE public.one_off_thread_people ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.one_off_threads ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: open_letter_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.open_letter_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: open_letter_signatures; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.open_letter_signatures ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: opt_outs; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7668,6 +7769,18 @@ CREATE POLICY own_organisation ON public.one_off_thread_people USING ((org_id = 
 --
 
 CREATE POLICY own_organisation ON public.one_off_threads USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: open_letter_requests own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.open_letter_requests USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: open_letter_signatures own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.open_letter_signatures USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: opt_outs own_organisation; Type: POLICY; Schema: public; Owner: -

@@ -55,6 +55,17 @@ const marchSignup = (march: string) => ({
   where: `the ${march} sign-up`,
 });
 
+/** The form of an open letter to a university, whichever it is. */
+const openLetter = (university: string) => ({
+  march: false,
+  yes: (when: string) => `Ticked the box when signing the open letter to ${university}, ${when}`,
+  yesToThem: `⁂ you ticked the box when you signed the open letter to ${university}.`,
+  from: `the open letter to ${university}`,
+  firstCame: `first came by signing the open letter to ${university}`,
+  when: `⁂ when you signed the open letter to ${university}`,
+  where: `⁂ the open letter to ${university}`,
+});
+
 /** The March to Freeze AI's form's sign-up for no march, "somewhere else": to be told of one near them, so not a march's sign-up. */
 const MARCH_INTEREST = {
   march: false,
@@ -164,6 +175,7 @@ export const FORMS = {
   // From someone in any other country, who gives their city, kept by March to Freeze AI: it has no box, and the
   // email given is the yes.
   "march-interest-city": { name: "March to Freeze AI, another country", ...MARCH_INTEREST },
+  "cambridge-open-letter": { name: "Cambridge open letter", ...openLetter("Cambridge") },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */
@@ -184,6 +196,9 @@ export const MARCH_INTEREST_FORMS: readonly FormName[] = ["march-interest", "mar
 
 /** The conferences' sign-up forms, each conference's own. */
 export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];
+
+/** The open letters' forms, each letter's own. */
+export const OPEN_LETTER_FORMS: readonly FormName[] = ["cambridge-open-letter"];
 
 /** Our WhatsApp community's forms: a member in an upload of it, or someone let in from its waiting room. */
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];

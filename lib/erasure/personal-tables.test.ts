@@ -107,6 +107,8 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
   email_problems: { rows: () => `t.address = '${EMAIL}'`, except: null },
   email_blocks: { rows: () => `t.address = '${EMAIL}'`, except: null },
   preference_links: { rows: () => "t.token_hash LIKE 'jane-%'", except: null },
+  open_letter_requests: { rows: () => "t.token_hash = 'jane-letter'", except: null },
+  open_letter_signatures: { rows: () => "t.college = 'Newnham'", except: null },
   preference_choices: { rows: () => "t.wording = 'Yes, Jane'", except: null },
   whatsapp_unreachable: { rows: () => `t.number = '${FORM_NUMBER}'`, except: null },
   waiting_room: { rows: (jane) => `t.id = ${jane.waiting}`, except: null },
@@ -205,6 +207,8 @@ async function janeEverywhere(): Promise<Seeded> {
     entry_id: entry.id,
     answers: [{ question: "why", answer: "Worried" }],
   });
+  await addRow("open_letter_signatures", { entry_id: entry.id, college: "Newnham" });
+  await addRow("open_letter_requests", { token_hash: "jane-letter", email: EMAIL });
   await linkSupporters();
   const [{ id }] = await query<{ id: number }>(
     "SELECT DISTINCT supporter_id::int AS id FROM supporter_links WHERE matched_value = $1",

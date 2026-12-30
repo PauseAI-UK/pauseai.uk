@@ -52,6 +52,7 @@ export const dashboardCopy = {
         marches: "March sign-ups",
         whatsapp: "WhatsApp",
         conferences: "Conference sign-ups",
+        "open-letters": "Open letters",
       },
       // A point's label: the window it counts, by the day it begins.
       seriesPoint: (days: number, from: string, n: number) =>

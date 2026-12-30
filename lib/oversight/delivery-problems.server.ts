@@ -35,6 +35,7 @@ const HOOKS: DeliveryHooks = {
     "preferences-link": null,
     "bulk-notice": null,
     "conference-notice": null,
+    "open-letter-link": null,
     "broadcast-answer": null,
     "mailing-answer": null,
   },

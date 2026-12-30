@@ -18,6 +18,7 @@ import { supporterBadgesGallery } from "@/app/(staff)/staff/_components/supporte
 import { supporterDetailsGallery } from "@/app/(staff)/staff/_components/supporters/SupporterDetails.gallery";
 import { supporterFiltersGallery } from "@/app/(staff)/staff/_components/supporters/SupporterFilters.gallery";
 import { supportersTableGallery } from "@/app/(staff)/staff/_components/supporters/SupportersTable.gallery";
+import { supporterSignaturesGallery } from "@/app/(staff)/staff/_components/open-letters/SupporterSignatures.gallery";
 import type { Group } from "../_components/types";
 import { channelIconGallery } from "@/components/ui/ChannelIcon.gallery";
 import { notesCardGallery } from "@/app/(staff)/staff/_components/notes/NotesCard.gallery";
@@ -38,6 +39,7 @@ export const staffSupporters: Group = {
     ...subscriptionBadgesGallery,
     ...channelIconGallery,
     ...supporterDetailsGallery,
+    ...supporterSignaturesGallery,
     ...eraseFormGallery,
     ...erasedNoticeGallery,
     ...eraseLinkGallery,

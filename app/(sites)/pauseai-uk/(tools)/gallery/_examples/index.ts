@@ -16,6 +16,7 @@ import { campaignsLetter } from "./campaigns-letter";
 import { pages } from "./pages";
 import { marchSignup } from "./march-signup";
 import { pausecon } from "./pausecon";
+import { openLetter } from "./open-letter";
 import { emailSettings } from "./email-settings";
 import { trackRecord } from "./track-record";
 import { sentiment } from "./sentiment";
@@ -44,6 +45,7 @@ export const GROUPS: Group[] = [
   pages,
   marchSignup,
   pausecon,
+  openLetter,
   emailSettings,
   trackRecord,
   sentiment,

@@ -8,13 +8,14 @@ import { WRONG_IN_A_ROW } from "@/lib/oversight/health";
 import { asRun } from "@/lib/server/import-runs.server";
 import { alertStaffOfRun } from "@/lib/email/job-notifications.server";
 import { deleteForgottenDrafts } from "@/lib/mailings/drafts.server";
+import { deleteExpiredRequests } from "@/lib/open-letters/records.server";
 import { query } from "@/lib/server/db.server";
 import { sweepEveryKind } from "./notification-sweep.server";
 
 // How long the import log and the audit log keep what they hold, so neither
 // grows for ever. Run once a day, by its own scheduled job
-// (/api/cron/tidy-logs), which also deletes forgotten mailing drafts and
-// old errors, and sweeps the notifications where no job that runs more
+// (/api/cron/tidy-logs), which also deletes forgotten mailing drafts,
+// old errors and unused links to sign an open letter, and sweeps the notifications where no job that runs more
 // often does (sweeperOf() in lib/import-runs.ts).
 //
 // An import run is kept for a week if its job runs every 5 or 15 minutes or hourly, or a month if it failed
@@ -48,8 +49,9 @@ const POLITICIAN_HISTORY = `(
 
 /**
  * One run of the tidying, kept in the import log: the logs (below), the
- * mailing drafts nobody wrote anything in, and the errors not seen for a
- * month (errors-seen.server.ts).
+ * mailing drafts nobody wrote anything in, the errors not seen for a
+ * month (errors-seen.server.ts), and the requests to sign an open letter
+ * whose links have run out.
  */
 export async function runTidying(startedBy: string): Promise<TidyingResult> {
   const { result } = await asRun(
@@ -58,8 +60,9 @@ export async function runTidying(startedBy: string): Promise<TidyingResult> {
     alertStaffOfRun,
     async () => {
       const errors = await tidyErrorsSeen();
-      const result: TidyingResult = { ...(await tidyLogs()), drafts: await deleteForgottenDrafts(), errors };
-      const anything = result.importRuns + result.auditEntries + result.drafts + errors > 0;
+      const [drafts, signingRequests] = [await deleteForgottenDrafts(), await deleteExpiredRequests()];
+      const result: TidyingResult = { ...(await tidyLogs()), drafts, errors, signingRequests };
+      const anything = result.importRuns + result.auditEntries + drafts + errors + signingRequests > 0;
       return { status: anything ? "ok" : "unchanged", result } as const;
     },
     sweepEveryKind(),

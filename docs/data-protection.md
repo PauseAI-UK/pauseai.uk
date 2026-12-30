@@ -239,6 +239,34 @@ staff member running the stay, never the hotel.
 **Kept:** Until erased on request. A downloaded spreadsheet is deleted once
 the conference is over.
 
+### Open letters
+
+**What:** Name, university email address, college, whether they're an
+undergraduate, a postgraduate, staff or alumni, whether to show their name, the
+box to hear from us, the `utm_source` of the link they came by, and when they
+signed. The same of someone who filled in the form and hasn't used the link we
+emailed them, with the link's hash.
+
+**Why:** To count signatures and check each is from someone with an address at
+the university, to show the names of those who chose it, and, where they ticked
+the box, to tell them about our campaigns.
+
+**Condition:**
+
+- Legitimate interests (running the letter they signed);
+- the box to hear from us, consent;
+- Article 9(2)(d) for the political opinion signing shows;
+- for showing a name and college on the letter's page, which is disclosure to
+  everyone, their explicit consent, Article 9(2)(a), by a box that starts
+  unticked.
+
+**Where:** `form_entries` (`cambridge-open-letter`), `open_letter_signatures`,
+`open_letter_requests`.
+
+**Kept:** A signature until erased on request, which takes the name off the page
+and one off the count. A form whose link isn't used, 7 days, then deleted by
+that night's tidying.
+
 ### Paper sign-ups
 
 **What:** Name and email, a phone number in international format, and as given

@@ -1,0 +1,270 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { cambridgeLetter } from "@/lib/content/pauseai-uk/open-letters/cambridge";
+import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
+import { spamCheckCopy } from "@/lib/content/spam-check";
+import { takeReported } from "@/tests/browser/reported";
+import type { SigningAsked, SigningDone } from "@/lib/open-letters/open-letters";
+import ConfirmSignature from "./ConfirmSignature";
+import Crowd from "./Crowd";
+import { showCrowd } from "./draw-crowd.client";
+import type { CrowdPlan } from "./crowd-plan";
+import { drawStudent, LOOKS, POSES } from "./figures.client";
+import { exampleSignatures } from "./OpenLetter.examples";
+import OpenLetterPage, { Signatories } from "./OpenLetterPage";
+import SignForm from "./SignForm";
+
+/** Turnstile's script, standing in for Cloudflare's: each widget hands over a token at once. */
+function fakeTurnstile() {
+  const render = vi.fn((_: HTMLElement, options: Record<string, unknown>) => {
+    (options.callback as (token: string) => void)("token");
+    return "widget";
+  });
+  vi.stubGlobal("turnstile", { render, remove: vi.fn() });
+  return render;
+}
+
+const lessMotion = (reduce: boolean) =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: reduce, media: query }) as MediaQueryList);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+/** Whether anything is drawn on `canvas`. */
+const drawnOn = (canvas: HTMLCanvasElement) =>
+  canvas
+    .getContext("2d")!
+    .getImageData(0, 0, canvas.width, canvas.height)
+    .data.some((part) => part > 0);
+
+it("draws every look, walking and standing, facing each way", () => {
+  for (const look of LOOKS) {
+    for (const [walk, angle] of [...POSES.map((pose) => [null, pose] as const), [0.2, 0] as const, [0.7, 2] as const]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 120;
+      canvas.height = 168;
+      const c = canvas.getContext("2d")!;
+      c.translate(60, 137);
+      drawStudent(c, look, walk, angle);
+      expect(drawnOn(canvas)).toBe(true);
+    }
+  }
+});
+
+it("shows whose signature a student is, if they chose to be named", async () => {
+  lessMotion(true);
+  const { container } = await render(
+    <div style={{ width: 800 }}>
+      <Crowd university="Cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />
+    </div>,
+  );
+  await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
+  const canvas = container.querySelector("canvas")!;
+  expect(drawnOn(canvas)).toBe(true);
+  // Every place in the crowd's box, a few pixels apart, as a finger would tap it. React answers a tap before the next.
+  const said = new Set<string>();
+  const sides = new Set<string>();
+  const box = canvas.getBoundingClientRect();
+  const tap = async (x: number, y: number, type = "pointerdown", pointerType = "touch") => {
+    const at = { clientX: box.left + x, clientY: box.top + y, pointerType, bubbles: true };
+    canvas.dispatchEvent(new PointerEvent(type, at));
+    await Promise.resolve();
+  };
+  for (let y = 0; y < box.height; y += 12) {
+    for (let x = 0; x < box.width; x += 12) {
+      await tap(x, y);
+      const tip = container.querySelector<HTMLElement>("p[data-side]");
+      if (tip) {
+        said.add(tip.textContent);
+        sides.add(tip.dataset.side!);
+      }
+    }
+  }
+  expect([...said].sort()).toEqual(
+    [
+      `Jane SmithNewnham${copy.signature(1)}`,
+      `${copy.someone("Cambridge")}${copy.signature(2)}`,
+      `Sam Jones${copy.signature(3)}`,
+    ].sort(),
+  );
+  expect(sides.size).toBeGreaterThan(0);
+  // A finger lifted leaves the card up; a mouse gone takes it away.
+  const found = [...container.querySelectorAll("p[data-side]")].length;
+  await tap(0, 0, "pointerout");
+  expect(container.querySelectorAll("p[data-side]")).toHaveLength(found);
+  await tap(0, 0, "pointerout", "mouse");
+  expect(container.querySelector("p[data-side]")).toBeNull();
+});
+
+it("walks the crowd in, saying whose they are only once they've arrived", async () => {
+  lessMotion(false);
+  const { container } = await render(
+    <Crowd university="Cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />,
+  );
+  const canvas = container.querySelector("canvas")!;
+  await vi.waitFor(() => expect(drawnOn(canvas)).toBe(true));
+  expect(container.querySelector("[data-arrived=false]")).not.toBeNull();
+  canvas.dispatchEvent(new PointerEvent("pointermove", { bubbles: true }));
+  expect(container.querySelector("p[data-side]")).toBeNull();
+  await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull(), 10_000);
+});
+
+it("draws nothing on a canvas with no size, nor once it's stopped", async () => {
+  const canvas = document.createElement("canvas");
+  document.body.append(canvas);
+  canvas.style.display = "none";
+  const arrived = vi.fn<(plan: CrowdPlan | null) => void>();
+  const options = { words: ["HI"], count: 1, still: true, arrived };
+  const stop = showCrowd(canvas, options);
+  await document.fonts.ready;
+  await new Promise((done) => setTimeout(done, 100));
+  stop();
+  canvas.style.display = "block";
+  // Stopped before its font has loaded.
+  showCrowd(canvas, options)();
+  await new Promise((done) => setTimeout(done, 100));
+  expect(arrived).not.toHaveBeenCalled();
+  canvas.remove();
+});
+
+it("lists the prominent with their words, and everyone named", async () => {
+  const { rerender } = await render(
+    <Signatories
+      signatures={exampleSignatures}
+      contact="cambridge@example.com"
+      prominent={[
+        { name: "Alex Example", role: "Professor", quote: "Their words." },
+        { name: "Robin Example", role: "Fellow", quote: null },
+      ]}
+    />,
+  );
+  await expect.element(page.getByText("“Their words.”")).toBeVisible();
+  await expect.element(page.getByText("Robin Example")).toBeVisible();
+  await expect.element(page.getByText(/^Jane Smith/)).toBeVisible();
+  await expect.element(page.getByText(copy.signatories.others(1))).toBeVisible();
+  // Everyone named, there are no others; no one named, there's no list.
+  const [first] = exampleSignatures.named;
+  await rerender(<Signatories signatures={{ count: 1, named: [first] }} contact="a@example.com" prominent={[]} />);
+  await expect.element(page.getByText(/^Jane Smith/)).toBeVisible();
+  await expect.element(page.getByText(/⁂ and/)).not.toBeInTheDocument();
+  await rerender(<Signatories signatures={{ count: 2, named: [] }} contact="a@example.com" prominent={[]} />);
+  await expect.element(page.getByRole("list")).not.toBeInTheDocument();
+});
+
+it("shows the letter, how many have signed and the form", async () => {
+  lessMotion(true);
+  await render(<OpenLetterPage name="cambridge" signatures={exampleSignatures} ask={vi.fn()} />);
+  await expect.element(page.getByRole("heading", { level: 1 })).toHaveTextContent(copy.title("Cambridge"));
+  await expect.element(page.getByText(cambridgeLetter.paragraphs[1])).toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: copy.form.submit })).toBeInTheDocument();
+});
+
+const form = (ask: Parameters<typeof SignForm>[0]["ask"], turnstileSiteKey?: string) => (
+  <SignForm name="cambridge" letter={cambridgeLetter} ask={ask} turnstileSiteKey={turnstileSiteKey} />
+);
+const submit = () => page.getByRole("button", { name: copy.form.submit }).click();
+
+it("sends what's filled in, then says to look for the email", async () => {
+  const ask = vi.fn(() => Promise.resolve<SigningAsked>({ ok: true, sent: "js123@cam.ac.uk" }));
+  await render(form(ask));
+  await page.getByLabelText(copy.form.name).fill("Jane Smith");
+  await page.getByLabelText(copy.form.email("Cambridge")).fill("js123@cam.ac.uk");
+  await userEvent.selectOptions(page.getByRole("combobox", { name: copy.form.college }), "Newnham");
+  await userEvent.selectOptions(page.getByRole("combobox", { name: copy.form.role }), "undergraduate");
+  await page.getByRole("checkbox", { name: copy.form.showName }).click();
+  await page.getByRole("checkbox", { name: copy.form.consent }).click();
+  await submit();
+  await expect.element(page.getByRole("heading", { name: copy.sent.title })).toHaveFocus();
+  expect(ask).toHaveBeenCalledWith("cambridge", {
+    name: "Jane Smith",
+    email: "js123@cam.ac.uk",
+    college: "Newnham",
+    role: "undergraduate",
+    showName: true,
+    consent: true,
+    utmSource: "",
+    turnstileToken: "",
+  });
+});
+
+it("says what's wrong under each field", async () => {
+  const { faults } = copy.form;
+  await render(
+    form(() =>
+      Promise.resolve({
+        ok: false,
+        reason: "invalid",
+        fields: { name: "missing", email: "not-university", college: "missing", role: "missing" },
+      }),
+    ),
+  );
+  await submit();
+  for (const said of [
+    faults.name.missing,
+    faults.email["not-university"],
+    faults.college.missing,
+    faults.role.missing,
+  ]) {
+    await expect.element(page.getByText(said)).toBeVisible();
+  }
+  await expect.element(page.getByText(copy.form.failed)).not.toBeInTheDocument();
+});
+
+it("asks for a new spam check after a refusal, and says when nothing was sent", async () => {
+  const drawn = fakeTurnstile();
+  const answers: SigningAsked[] = [
+    { ok: false, reason: "spam-failed" },
+    { ok: false, reason: "not-sent" },
+  ];
+  await render(form(() => Promise.resolve(answers.shift()!), "site-key"));
+  await vi.waitFor(() => expect(drawn).toHaveBeenCalledTimes(1));
+  await submit();
+  await expect.element(page.getByText(spamCheckCopy.refused["spam-failed"])).toBeVisible();
+  await vi.waitFor(() => expect(drawn).toHaveBeenCalledTimes(2));
+  await submit();
+  await expect.element(page.getByText(copy.form.failed)).toBeVisible();
+});
+
+it("keeps what was typed when the server can't be reached", async () => {
+  await render(form(() => Promise.reject(new TypeError("Failed to fetch"))));
+  await page.getByLabelText(copy.form.name).fill("Jane Smith");
+  await submit();
+  await expect.element(page.getByText(copy.form.failed)).toBeVisible();
+  await expect.element(page.getByLabelText(copy.form.name)).toHaveValue("Jane Smith");
+  expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
+});
+
+const confirm = (sign: () => Promise<SigningDone>, request: { name: string; showName: boolean } | null) => (
+  <ConfirmSignature name="cambridge" letter={cambridgeLetter} token="token" request={request} sign={sign} />
+);
+
+it("signs only once the button is pressed, and gives their number", async () => {
+  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: true, number: 65 }));
+  await render(confirm(sign, { name: "Jane Smith", showName: true }));
+  await expect.element(page.getByText(copy.confirm.shown, { exact: false })).toBeVisible();
+  expect(sign).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
+  await expect.element(page.getByText(copy.done.body(65))).toBeVisible();
+  expect(sign).toHaveBeenCalledWith("cambridge", "token");
+});
+
+it("says a failure to sign can be tried again, and when the link has gone meanwhile", async () => {
+  const sign = vi.fn<() => Promise<SigningDone>>();
+  sign.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  sign.mockResolvedValueOnce({ ok: false, reason: "link-expired" });
+  await render(confirm(sign, { name: "Jane Smith", showName: false }));
+  await expect.element(page.getByText(copy.confirm.hidden, { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
+  await expect.element(page.getByText(copy.confirm.failed)).toBeVisible();
+  expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
+  await page.getByRole("button", { name: copy.confirm.button }).click();
+  await expect.element(page.getByRole("heading", { name: copy.expired.title })).toBeVisible();
+});
+
+it("says so at once for a link that no longer works", async () => {
+  await render(confirm(vi.fn(), null));
+  await expect.element(page.getByText(copy.expired.body)).toBeVisible();
+});

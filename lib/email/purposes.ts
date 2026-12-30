@@ -45,6 +45,8 @@ export const PURPOSES = {
   "bulk-notice": { transactional: true, foundBy: "other", erasedByAddress: true },
   // About the conference they signed up for.
   "conference-notice": { transactional: true, foundBy: "other", erasedByAddress: true },
+  // The link that signs an open letter, or that the address has signed it.
+  "open-letter-link": { transactional: true, foundBy: "other", erasedByAddress: true },
   // An answer to what the person wrote to us.
   "broadcast-answer": { transactional: true, foundBy: "broadcast", erasedByAddress: true },
   "mailing-answer": { transactional: true, foundBy: "mailing", erasedByAddress: false },

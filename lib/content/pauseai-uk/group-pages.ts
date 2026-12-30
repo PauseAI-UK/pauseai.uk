@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { GroupAction, GroupPageContent } from "@/components/groups/GroupPage";
 import { groupNamed, type GroupName } from "./groups";
+import { OPEN_LETTERS } from "./open-letters";
 import { site, whatsappJoinPath } from "./site";
 
 // What each group's page says, rendered by components/groups/GroupPage.tsx.
@@ -194,7 +195,8 @@ export const groupPages: Record<GroupName, GroupPageContent> = {
     hero: {
       lede: "Conversations on AI risk in Cambridge, grounded in collaboration between students, researchers, and local residents.",
       actions: [
-        { ...whatsapp("cambridge"), variant: "primary" },
+        { label: "⁂ Sign our open letter", href: OPEN_LETTERS.cambridge.path, variant: "primary", internal: true },
+        { ...whatsapp("cambridge"), variant: "ghost" },
         { label: `Email ${CAMBRIDGE_EMAIL}`, href: `mailto:${CAMBRIDGE_EMAIL}`, variant: "ghost" },
       ],
       photo: "/pauseai-uk/images/local-groups/cambridge/hero.webp",

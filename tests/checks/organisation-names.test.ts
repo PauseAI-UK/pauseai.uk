@@ -23,6 +23,8 @@ const NAMES_IT = /PauseAI UK|pauseai\.uk/i;
  */
 const ITS_OWN: Record<string, string> = {
   // Features only PauseAI UK has, as they're about the UK's politicians and press.
+  "lib/content/pauseai-uk/open-letters/copy.ts":
+    "the updates someone who signs a letter to a UK university can ask for",
   "lib/letters/copy.ts": "who a letter to a UK politician is from",
   "lib/mailings/copy.ts": "who a test of a mailing to UK politicians is from",
   "app/(staff)/staff/_components/press/PressFinds.tsx": "which PauseAI a piece of UK press coverage is about",

@@ -50,6 +50,7 @@ export const COLOUR_TOKENS = [
   "--chart-plum",
   "--chart-sky",
   "--chart-olive",
+  "--chart-brown",
   "--briefing-headline",
   "--briefing-headline-strong",
   "--briefing-headline-text",

@@ -135,6 +135,7 @@ hearing from us (`contact_consent`), where they came from (`utm_source`) and
 when. `form` says which form,
 one of `FORMS` in `lib/supporters/forms.ts`: Email your MP, each march's
 sign-up, a conference's sign-up (`docs/concepts/events.md`, "Conferences"),
+each open letter ("Open letters", below),
 each kind of upload ("Paper sign-ups", "WhatsApp groups" and "Bulk uploads",
 below), the WhatsApp waiting room (`docs/concepts/broadcasts.md`, "The waiting
 room") and pauseai.info's old letter form. That form's letters from before it
@@ -269,6 +270,32 @@ for someone who has just signed a form.
 Each organisation has its own `forms` row for it, and the page offers an
 organisation the kinds of upload whose form it has a row for: PauseAI UK
 all three, and March to Freeze AI paper forms and the bulk upload.
+
+## Open letters
+
+An open letter to a university is a page where people sign with an email
+address the university gave them. PauseAI Cambridge's is at
+`/cambridge/open-letter`. Each letter is an entry of `OPEN_LETTERS`
+(`lib/content/pauseai-uk/open-letters/`): its words, its colleges, the email
+domains whose addresses can sign, and its form, one for each letter.
+
+Filling in the form makes no form entry. It keeps a request
+(`open_letter_requests`) and emails the address a link, which works for 7
+days. The link's page has a button, as some mail systems open every link in
+an email, and pressing it makes the form entry, with a row of
+`open_letter_signatures` for the college, what they are at the university and
+whether their name shows. So nobody is a supporter, nor counted on the page,
+until they've shown the address is theirs. The nightly tidying deletes
+requests whose links have run out.
+
+The link proves the address, not the name, the college or the role. An
+address signs a letter once. Asked for again, the form's answer is the same
+and the address alone is emailed that it has signed, as whether someone has
+signed is theirs to know.
+
+Everyone who signs is counted. Only those who ticked the box for it are
+named, and the page is sent nothing of the others. How many have signed, and
+each signature's number, are worked out from the entries each time.
 
 ## Phone numbers
 

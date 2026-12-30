@@ -218,7 +218,13 @@ describeWithDatabase("POST /api/cron/<job>", () => {
       created_by: "jo@pauseai.uk",
       opened_at: sql("now() - interval '2 days'"),
     });
-    expect(await answer("tidy-logs")).toEqual({ importRuns: 1, auditEntries: 0, drafts: 1, errors: 0 });
+    expect(await answer("tidy-logs")).toEqual({
+      importRuns: 1,
+      auditEntries: 0,
+      drafts: 1,
+      errors: 0,
+      signingRequests: 0,
+    });
   });
 
   it("keeps a run as whoever the call says started it, and runs one they marked running already", async () => {

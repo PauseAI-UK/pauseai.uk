@@ -241,10 +241,17 @@ export type SendingResult = {
 
 /**
  * What a night's tidying deleted: runs from this log, audit log entries,
- * forgotten mailing drafts, and errors not seen for a month, which a run
- * kept from before they were tidied doesn't count.
+ * forgotten mailing drafts, errors not seen for a month, and requests to
+ * sign an open letter whose links have run out. A run kept from before
+ * errors or requests were tidied doesn't count them.
  */
-export type TidyingResult = { importRuns: number; auditEntries: number; drafts: number; errors?: number };
+export type TidyingResult = {
+  importRuns: number;
+  auditEntries: number;
+  drafts: number;
+  errors?: number;
+  signingRequests?: number;
+};
 
 /** What an import of a country's postal codes did: how many its list has, and how many of them were new or had changed. */
 export type PostalCodesResult = { codes: number; added: number; changed: number };

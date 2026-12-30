@@ -1,0 +1,142 @@
+import Link from "next/link";
+import { ButtonAnchor } from "@/components/ui/Button";
+import Section, { SectionHeader } from "@/components/ui/Section";
+import { OPEN_LETTERS, type OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
+import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
+import type {
+  OpenLetter,
+  ProminentSignatory,
+  Signatures,
+  SigningAsked,
+  SigningInput,
+} from "@/lib/open-letters/open-letters";
+import Crowd from "./Crowd";
+import SignForm from "./SignForm";
+import styles from "./OpenLetter.module.css";
+
+/**
+ * An open letter's page: the crowd of those who have signed, with how many;
+ * the letter, its form beside it, which `ask` answers; who has signed; and
+ * who sent it.
+ */
+export default function OpenLetterPage({
+  name,
+  signatures,
+  turnstileSiteKey,
+  ask,
+}: {
+  name: OpenLetterName;
+  signatures: Signatures;
+  turnstileSiteKey?: string;
+  ask: (name: OpenLetterName, input: SigningInput) => Promise<SigningAsked>;
+}) {
+  const letter: OpenLetter = OPEN_LETTERS[name];
+  const { university, spells, emailExample, colleges, contact } = letter;
+  return (
+    <>
+      <section className={styles.hero}>
+        <h1>{copy.title(university)}</h1>
+        <Crowd university={university} spells={spells} signatures={signatures} />
+        <div className={styles.ask}>
+          <p className={styles.count}>
+            <strong>{signatures.count.toLocaleString("en-GB")}</strong> {copy.signed(signatures.count)}
+          </p>
+          <ButtonAnchor variant="light" size="large" fit href="#sign">
+            {copy.signLink}
+          </ButtonAnchor>
+        </div>
+      </section>
+      <Section>
+        <div className={`container ${styles.columns}`}>
+          <article id="letter" className={styles.paper} aria-label={copy.letter}>
+            {letter.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </article>
+          <div id="sign" className={styles.sign}>
+            <SignForm
+              name={name}
+              letter={{ university, emailExample, colleges, contact }}
+              turnstileSiteKey={turnstileSiteKey}
+              ask={ask}
+            />
+          </div>
+        </div>
+      </Section>
+      <Section id="signatories" tone="muted">
+        <div className="container">
+          <Signatories signatures={signatures} prominent={letter.prominent} contact={contact} />
+        </div>
+      </Section>
+      <Section>
+        <div className="container">
+          <SectionHeader title={copy.about.title} />
+          <div className={styles.prose}>
+            {letter.about.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <p>
+              <Link href={letter.groupPath}>{copy.about.group}</Link>
+            </p>
+            <p className={styles.small}>{copy.about.notOfficial(university)}</p>
+          </div>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+/**
+ * Who has signed: the prominent, with their words; an invitation to join
+ * them; then everyone who chose to be named, and how many didn't.
+ */
+export function Signatories({
+  signatures: { count, named },
+  prominent,
+  contact,
+}: {
+  signatures: Signatures;
+  prominent: readonly ProminentSignatory[];
+  contact: string;
+}) {
+  const others = count - named.length;
+  return (
+    <>
+      <SectionHeader title={copy.signatories.title} />
+      <div className={styles.prose}>
+        {prominent.length > 0 && (
+          <>
+            <h3>{copy.signatories.prominent}</h3>
+            <div className={styles.prominent}>
+              {prominent.map((person) => (
+                <figure key={person.name}>
+                  {person.quote && <blockquote>“{person.quote}”</blockquote>}
+                  <figcaption>
+                    <strong>{person.name}</strong> {person.role}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </>
+        )}
+        <p>
+          {copy.signatories.invite} <a href={`mailto:${contact}`}>{contact}</a>.
+        </p>
+      </div>
+      {named.length > 0 && (
+        <>
+          <h3>{copy.signatories.named}</h3>
+          <ul className={styles.names}>
+            {named.map((person) => (
+              <li key={person.number}>
+                {person.name}
+                {person.college && <span>, {person.college}</span>}
+              </li>
+            ))}
+          </ul>
+          {others > 0 && <p>{copy.signatories.others(others)}</p>}
+        </>
+      )}
+    </>
+  );
+}

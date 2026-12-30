@@ -677,6 +677,27 @@ export type Insert = {
     latest_at: string | Date;
     org_id?: number;
   };
+  open_letter_requests: {
+    token_hash: string;
+    form: string;
+    name: string;
+    email: string;
+    college?: string | null;
+    role: string;
+    show_name: boolean;
+    contact_consent: boolean;
+    utm_source?: string | null;
+    created_at?: string | Date;
+    expires_at: string | Date;
+    org_id?: number;
+  };
+  open_letter_signatures: {
+    entry_id: number;
+    college?: string | null;
+    role: string;
+    show_name: boolean;
+    org_id?: number;
+  };
   opt_outs: {
     id?: number;
     address: string;

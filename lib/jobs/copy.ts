@@ -175,13 +175,19 @@ export const jobsCopy = {
     },
     introLast: {
       link: "errors",
-      after: " not seen for a month",
+      after: " not seen for a month, and unused links to sign an open letter",
     },
     list: { comma: ", ", and: ", and ", end: "." },
     tidyNow: "Tidy logs now",
-    // A run kept from before errors were tidied counts none.
-    result: (r: { importRuns: number; auditEntries: number; drafts: number; errors?: number }) =>
-      `Deleted ${count(r.importRuns, "run", "runs")}, ${r.auditEntries} audit log ${plural(r.auditEntries, "entry", "entries")}, ${count(r.drafts, "draft", "drafts")} and ${count(r.errors ?? 0, "error", "errors")}.`,
+    // A run kept from before errors, or links to sign an open letter, were tidied counts none.
+    result: (r: {
+      importRuns: number;
+      auditEntries: number;
+      drafts: number;
+      errors?: number;
+      signingRequests?: number;
+    }) =>
+      `Deleted ${count(r.importRuns, "run", "runs")}, ${r.auditEntries} audit log ${plural(r.auditEntries, "entry", "entries")}, ${count(r.drafts, "draft", "drafts")}, ${count(r.errors ?? 0, "error", "errors")} and ${count(r.signingRequests ?? 0, "unused signing link", "unused signing links")}.`,
   },
   // The monthly import of the country's postal codes (lib/jobs/postal-codes-import.server.ts), which its words
   // call what the organisation's country does, `name`, one and many: a ZIP code, ZIP codes.
