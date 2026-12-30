@@ -3,9 +3,10 @@
 // The open letters' Server Actions. Each is a public endpoint: the form's,
 // past the spam check, and the one of the page its emailed link opens, which
 // signs only with a link's token.
+import { redirect } from "next/navigation";
 import { letterNamed } from "@/lib/content/pauseai-uk/open-letters";
 import { refused, type FormResult } from "@/lib/form-result";
-import type { AskRefusal, SigningFaults, SigningInput } from "@/lib/open-letters/open-letters";
+import { SIGNED, type AskRefusal, type SigningFaults, type SigningInput } from "@/lib/open-letters/open-letters";
 import { askToSign, sign } from "@/lib/open-letters/records.server";
 import { checkNotSpam } from "@/lib/server/outside-services/turnstile.server";
 
@@ -33,8 +34,11 @@ export async function askToSignNow(
   });
 }
 
-/** The button on the page a link opens: signs the letter called `name` with the link's `token`. */
+/** The button on the page a link opens: signs the letter called `name` with the link's `token`, and goes to it. */
 export async function signNow(name: string, token: string): Promise<FormResult<"link-expired">> {
   const letter = letterNamed(text(name));
-  return letter ? sign(letter, text(token)) : refused("link-expired");
+  if (!letter) return refused("link-expired");
+  const done = await sign(letter, text(token));
+  if (done.ok) redirect(`${letter.path}?${SIGNED}=1`);
+  return done;
 }

@@ -1,5 +1,16 @@
 /* An open letter's page (OpenLetterPage), its crowd and its form. */
 
+.signed {
+  padding: var(--space-4) 0;
+  background: var(--success-bg);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.signed p {
+  margin-block: 0;
+}
+
 /* A dark band, which stops partway down the crowd's panel, so the panel hangs over its foot. */
 .hero {
   --overhang: 120px;
@@ -204,7 +215,7 @@
   }
 }
 
-/* The button under the title of the page an emailed link opens. */
+/* What follows the title of the page an emailed link opens. */
 .next {
   margin-top: var(--space-5);
 }

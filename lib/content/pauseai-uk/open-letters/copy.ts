@@ -52,8 +52,12 @@ export const openLetterCopy = {
     body: (university: string, link: string, days: number) =>
       `Click here to confirm your signature on PauseAI ${university}'s open letter to the University:\n\n${link}\n\nThe link works for ${days} days. If this wasn't you, ignore this email.`,
   },
-  confirm: "Confirm my signature",
-  done: { title: "Thank you", back: "See yourself in the crowd" },
+  confirm: {
+    ask: (university: string) =>
+      `⁂ Please click the button to confirm you've signed PauseAI ${university}'s open letter. Your signature won't count until you do.`,
+    button: "Confirm my signature",
+  },
+  signedNow: "⁂ Thank you. You've signed the letter.",
   expired: "This link has expired",
   signatories: {
     title: "Signatories",

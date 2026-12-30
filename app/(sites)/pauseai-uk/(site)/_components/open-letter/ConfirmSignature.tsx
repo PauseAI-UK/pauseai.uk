@@ -10,8 +10,9 @@ import type { OpenLetter, SigningDone } from "@/lib/open-letters/open-letters";
 import styles from "./OpenLetter.module.css";
 
 /**
- * The page the emailed link opens, whose button confirms their signature,
- * then thanks them; or, once the link no longer `works`, says so. It takes a
+ * The page the emailed link opens, whose button confirms their signature:
+ * `sign` goes to the letter, which thanks them, and only answers when it
+ * couldn't. Once the link no longer `works`, the page says so. It takes a
  * button because some mail systems open every link in an email to check it,
  * a few in a real browser, which would confirm for someone who never asked.
  */
@@ -28,9 +29,9 @@ export default function ConfirmSignature({
   works: boolean;
   sign: (name: OpenLetterName, token: string) => Promise<SigningDone>;
 }) {
-  const [result, setResult] = useState<SigningDone>();
-  const [send, sending, failed] = useSave(sign, { done: setResult });
-  if (!works || result?.ok === false) {
+  const [expired, setExpired] = useState(false);
+  const [send, sending, failed] = useSave(sign, { done: () => setExpired(true) });
+  if (!works || expired) {
     return (
       <>
         <h1>{copy.expired}</h1>
@@ -42,28 +43,17 @@ export default function ConfirmSignature({
       </>
     );
   }
-  if (!result) {
-    return (
-      <>
-        <h1>{copy.meta.title(university)}</h1>
-        {failed && <FieldError announce="alert">{copy.form.failed}</FieldError>}
-        <div className={styles.next}>
-          <Button variant="primary" size="large" pending={sending} onClick={() => send(name, token)}>
-            {copy.confirm}
-          </Button>
-        </div>
-      </>
-    );
-  }
   return (
     <>
-      <div role="status">
-        <h1>{copy.done.title}</h1>
-      </div>
+      <h1>{copy.meta.title(university)}</h1>
       <div className={styles.next}>
-        <ButtonLink variant="primary" size="large" href={path}>
-          {copy.done.back}
-        </ButtonLink>
+        <p>{copy.confirm.ask(university)}</p>
+      </div>
+      {failed && <FieldError announce="alert">{copy.form.failed}</FieldError>}
+      <div className={styles.next}>
+        <Button variant="primary" size="large" pending={sending} onClick={() => send(name, token)}>
+          {copy.confirm.button}
+        </Button>
       </div>
     </>
   );

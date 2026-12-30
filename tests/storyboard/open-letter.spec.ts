@@ -97,17 +97,16 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   const sent = newestEmailTo(email)!;
   await emailFrame(page, sent, "The email with her link");
 
-  story("The link opens a page with a button, which confirms her signature.");
+  story("The link opens a page with a button, which confirms her signature and goes back to the letter.");
   const path = new RegExp(`${letter.path}/sign/[\\w-]+`).exec(sent.TextBody)![0];
   await page.goto(`${BASE}${path}`);
-  await expect(page.getByRole("button", { name: copy.confirm })).toBeVisible();
+  await expect(page.getByRole("button", { name: copy.confirm.button })).toBeVisible();
   await frame(page, "The page her link opens");
   await hydrated(page);
-  await page.getByRole("button", { name: copy.confirm }).click();
-  await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
-  await frame(page, "Signed");
-  await page.getByRole("link", { name: copy.done.back }).click();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
+  await expect(page.getByText(copy.signedNow)).toBeVisible();
   await expect(page.locator("[data-arrived=true]")).toBeVisible();
+  await frame(page, "Signed, back at the letter");
   await expect(page.getByText(copy.signed(61))).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Jane Smith" })).toBeVisible();
   await inView(page.locator("#signatories"), { at: "start" });
@@ -128,8 +127,8 @@ test("A signature on a supporter's page", async ({ page, flowDatabase }) => {
   });
   await page.goto(`${BASE}${letter.path}/sign/${token}`);
   await hydrated(page);
-  await page.getByRole("button", { name: copy.confirm }).click();
-  await expect(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
+  await expect(page.getByText(copy.signedNow)).toBeVisible();
 
   story("Staff open her page, and see her college and that her name shows on the letter's page.");
   addStaffAccount(flowDatabase, staffEmail(), WITH_SUPPORTERS);

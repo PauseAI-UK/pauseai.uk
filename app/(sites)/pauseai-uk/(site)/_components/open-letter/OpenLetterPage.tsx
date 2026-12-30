@@ -12,6 +12,7 @@ import type {
   SigningInput,
 } from "@/lib/open-letters/open-letters";
 import Crowd from "./Crowd";
+import SignedBanner from "./SignedBanner";
 import SignForm from "./SignForm";
 import styles from "./OpenLetter.module.css";
 
@@ -23,11 +24,14 @@ import styles from "./OpenLetter.module.css";
 export default function OpenLetterPage({
   name,
   signatures,
+  justSigned = false,
   turnstileSiteKey,
   ask,
 }: {
   name: OpenLetterName;
   signatures: Signatures;
+  /** Whether whoever is looking has just signed it. */
+  justSigned?: boolean;
   turnstileSiteKey?: string;
   ask: (name: OpenLetterName, input: SigningInput) => Promise<SigningAsked>;
 }) {
@@ -35,6 +39,7 @@ export default function OpenLetterPage({
   const { university, spells, domains, emailExample, colleges, contact } = letter;
   return (
     <>
+      {justSigned && <SignedBanner />}
       <section className={styles.hero}>
         <div className="container">
           <div className={styles.top}>

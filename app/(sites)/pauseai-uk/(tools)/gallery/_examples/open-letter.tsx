@@ -5,6 +5,7 @@ import { exampleSignatures } from "@/app/(sites)/pauseai-uk/(site)/_components/o
 import { Signatories } from "@/app/(sites)/pauseai-uk/(site)/_components/open-letter/OpenLetterPage";
 import ProsePage from "@/components/ui/ProsePage";
 import type { Group } from "../_components/types";
+import SignedBanner from "@/app/(sites)/pauseai-uk/(site)/_components/open-letter/SignedBanner";
 import { ConfirmSignatureExample, OpenLetterPageExample, SignFormExample } from "./open-letter.client";
 
 export const openLetter: Group = {
@@ -48,6 +49,11 @@ export const openLetter: Group = {
           ),
         },
       ],
+    },
+    {
+      name: "SignedBanner",
+      file: "app/(sites)/pauseai-uk/(site)/_components/open-letter/SignedBanner.tsx",
+      variants: [{ label: "Just signed", render: () => <SignedBanner /> }],
     },
     {
       name: "SignForm",

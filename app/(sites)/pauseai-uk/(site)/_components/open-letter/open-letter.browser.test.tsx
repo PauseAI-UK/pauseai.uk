@@ -293,31 +293,40 @@ it("keeps what was typed when the server can't be reached", async () => {
   expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
 });
 
+const expired = () => Promise.resolve<SigningDone>({ ok: false, reason: "link-expired" });
 const confirm = (sign: () => Promise<SigningDone>, works = true) => (
   <ConfirmSignature name="cambridge" letter={cambridgeLetter} token="token" works={works} sign={sign} />
 );
 
-it("confirms their signature once they press the button, and thanks them", async () => {
-  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: true }));
+it("asks for a press of the button before it confirms a signature", async () => {
+  const sign = vi.fn(expired);
   await render(confirm(sign));
-  await expect.element(page.getByRole("button", { name: copy.confirm })).toBeVisible();
+  await expect.element(page.getByText(copy.confirm.ask("Cambridge"))).toBeVisible();
   expect(sign).not.toHaveBeenCalled();
-  await page.getByRole("button", { name: copy.confirm }).click();
-  await expect.element(page.getByRole("heading", { name: copy.done.title })).toBeVisible();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
   expect(sign).toHaveBeenCalledWith("cambridge", "token");
+});
+
+it("thanks someone who has just signed, once", async () => {
+  const before = window.location.href;
+  window.history.replaceState(null, "", "?signed=1");
+  await render(<OpenLetterPage name="cambridge" signatures={exampleSignatures} justSigned ask={vi.fn()} />);
+  await expect.element(page.getByText(copy.signedNow)).toBeVisible();
+  expect(window.location.search).toBe("");
+  window.history.replaceState(null, "", before);
 });
 
 it("says when it didn't go through", async () => {
   await render(confirm(() => Promise.reject(new TypeError("Failed to fetch"))));
-  await page.getByRole("button", { name: copy.confirm }).click();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
   await expect.element(page.getByText(copy.form.failed)).toBeVisible();
   expect(takeReported()).toEqual([new TypeError("Failed to fetch")]);
 });
 
 it("says a link has run out, whether before the page opened or since", async () => {
-  const sign = vi.fn(() => Promise.resolve<SigningDone>({ ok: false, reason: "link-expired" }));
+  const sign = vi.fn(expired);
   const { rerender } = await render(confirm(sign));
-  await page.getByRole("button", { name: copy.confirm }).click();
+  await page.getByRole("button", { name: copy.confirm.button }).click();
   await expect.element(page.getByRole("heading", { name: copy.expired })).toBeVisible();
   sign.mockClear();
   await rerender(<div key="another">{confirm(sign, false)}</div>);

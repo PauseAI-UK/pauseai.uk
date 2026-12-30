@@ -28,7 +28,7 @@ export function ConfirmSignatureExample({ works }: { works: boolean }) {
       letter={cambridgeLetter}
       token="example"
       works={works}
-      sign={() => Promise.resolve({ ok: true })}
+      sign={() => Promise.resolve({ ok: false, reason: "link-expired" })}
     />
   );
 }

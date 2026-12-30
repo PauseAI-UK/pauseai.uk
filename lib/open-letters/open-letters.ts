@@ -86,6 +86,9 @@ export type AskRefusal = SpamReason | "invalid" | "not-sent";
 /** The answer to a link: they've confirmed their signature, now or before. */
 export type SigningDone = FormResult<"link-expired">;
 
+/** The letter's page is asked to thank them for signing by this in its address. */
+export const SIGNED = "signed";
+
 /** The page that a link with `token` opens. */
 export const signPath = (letter: OpenLetter, token: string): string => `${letter.path}/sign/${token}`;
 
