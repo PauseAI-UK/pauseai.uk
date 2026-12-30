@@ -1,31 +1,5 @@
-/* A group's page: its hero (the group's name, a lede, buttons, a
-   photo with a badge), then its cards. */
-
-.hero {
-  padding: 80px 0 64px;
-}
-
-.heroGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  gap: 40px;
-  align-items: center;
-}
-
-.heroCopy h1 {
-  font-size: clamp(40px, 6vw, 64px);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin: 12px 0;
-  color: var(--text);
-}
-
-.lede {
-  color: var(--text-secondary);
-  max-width: 560px;
-  font-size: 18px;
-  line-height: 1.55;
-}
+/* A group's page: its hero's buttons and photo with a badge (SplitHero has
+   the rest), then its cards. */
 
 .actions {
   display: flex;
@@ -39,22 +13,16 @@
   margin-bottom: 0;
 }
 
-.heroVisual {
-  position: relative;
-}
-
 .heroPhoto {
-  border-radius: 16px;
-  min-height: 320px;
   position: relative;
-  overflow: hidden;
-  box-shadow: 0 8px 32px var(--shadow-strong);
+  border-radius: inherit;
 }
 
 .heroPhoto::after {
   content: "";
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(135deg, rgb(var(--pause-orange-rgb) / 0.2), rgb(var(--text-rgb) / 0.35));
   pointer-events: none;
 }
@@ -113,10 +81,6 @@
 }
 
 @media (max-width: 720px) {
-  .hero {
-    padding: 48px 0 40px;
-  }
-
   .featureGrid {
     grid-template-columns: 1fr;
   }

@@ -413,8 +413,9 @@ shows every field, table and tag at both.
 ## Cards and sections
 
 A public page is a run of `Section` bands (`components/ui/Section.tsx`),
-whose `tone` sets one off from the next. A page's top is `PageHero`, and
-an introduction under it is `Foreword`. Words with an action beside them
+whose `tone` sets one off from the next. A page's top is `PageHero`, or
+`SplitHero` for words beside a picture, and an introduction under it is
+`Foreword`. Words with an action beside them
 inside a section are `Callout`. A page that ends by asking people to join
 ends with `Closing`. A page of plain prose, a reading column wide, such as
 the privacy policy, is `ProsePage`.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ButtonAnchor } from "@/components/ui/Button";
 import Section, { SectionHeader } from "@/components/ui/Section";
+import SplitHero from "@/components/ui/SplitHero";
 import { OPEN_LETTERS, type OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
 import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
 import type {
@@ -15,7 +16,7 @@ import SignForm from "./SignForm";
 import styles from "./OpenLetter.module.css";
 
 /**
- * An open letter's page: the crowd of those who have signed, with how many;
+ * An open letter's page: how many have signed, beside the crowd of them;
  * the letter, its form beside it, which `ask` answers; who has signed; and
  * who sent it.
  */
@@ -34,21 +35,19 @@ export default function OpenLetterPage({
   const { university, spells, domains, emailExample, colleges, contact } = letter;
   return (
     <>
-      <section className={styles.hero}>
-        <h1>{copy.title(university)}</h1>
-        <Crowd spells={spells} signatures={signatures} />
+      <SplitHero title={copy.title(university)} smallTitle picture={<Crowd spells={spells} signatures={signatures} />}>
         <div className={styles.ask}>
           <p className={styles.count}>
             <strong>{signatures.count.toLocaleString("en-GB")}</strong> {copy.signed(signatures.count)}
           </p>
-          <ButtonAnchor variant="light" size="large" fit href="#sign">
+          <ButtonAnchor variant="primary" size="large" fit href="#sign">
             {copy.signLink}
           </ButtonAnchor>
         </div>
-      </section>
-      <Section>
+      </SplitHero>
+      <Section tone="white">
         <div className={`container ${styles.columns}`}>
-          <article id="letter" className={styles.paper} aria-label={copy.letter}>
+          <article id="letter" className={styles.letter} aria-label={copy.letter}>
             {letter.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}

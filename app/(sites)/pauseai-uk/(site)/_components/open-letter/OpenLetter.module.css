@@ -1,27 +1,11 @@
 /* An open letter's page (OpenLetterPage), its crowd and its form. */
 
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-5) var(--space-5);
-  background: rgb(var(--amber-rgb));
-  color: var(--text);
-}
-
-.hero h1 {
-  max-width: 19em;
-  margin: 0 auto;
-  font-size: clamp(28px, 4vw, 52px);
-  line-height: 1.1;
-  text-align: center;
-  text-wrap: balance;
-}
-
-/* As tall as the window leaves beside the heading and the count, so the words show whole, and on a phone no taller than they stretch. */
+/* It fills the hero's frame, and its tips hang over the edge. */
 .crowd {
   position: relative;
-  height: clamp(240px, min(56vh, 75vw), 620px);
+  height: 340px;
+  border-radius: inherit;
+  background: rgb(var(--amber-rgb));
 }
 
 /* A finger can still scroll the page over it. */
@@ -58,7 +42,7 @@
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-5);
   align-items: center;
-  justify-content: space-between;
+  margin-top: var(--space-5);
 }
 
 .count {
@@ -68,7 +52,7 @@
 
 .count strong {
   font-family: var(--font-display);
-  font-size: clamp(36px, 5vw, 60px);
+  font-size: clamp(36px, 4vw, 48px);
   line-height: 1;
 }
 
@@ -79,16 +63,13 @@
   align-items: start;
 }
 
-.paper {
-  padding: clamp(24px, 5vw, 64px);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: 0 8px 32px var(--shadow);
+.letter {
+  max-width: 660px;
   font-size: var(--text-lg);
   line-height: 1.65;
 }
 
-.paper p {
+.letter p {
   margin: 0 0 1em;
 }
 
@@ -154,12 +135,6 @@
 @media (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .hero {
-    padding-inline: var(--space-4);
   }
 }
 

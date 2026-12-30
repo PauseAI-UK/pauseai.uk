@@ -91,8 +91,8 @@ export default function PrivacyPolicy() {
       </p>
 
       <p>
-        ⁂ When you sign an open letter, we keep what you put on the form, and show your name and college on its page
-        only if you said yes (legal basis: legitimate interest in running the letter, and your consent).
+        When you sign an open letter, we keep what you put on the form, and show your name and college on its page only
+        if you said yes (legal basis: legitimate interest in running the letter, and your consent).
       </p>
 
       <h2>Saved in your browser</h2>

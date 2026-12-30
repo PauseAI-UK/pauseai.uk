@@ -21,6 +21,7 @@ import { PhotoCardBody, PhotoCardImage, photoCardClass } from "@/components/ui/P
 import ProsePage, { ProseMeta } from "@/components/ui/ProsePage";
 import Section, { Lede, SectionHeader } from "@/components/ui/Section";
 import SmallPrint from "@/components/ui/SmallPrint";
+import SplitHero from "@/components/ui/SplitHero";
 import type { Group } from "../_components/types";
 import { LightboxExample, PendingButtonAnchorExample, SubmitButtonExample } from "./ui.client";
 
@@ -42,6 +43,9 @@ const TONES: Record<"plain" | "muted" | "white", "muted" | "white" | undefined> 
   muted: "muted",
   white: "white",
 };
+
+/** A plain picture for SplitHero's frame. */
+const SplitHeroPicture = () => <div style={{ borderRadius: "inherit", background: "var(--accent-light)" }} />;
 
 const PHOTO = "/pauseai-uk/images/fundraising/brussels-panel-thumb.jpg";
 
@@ -280,6 +284,28 @@ export const ui: Group = {
             >
               <p>By Example Author · 1 January 2026</p>
             </PageHero>
+          ),
+        },
+      ],
+    },
+    {
+      name: "SplitHero",
+      file: "components/ui/SplitHero.tsx",
+      variants: [
+        {
+          label: "A title and a lede",
+          render: () => (
+            <SplitHero title="Example Group" lede="A sentence about the group." picture={<SplitHeroPicture />}>
+              <Button variant="primary">Example</Button>
+            </SplitHero>
+          ),
+        },
+        {
+          label: "A small title",
+          render: () => (
+            <SplitHero title="An example title that's a whole sentence" smallTitle picture={<SplitHeroPicture />}>
+              <Button variant="primary">Example</Button>
+            </SplitHero>
           ),
         },
       ],

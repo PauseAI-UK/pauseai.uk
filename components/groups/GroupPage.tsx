@@ -5,6 +5,7 @@ import FeatureCard from "@/components/ui/FeatureCard";
 import { groupNamed, type GroupName } from "@/lib/content/pauseai-uk/groups";
 import PageSection, { Lede, SectionHeader } from "@/components/ui/Section";
 import { PhotoCardBody, PhotoCardImage, photoCardClass } from "@/components/ui/PhotoCard";
+import SplitHero from "@/components/ui/SplitHero";
 import styles from "./GroupPage.module.css";
 
 /** A call to action. `newTab` opens it in a new tab; `internal` uses client-side navigation. */
@@ -98,18 +99,11 @@ export default function GroupPage({ content }: { content: GroupPageContent }) {
   const { name, hero, features, activities, contact } = content;
   return (
     <main>
-      <section className={styles.hero} style={{ paddingBottom: 48 }}>
-        <div className={`container ${styles.heroGrid}`}>
-          <div className={styles.heroCopy}>
-            <h1>{groupNamed(name).words.title}</h1>
-            <p className={styles.lede}>{hero.lede}</p>
-            <div className={styles.actions}>
-              {hero.actions.map((action) => (
-                <Action key={action.label} action={action} />
-              ))}
-            </div>
-          </div>
-          <div className={styles.heroVisual}>
+      <SplitHero
+        title={groupNamed(name).words.title}
+        lede={hero.lede}
+        picture={
+          <>
             {hero.illustration ? (
               <div
                 className={`${styles.heroPhoto} ${styles.illustration}`}
@@ -126,9 +120,15 @@ export default function GroupPage({ content }: { content: GroupPageContent }) {
                 {hero.badge}
               </div>
             )}
-          </div>
+          </>
+        }
+      >
+        <div className={styles.actions}>
+          {hero.actions.map((action) => (
+            <Action key={action.label} action={action} />
+          ))}
         </div>
-      </section>
+      </SplitHero>
       <GroupEvents groupName={name} />
       {features && (
         <Band tone="white">
