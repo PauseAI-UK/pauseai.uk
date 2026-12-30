@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { sql } from "@/tests/build";
 import { addRow, addRows, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
@@ -213,6 +215,29 @@ describeWithDatabase("our opt-outs sent to CiviCRM", () => {
     );
     expect(await sendCivicrmUpdates("key")).toEqual({ sent: 0, refused: 0, unanswered: 0 });
     expect(calls).toHaveLength(1);
+  });
+
+  it("queues nothing at an organisation without Global's answers, neither a stop nor a yes", async () => {
+    await inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      expect(await recordOptOut(optOut({ list: "bulk", source: "postmark-complaint" }))).toBe(true);
+      const [lift, yes] = await addRows(
+        "preference_choices",
+        { address: "jane@example.com", topic: "bulk", wording: "Email me again" },
+        { address: "jane@example.com", topic: "newsletter", wording: "News" },
+      );
+      await queueBulkLift({ id: lift.id, address: "jane@example.com", at: AT, wording: "Email me again" });
+      const queued = await queueResubscribe({
+        id: yes.id,
+        address: "jane@example.com",
+        topic: "newsletter",
+        way: "email",
+        at: AT,
+        wording: "News",
+      });
+      expect(await updates()).toEqual([]);
+      expect(queued).toBe(false);
+      expect(await query("SELECT list FROM opt_outs")).toEqual([{ list: "bulk" }]);
+    });
   });
 
   it("sends a resubscribe with the box's words, and keeps a refused one without marking the yes", async () => {
