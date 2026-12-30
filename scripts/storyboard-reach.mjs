@@ -19,10 +19,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 // Coverage's reports among them, which a test run writes and deletes while another test, such as the import-cycle
 // check, may be reading the repo.
 import { SKIP_DIRS } from "./skip-dirs.mjs";
+import { isTypeImport, parse } from "./parse.mjs";
 
 /**
  * Which way of recording what a flow opened its record was made by
@@ -142,14 +143,14 @@ export function importsOf(path, text) {
   if (path.endsWith(".css"))
     return [...text.matchAll(/(?:@import\s+(?:url\()?|composes:[^;]*\bfrom\s+)["']([^"']+)["']/g)].map((m) => m[1]);
   const specs = [];
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+  const source = parse(path, text);
   const typeOnly = (names) => !!names && names.length > 0 && names.every((name) => name.isTypeOnly);
   const visit = (node) => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const clause = node.importClause;
       const names =
         clause?.namedBindings && ts.isNamedImports(clause.namedBindings) ? clause.namedBindings.elements : undefined;
-      if (!clause?.isTypeOnly && !(clause && !clause.name && typeOnly(names))) specs.push(node.moduleSpecifier.text);
+      if (!isTypeImport(clause) && !(clause && !clause.name && typeOnly(names))) specs.push(node.moduleSpecifier.text);
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
       const names = node.exportClause && ts.isNamedExports(node.exportClause) ? node.exportClause.elements : undefined;
       if (!node.isTypeOnly && !typeOnly(names)) specs.push(node.moduleSpecifier.text);
@@ -159,9 +160,9 @@ export function importsOf(path, text) {
         (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
       node.arguments.length > 0
     ) {
-      specs.push(ts.isStringLiteralLike(node.arguments[0]) ? node.arguments[0].text : NOT_PLAIN);
+      specs.push(ts.isStringLiteralLikeNode(node.arguments[0]) ? node.arguments[0].text : NOT_PLAIN);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return specs;
@@ -198,7 +199,7 @@ export function handOvers(root, dirs) {
   for (const path of dirs.flatMap((dir) => walk(root, dir, []))) {
     if (!/\.[cm]?[jt]sx?$/.test(path) || /\.test\.[cm]?[jt]sx?$/.test(path)) continue;
     const text = readFileSync(join(root, path), "utf8");
-    const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const source = parse(path, text);
     const imported = new Set();
     for (const statement of source.statements) {
       const clause = ts.isImportDeclaration(statement) ? statement.importClause : undefined;
@@ -219,7 +220,7 @@ export function handOvers(root, dirs) {
         found.push(`${path}: calls ${callee.text}() as it loads`);
     }
     const globals = (node) =>
-      (ts.isIdentifier(node) && node.text === "globalThis") || ts.forEachChild(node, globals) || false;
+      (ts.isIdentifier(node) && node.text === "globalThis") || node.forEachChild(globals) || false;
     if (globals(source)) found.push(`${path}: uses globalThis`);
   }
   return found;
@@ -705,10 +706,10 @@ const SPEC = /^tests\/storyboard\/([\w-]+)\.spec\.ts$/;
  * by their own titles.
  */
 function specParts(text) {
-  const source = ts.createSourceFile("spec.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const source = parse("spec.ts", text);
   const flows = new Map();
   const rest = [];
-  const titled = (call) => call.arguments.length > 0 && ts.isStringLiteralLike(call.arguments[0]);
+  const titled = (call) => call.arguments.length > 0 && ts.isStringLiteralLikeNode(call.arguments[0]);
   const callee = (call) => call.expression.getText(source);
   const visit = (statements, within) => {
     for (const statement of statements) {

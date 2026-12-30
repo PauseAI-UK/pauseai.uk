@@ -1,6 +1,7 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { expect, it } from "vitest";
-import { parse, siteSources } from "./server-code";
+import { siteSources } from "./server-code";
+import { parse, repoPath } from "../../scripts/parse.mjs";
 
 // A field a service may leave out of an answer has a comment in its shape
 // saying when it does (docs/code-rules.md, "Outside services"), so nobody
@@ -19,7 +20,7 @@ function canBeLeftOut(field: ts.Node): boolean {
   const visit = (node: ts.Node) => {
     if (ts.isPropertyAssignment(node) && node !== field) return;
     if (ts.isPropertyAccessExpression(node) && LEFT_OUT.has(node.name.text)) found = true;
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(field);
   return found;
@@ -40,15 +41,15 @@ function unexplained(file: ts.SourceFile): string[] {
   const text = file.getFullText();
   const missing: string[] = [];
   const visit = (node: ts.Node, covered: boolean): void => {
-    if (!ts.isObjectLiteralExpression(node)) return void ts.forEachChild(node, (child) => visit(child, covered));
+    if (!ts.isObjectLiteralExpression(node)) return void node.forEachChild((child) => visit(child, covered));
     let before = covered;
     for (const field of node.properties) {
       const leftOut = canBeLeftOut(field);
       const explained = leftOut && (before || hasComment(field, text));
       if (leftOut && !explained) {
-        missing.push(`${file.fileName}:${file.getLineAndCharacterOfPosition(field.getStart()).line + 1}`);
+        missing.push(`${repoPath(file)}:${file.getLineAndCharacterOfPosition(field.getStart()).line + 1}`);
       }
-      ts.forEachChild(field, (child) => visit(child, explained));
+      field.forEachChild((child) => visit(child, explained));
       before = covered || explained;
     }
   };
@@ -59,7 +60,7 @@ function unexplained(file: ts.SourceFile): string[] {
 it("says in every shape when a service leaves out a field that's optional", () => {
   const shapes = siteSources('from "zod"');
   // The services' shapes are found, so the rule has something to hold.
-  expect(shapes.map((file) => file.fileName)).toContain("lib/server/outside-services/stripe.server.ts");
+  expect(shapes.map((file) => repoPath(file))).toContain("lib/server/outside-services/stripe.server.ts");
   expect(shapes.flatMap(unexplained)).toEqual([]);
 });
 

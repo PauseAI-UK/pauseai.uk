@@ -1,6 +1,7 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
-import { parse, serverSources } from "./server-code";
+import { serverSources } from "./server-code";
+import { parse, repoPath } from "../../scripts/parse.mjs";
 
 // What to do about an error is decided by what kind it is, never by its
 // words: an outside service's failure says its kind and its own code in
@@ -54,7 +55,7 @@ export function wordsRead(source: ts.SourceFile): Hit[] {
       hit(node, `${node.expression.text}.${node.name.text}`);
     }
     const name = caughtName(node);
-    ts.forEachChild(node, (child) => visit(child, name ? [...caught, name] : caught));
+    node.forEachChild((child) => visit(child, name ? [...caught, name] : caught));
   };
   visit(source, []);
   return found;
@@ -86,8 +87,8 @@ describe("an error's words", { timeout: 60_000 }, () => {
 
   it("nothing where jobs and requests run decides by an error's words", () => {
     const hits = serverSources()
-      .filter((source) => !MAY_READ.test(source.fileName))
-      .flatMap((source) => wordsRead(source).map((h) => `${source.fileName}:${h.line}  ${h.what}`));
+      .filter((source) => !MAY_READ.test(repoPath(source)))
+      .flatMap((source) => wordsRead(source).map((h) => `${repoPath(source)}:${h.line}  ${h.what}`));
     expect(
       hits,
       "ask what kind of failure it was (OutsideFailure's kind, status and serviceCode), having its binding set a field if it says so only in words; to keep an error's words, problem() or keptError()",

@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { CHANNELS, PROVIDER_NAMES } from "@/lib/providers";
+import { parse, switchedOn } from "../../scripts/parse.mjs";
 
 // No code asks which provider sends a mailing or a broadcast, or which
 // channel it's on, by its name (lib/providers.ts; docs/code-rules.md,
@@ -65,10 +66,10 @@ const COMPARING = new Set([
 /** Each place in `text`, a file's code, that names a provider or a mailing's channel to tell them apart, as `file:line  code`. */
 function comparisons(file: string, text: string): string[] {
   const mailingCode = MAILING_CODE.some((folder) => file.startsWith(folder));
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   /** Whether `node` is a provider's or a channel's name written out, compared with something named as one. */
   const naming = (node: ts.Node, against: ts.Node) => {
-    if (!ts.isStringLiteralLike(node)) return false;
+    if (!ts.isStringLiteralLikeNode(node)) return false;
     const other = against.getText(source);
     if (PROVIDER_WORDS.includes(node.text) && NAMED_PROVIDER.test(other)) return true;
     return mailingCode && CHANNEL_WORDS.includes(node.text) && NAMED_CHANNEL.test(other);
@@ -77,9 +78,9 @@ function comparisons(file: string, text: string): string[] {
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
       if (naming(node.left, node.right) || naming(node.right, node.left)) found.push(node);
-    } else if (ts.isCaseClause(node) && naming(node.expression, node.parent.parent.expression)) found.push(node);
+    } else if (ts.isCaseClause(node) && naming(node.expression, switchedOn(node))) found.push(node);
     else if (
-      ts.isStringLiteralLike(node) ||
+      ts.isStringLiteralLikeNode(node) ||
       ts.isTemplateExpression(node) ||
       ts.isNoSubstitutionTemplateLiteral(node)
     ) {
@@ -87,7 +88,7 @@ function comparisons(file: string, text: string): string[] {
       const sqlChannel = SQL_CHANNEL.test(code) && (mailingCode || READS_MAILINGS.test(code));
       if (SQL_PROVIDER.test(code) || sqlChannel || SEND_BY.test(code)) found.push(node);
     } else if (ts.isIdentifier(node) && SEND_BY.test(node.text)) found.push(node);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return [...new Set(found)].map((node) => {

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
 import { PURPOSES } from "@/lib/email/purposes";
@@ -10,6 +10,7 @@ import { FREEZE_LOZENGES, FREEZE_SIGNUP_IDS } from "@/lib/events/freeze-signups"
 import { KEY_COMES } from "@/lib/keys/keys";
 import { MARCHES } from "@/lib/marches";
 import { STOP_REASONS } from "@/lib/broadcasts/statuses";
+import { parse, switchedOn } from "../../scripts/parse.mjs";
 
 // No code outside a kind's module asks which member it has by the member's
 // name (docs/code-rules.md, "Kinds of a thing"): it asks the member's
@@ -96,16 +97,16 @@ const COMPARING = new Set([
 /** Each place in `text`, a file's code, that asks `kind` which member it is by name, as `file:line  code`. */
 function comparisons(kind: Kind, file: string, text: string): string[] {
   if (!kind.names.some((name) => text.includes(name))) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   /** Whether `node` is one of the kind's names written out, compared with something named as the kind. */
   const naming = (node: ts.Node, against: ts.Node) =>
-    ts.isStringLiteralLike(node) && kind.names.includes(node.text) && kind.named.test(against.getText(source));
+    ts.isStringLiteralLikeNode(node) && kind.names.includes(node.text) && kind.named.test(against.getText(source));
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && COMPARING.has(node.operatorToken.kind)) {
       if (naming(node.left, node.right) || naming(node.right, node.left)) found.push(node);
-    } else if (ts.isCaseClause(node) && naming(node.expression, node.parent.parent.expression)) found.push(node);
-    ts.forEachChild(node, visit);
+    } else if (ts.isCaseClause(node) && naming(node.expression, switchedOn(node))) found.push(node);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

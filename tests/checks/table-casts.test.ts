@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, expect, it } from "vitest";
 import { SKIP_DIRS } from "@/scripts/skip-dirs.mjs";
+import { parse } from "../../scripts/parse.mjs";
 
 // A table written out, such as the words for each status, is checked with
 // `satisfies Record<Kind, …>`, which asks for every member, so a new one
@@ -21,7 +22,7 @@ const RECORD = /^(Readonly<\s*)?Record</;
 /** Each place in `text`, a file's code, that casts an object written out to a Record, as `file:line  code`. */
 function casts(file: string, text: string): string[] {
   if (!text.includes("Record<")) return [];
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = parse(file, text);
   const found: ts.Node[] = [];
   const visit = (node: ts.Node) => {
     if (
@@ -30,7 +31,7 @@ function casts(file: string, text: string): string[] {
       RECORD.test(node.type.getText(source))
     )
       found.push(node.type);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return found.map((node) => {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { SupporterLetterDetails } from "@/lib/letters/records.server";
-import type { LetterThread as Thread, ThreadMessage } from "@/lib/letters/threads.server";
+import type { LetterThread as ThreadData, ThreadMessage } from "@/lib/letters/threads.server";
 import { named } from "@/lib/email-parsing/addresses";
 import { gmailMessageLink } from "@/lib/email/gmail-links";
 import LetterChanges from "./LetterChanges";
@@ -92,7 +92,7 @@ export default function LetterThread({
   foot,
   organisation,
 }: {
-  thread: Thread;
+  thread: ThreadData;
   link?: ReactNode;
   /** The letter as it reads, a mailing's letter (MailingLetter). */
   showLetter: (letter: LetterDoc) => ReactNode;
