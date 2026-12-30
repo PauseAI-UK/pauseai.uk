@@ -31,8 +31,8 @@ export const openLetterCopy = {
     roles: {
       undergraduate: "Undergraduate",
       postgraduate: "Postgraduate",
-      staff: "⁂ Member of staff",
-      alumni: "⁂ Former student",
+      staff: "Member of staff",
+      alumni: "Former student",
     } satisfies Record<SignerRole, string>,
     showName: "⁂ Show my name and college publicly on this page",
     consent: "⁂ Email me PauseAI UK Updates",
