@@ -22,7 +22,7 @@ export const openLetterCopy = {
     title: "Sign it",
     name: "Full name",
     email: (university: string) => `${university} email`,
-    emailHint: "⁂ We'll email you a link to confirm your signature. Your address is never shown.",
+    emailHint: "We'll email you a link to confirm your signature. Your address is never shown.",
     college: "College",
     chooseCollege: "Choose your college",
     noCollege: "⁂ No college",
