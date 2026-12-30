@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { currentOrganisation } from "@/lib/server/organisation.server";
+import { currentOrganisation, givenOrganisation } from "@/lib/server/organisation.server";
+import { registerProblemKeeper } from "@/lib/server/problems.server";
 import { MARCHES } from "@/lib/marches";
 import {
   freezeMarchesNow,
@@ -214,6 +215,22 @@ describe("marchNow", () => {
     pageOf({ start_at: "2027-04-10T11:00:00Z", end_at: "2027-04-10T14:00:00Z" }, asked);
     expect(await marchNow("uk-2026-11")).toEqual(MARCHES["uk-2026-11"]);
     expect(asked).toEqual({});
+  });
+});
+
+describe("Luma failing to say of a march", () => {
+  afterEach(() => registerProblemKeeper(undefined));
+
+  it.each([
+    ["uk-2027-04", "pauseai-uk"],
+    ["freeze-2027-02", "safeai-us"],
+  ] as const)("is a problem of %s's organisation, %s", async (id, slug) => {
+    const whose: (string | undefined)[] = [];
+    registerProblemKeeper(() => whose.push(givenOrganisation()?.slug));
+    server.use(http.get("https://api.lu.ma/event/get", () => new HttpResponse(null, { status: 500 })));
+    await marchNow(id);
+    await marchGuests(id);
+    expect(whose).toEqual([slug, slug]);
   });
 });
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { whileBuiltAhead } from "@/tests/built-ahead";
 import { ADMIN, footed, notifications } from "@/tests/notifications";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -31,13 +32,13 @@ vi.mock("next/server", async (importActual) => ({
 
 // The address of the request in hand, as Next's headers() gives it; outside one, it throws as Next does.
 const request = vi.hoisted(() => ({ host: undefined as string | undefined }));
-vi.mock("next/headers", async (importActual) => ({
-  ...(await importActual<typeof import("next/headers")>()),
-  headers: async () => {
-    if (request.host === undefined) throw new Error("`headers` was called outside a request scope");
-    return new Headers({ host: request.host });
-  },
-}));
+vi.mock("next/headers", async (importActual) => {
+  const actual = await importActual<typeof import("next/headers")>();
+  return {
+    ...actual,
+    headers: async () => (request.host === undefined ? actual.headers() : new Headers({ host: request.host })),
+  };
+});
 
 // Each organisation's parts as they are, but for the Errors page of one a test says has none.
 const noErrorsPage = vi.hoisted(() => ({ at: new Set<unknown>() }));
@@ -378,6 +379,27 @@ describeWithDatabase("whose an error is", () => {
     const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "marchtofreeze.ai" };
     await keepRequestError(new Error("Asked as marchtofreeze.ai"), { ...REQUEST, headers }, PAGE);
     expect(await filed()).toEqual([{ words: "Asked as marchtofreeze.ai", org: ALLIANCE_ORGANISATION.id }]);
+  });
+
+  it("is the one a problem's work was given on a page built ahead of time, else none, and the page is still built", async () => {
+    const down = (code: string) => keepProblem({ code, values: {}, what: `Luma failed: ${code}` });
+    const page = await whileBuiltAhead(async () => {
+      await inOrganisation(ALLIANCE_ORGANISATION, async () => down("given"));
+      await problemsKept();
+      down("none");
+      await problemsKept();
+    });
+    // Nothing read from a request, which would stop Next building the page.
+    expect(page).toEqual({ revalidate: 60, read: undefined });
+    expect(await filed()).toEqual([
+      { words: "Luma failed: given", org: ALLIANCE_ORGANISATION.id },
+      { words: "Luma failed: none", org: null },
+    ]);
+    expect(await told()).toEqual([
+      { words: "Luma failed: given", org: ALLIANCE_ORGANISATION.id },
+      { words: "Luma failed: none", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: "Luma failed: none", org: ALLIANCE_ORGANISATION.id },
+    ]);
   });
 
   it("is no organisation's when its own has no errors page, and each organisation with one is told", async () => {
