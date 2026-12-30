@@ -2,7 +2,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import { closeDb, query, queryAsOwner, transaction, verifyFullUrl } from "./db.server";
-import { describeWithDatabase, MAKES_DATABASES, useTestDatabase, withDatabaseDown } from "@/tests/database";
+import { describeWithDatabase, useTestDatabase, withDatabaseDown } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
 import { FLOW_DATABASE_COOKIE } from "@/lib/server/fixtures/fixture-env.mjs";
 import { copyDatabase, dropDatabase, runSql } from "@/scripts/fresh-database.mjs";
@@ -231,11 +231,9 @@ describeWithDatabase("the database", () => {
         await closeDb();
         dropDatabase(flow);
       }
-      // Longer than the 5s default: it copies the migrated template, then
-      // waits up to 5s for the pool to close, which a loaded machine slows.
-    }, 30_000);
+    });
 
-    it("closes a flow's connection still idle when closed", MAKES_DATABASES, async () => {
+    it("closes a flow's connection still idle when closed", async () => {
       vi.stubEnv("DATA_FIXTURES", "1");
       copyDatabase(flow, inject("templateDatabase"));
       requestCookies.set(FLOW_DATABASE_COOKIE, flow);
@@ -260,7 +258,7 @@ describeWithDatabase("the database", () => {
       }
     });
 
-    it("stays quiet when the flow's database is dropped under an idle connection", MAKES_DATABASES, async () => {
+    it("stays quiet when the flow's database is dropped under an idle connection", async () => {
       vi.stubEnv("DATA_FIXTURES", "1");
       const error = vi.spyOn(console, "error");
       const log = vi.spyOn(console, "log");

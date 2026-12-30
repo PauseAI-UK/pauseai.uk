@@ -87,8 +87,7 @@ const INSTEAD =
   "If what the code needs isn't a fact there, add it to CAMPAIGN_KINDS, for every kind.";
 
 describe("asking a campaign's kind by its name", () => {
-  // Parsing every file that names a campaign takes over Vitest's five seconds on a loaded CI runner.
-  it("happens nowhere but in the kinds' own module", { timeout: 60_000 }, () => {
+  it("happens nowhere but in the kinds' own module", () => {
     const files = SITE.flatMap(siteFiles).filter((file) => file !== MODULE);
     expect(files.length).toBeGreaterThan(100);
     expect(

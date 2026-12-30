@@ -39,13 +39,15 @@ export default defineConfig({
   retries: 0,
   // The terminal, Playwright's own report (traces), the storyboard's, how
   // far the run is, for anything outside it (docs/storyboard.md, "The
-  // storyboard's progress"), and each flow's time, for CI's parts.
+  // storyboard's progress"), each flow's time, for CI's parts, and each failed
+  // flow's trace, kept.
   reporter: [
     ["list"],
     ["html", { open: "never" }],
     ["./tests/storyboard/report/reporter.ts"],
     ["./tests/storyboard/report/progress.ts"],
     ["./tests/storyboard/report/opened.ts"],
+    ["./tests/storyboard/report/failed-traces.ts"],
   ],
   // Playwright empties this before every run. The storyboard's page and
   // pictures are beside it in test-results/storyboard, so a gate run after a

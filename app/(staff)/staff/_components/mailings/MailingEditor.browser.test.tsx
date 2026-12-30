@@ -1,4 +1,4 @@
-import type { JSONContent } from "@tiptap/react";
+import type { Editor, JSONContent } from "@tiptap/react";
 import type { MailingChoice } from "@/lib/mailings/fields";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -77,18 +77,18 @@ function last(onChange: Awaited<ReturnType<typeof renderEditor>>): JSONContent {
 }
 
 /**
- * Where the cursor is in the text `line`, or -1 where it's elsewhere. A
- * cursor at the start of a line after a break is the same place whether the
- * browser says it's at the start of the line's text or in its paragraph,
- * before that text, which it says now and then, as after a key under load.
+ * Where the cursor is in the text `line`, or -1 where it's elsewhere, as the
+ * editor has it, which is what its buttons and keys act on. The browser's own
+ * selection can put the same place several ways: at the start of a line
+ * after a break, in that line's text or in the paragraph before it.
  */
 function caretIn(line: string): number {
-  const selection = document.getSelection();
-  let node = selection?.anchorNode;
-  let offset = selection?.anchorOffset ?? 0;
-  const next = node?.nodeType === Node.ELEMENT_NODE ? node.childNodes[offset] : undefined;
-  if (next?.nodeType === Node.TEXT_NODE) [node, offset] = [next, 0];
-  return node?.textContent === line ? offset : -1;
+  const { $head } = (editor().element() as HTMLElement & { editor: Editor }).editor.state.selection;
+  const between = (from: number, to: number) =>
+    $head.parent.textBetween(from, to, undefined, (leaf) => (leaf.type.name === "hardBreak" ? "\n" : " "));
+  const before = between(0, $head.parentOffset).split("\n").at(-1)!;
+  const after = between($head.parentOffset, $head.parent.content.size).split("\n")[0];
+  return before + after === line ? before.length : -1;
 }
 
 /**

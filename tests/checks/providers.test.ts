@@ -113,8 +113,7 @@ const INSTEAD =
   "what the code needs isn't there, add it to the entries, for every provider.";
 
 describe("telling providers and channels apart by name", () => {
-  // Parsing every file takes over Vitest's five seconds on a loaded CI runner.
-  it("happens nowhere but in the providers' own modules", { timeout: 60_000 }, () => {
+  it("happens nowhere but in the providers' own modules", () => {
     const files = SITE.flatMap(siteFiles).filter((file) => !MODULES.includes(file));
     expect(files.length).toBeGreaterThan(100);
     expect(

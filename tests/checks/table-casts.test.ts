@@ -54,8 +54,7 @@ const INSTEAD =
   "or, for a table that's partial by design, `as Partial<Record<…>>`, with the reason beside it.";
 
 describe("a table written out", () => {
-  // Parsing every file that names a Record takes over Vitest's five seconds on a loaded CI runner.
-  it("is never cast to a Record", { timeout: 60_000 }, () => {
+  it("is never cast to a Record", () => {
     const files = SITE.flatMap(siteFiles);
     expect(files.length).toBeGreaterThan(100);
     expect(

@@ -95,6 +95,11 @@ of the page at each step, as recording those for every flow costs the run
 too much. When a failure needs them, rerun the flow with `--trace on`:
 `npm run test:storyboard -- -g "Logging in with Google" --trace on`.
 
+The next run empties that folder, so each failed flow's trace is also kept
+in `test-results/storyboard-traces/`, the newest few dozen. The run's output
+gives the command that opens it, and the flow's longest steps, as what a
+flow that ran out of time was waiting for is seldom the step it failed on.
+
 A trace doesn't say where an error its page logged came from. With
 `STORYBOARD_NETWORK_LOG=1`, a flow writes a log to
 `test-results/storyboard-network/` of each request, each Server Action's

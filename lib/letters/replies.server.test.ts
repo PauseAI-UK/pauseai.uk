@@ -9,7 +9,6 @@ import {
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
-  MAKES_DATABASES,
   useDatabaseUpTo,
   useTestDatabase,
 } from "@/tests/database";
@@ -275,7 +274,7 @@ describeWithDatabase("a letter's thread", () => {
   });
 });
 
-describeWithDatabase("migration 0096_letter_threads_in_one_place", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0096_letter_threads_in_one_place", () => {
   const db = useDatabaseUpTo("0094");
 
   it("moves the one-off threads in letters' threads onto the letters, whole, as claimOneOffs would", async () => {

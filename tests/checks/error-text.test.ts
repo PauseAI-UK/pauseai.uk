@@ -61,8 +61,7 @@ export function wordsRead(source: ts.SourceFile): Hit[] {
   return found;
 }
 
-// Parsing every server file takes a busy CI runner more than the default 5s.
-describe("an error's words", { timeout: 60_000 }, () => {
+describe("an error's words", () => {
   it("finds a caught error's message or name being read, and `as Error`, and lets the rest through", () => {
     const code = `
       try { x(); } catch (error) {

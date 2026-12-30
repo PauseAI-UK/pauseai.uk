@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import { describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo } from "@/tests/database";
+import { describeWithDatabase, useDatabaseUpTo } from "@/tests/database";
 import { defineStaffList } from "@/lib/staff-lists";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { query } from "./db.server";
@@ -110,7 +110,7 @@ describe("unknownValues", () => {
   });
 });
 
-describeWithDatabase("migration 0059_filters_by_nation", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0059_filters_by_nation", () => {
   const db = useDatabaseUpTo("0058");
 
   it("renames a saved filter's country to nation, leaving the rest of it and filters without one", async () => {

@@ -1,13 +1,6 @@
 import { expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import {
-  addRow,
-  addStaff,
-  describeWithDatabase,
-  MAKES_DATABASES,
-  useDatabaseUpTo,
-  useTestDatabase,
-} from "@/tests/database";
+import { addRow, addStaff, describeWithDatabase, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { changeWatching, stopWatching, watch, watchersOf, watchersOfAny } from "./watchers.server";
 
@@ -128,7 +121,7 @@ describeWithDatabase("watchers", () => {
   });
 });
 
-describeWithDatabase("migration 0171_watchers", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0171_watchers", () => {
   const db = useDatabaseUpTo("0170");
 
   it("starts everyone today's emails copy watching: the maker, the template's submitter, the last scheduler; a campaign's maker and last publisher", async () => {

@@ -334,21 +334,17 @@ describe("caught errors", () => {
     expect(hasCatch(parse("c.ts", "const all = await orFallback(said(), [], () => list());"))).toBe(false);
   });
 
-  it(
-    "a new catch where jobs and requests run goes through a helper, or its file is listed with why",
-    { timeout: 60_000 },
-    () => {
-      const files = serverSources()
-        .filter(hasCatch)
-        .map((source) => repoPath(source));
-      expect(
-        files.filter((file) => !OWN_CATCHES.includes(file)),
-        "carry on without an outside service with orFallback() (lib/server/outside-services/fallback.server.ts), send with sendWithCare() (lib/email/send-with-care.server.ts), or let the error be thrown; if none fits, list the file in OWN_CATCHES with why",
-      ).toEqual([]);
-      // A file whose last catch has gone is one to take off the list.
-      expect(OWN_CATCHES.filter((file) => !files.includes(file))).toEqual([]);
-    },
-  );
+  it("a new catch where jobs and requests run goes through a helper, or its file is listed with why", () => {
+    const files = serverSources()
+      .filter(hasCatch)
+      .map((source) => repoPath(source));
+    expect(
+      files.filter((file) => !OWN_CATCHES.includes(file)),
+      "carry on without an outside service with orFallback() (lib/server/outside-services/fallback.server.ts), send with sendWithCare() (lib/email/send-with-care.server.ts), or let the error be thrown; if none fits, list the file in OWN_CATCHES with why",
+    ).toEqual([]);
+    // A file whose last catch has gone is one to take off the list.
+    expect(OWN_CATCHES.filter((file) => !files.includes(file))).toEqual([]);
+  });
 
   it("names the method or arrow function a catch is in, or the top level", () => {
     const code = `
@@ -358,19 +354,14 @@ describe("caught errors", () => {
     expect(unhandledCatches([parse("b.ts", code)]).map((h) => h.fn)).toEqual(["m", "f", "(top level)"]);
   });
 
-  // It parses every file where jobs and requests run, which takes a busy CI runner more than the default 5s.
-  it(
-    "every catch where jobs and requests run rethrows or reports, but for the few that answer a question",
-    { timeout: 60_000 },
-    () => {
-      const hits = unhandledCatches(serverSources()).map((h) => `${h.file}  ${h.fn}`);
-      const unexplained = hits.filter((hit) => !EXCEPTIONS.has(hit));
-      expect(
-        unexplained,
-        "rethrow the error, or report it with problem() (lib/server/problems.server.ts); in a Server Action whose page carries on, keepCaught() (lib/oversight/errors-seen.server.ts)",
-      ).toEqual([]);
-      // An exception that no longer catches anything is one to delete.
-      expect([...EXCEPTIONS.keys()].filter((key) => !hits.includes(key))).toEqual([]);
-    },
-  );
+  it("every catch where jobs and requests run rethrows or reports, but for the few that answer a question", () => {
+    const hits = unhandledCatches(serverSources()).map((h) => `${h.file}  ${h.fn}`);
+    const unexplained = hits.filter((hit) => !EXCEPTIONS.has(hit));
+    expect(
+      unexplained,
+      "rethrow the error, or report it with problem() (lib/server/problems.server.ts); in a Server Action whose page carries on, keepCaught() (lib/oversight/errors-seen.server.ts)",
+    ).toEqual([]);
+    // An exception that no longer catches anything is one to delete.
+    expect([...EXCEPTIONS.keys()].filter((key) => !hits.includes(key))).toEqual([]);
+  });
 });

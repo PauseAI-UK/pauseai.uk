@@ -17,7 +17,7 @@ const NOT_BUNDLED = new Set([
 const onlyAsItRuns = (text: string, spec: string) =>
   text.includes(`import("${spec}")`) && !text.includes(`from "${spec}"`);
 
-it("every package the component tests load is bundled before they run", { timeout: 60_000 }, () => {
+it("every package the component tests load is bundled before they run", () => {
   const tests = globSync("{app,components,lib}/**/*.browser.test.{ts,tsx}");
   expect(tests.length).toBeGreaterThan(100);
   // Server code that a component's module brings with it loads the database and the request only as it runs, which it never does here.

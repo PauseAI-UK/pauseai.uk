@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { query, transaction } from "@/lib/server/db.server";
 import { migrate } from "@/scripts/db-migrate.mjs";
-import { addStaff, describeWithDatabase, MAKES_DATABASES, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
+import { addStaff, describeWithDatabase, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { listStaffAccounts } from "./staff-accounts.server";
 import {
   leavesNobody,
@@ -215,7 +215,7 @@ describeWithDatabase("who deals with what", () => {
   });
 });
 
-describeWithDatabase("migration 0193_staff_tree", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0193_staff_tree", () => {
   const db = useDatabaseUpTo("0192");
 
   it("moves each category's choices to the parts its notifications belong to, gives a part with nobody to the admins, and renames the pages seen", async () => {
@@ -265,7 +265,7 @@ describeWithDatabase("migration 0193_staff_tree", MAKES_DATABASES, () => {
   });
 });
 
-describeWithDatabase("migration 0194_staff_permissions", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0194_staff_permissions", () => {
   const db = useDatabaseUpTo("0193");
 
   it("gives each account the sections it could open, a new account's ticks to one with neither, and a part left with nobody to the admins", async () => {

@@ -56,8 +56,7 @@ export function calls(source: ts.SourceFile): Set<string> {
   return found;
 }
 
-// Parsing every file of the site takes a busy CI runner more than the default 5s.
-describe("declared problems", { timeout: 60_000 }, () => {
+describe("declared problems", () => {
   it("reads a feature's declaration and the problems called", () => {
     const source = parse(
       "a.ts",

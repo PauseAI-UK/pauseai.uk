@@ -128,8 +128,7 @@ describe("asking a kind which member it is by name", () => {
   const files = SITE.flatMap(siteFiles).map((file) => ({ file, text: readFileSync(file, "utf8") }));
 
   for (const [name, kind] of Object.entries(KINDS)) {
-    // Parsing every file that names a member takes over Vitest's five seconds on a loaded CI runner.
-    it(`happens nowhere but in its module, for ${name}`, { timeout: 60_000 }, () => {
+    it(`happens nowhere but in its module, for ${name}`, () => {
       expect(files.length).toBeGreaterThan(100);
       const elsewhere = files.filter(({ file }) => file !== kind.module);
       expect(

@@ -530,11 +530,16 @@ minutes before it ends. So watch its output as it goes, not only its end.
 Once several flows have failed on the same thing, stop the run and fix that
 first.
 
-A Vitest test file that never finishes stops the run itself, failing it
-and naming the file (`tests/hung-files.mts`). A test's own limit can't
-fire once its page is stuck, as when a component whose effect sets state
-every time it runs renders for ever. Run the named file on its own to find
-the test.
+Every Vitest test and hook has the same time limit, long enough for a
+machine running several gates at once (`tests/limits.mts`). It's there to
+end a test that waits for what never comes, so don't give one a shorter
+limit of its own.
+
+A Vitest test file that's stuck stops the run itself, failing it and naming
+the file, once none of its tests has finished for some minutes
+(`tests/hung-files.mts`). A test's own limit can't fire once its page is
+stuck, as when a component whose effect sets state every time it runs
+renders for ever. Run the named file on its own to find the test.
 
 A storyboard run that was stopped can leave its fixture server
 (`next-server`) on the checkout's port, taking connections without

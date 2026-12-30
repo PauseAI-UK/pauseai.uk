@@ -134,7 +134,7 @@ function saysWhoseAddress(verify: ts.Node | undefined): boolean {
   return verify !== undefined && usesOf(verify, new Set(["WHOSE_ADDRESS"])).length > 0;
 }
 
-describe("webhook routes", { timeout: 60_000 }, () => {
+describe("webhook routes", () => {
   it("finds a check however many functions from Node's own, but not through one that's no outside service's", () => {
     const lib = parse(
       "lib/example/checks.server.ts",

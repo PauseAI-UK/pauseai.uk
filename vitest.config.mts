@@ -4,7 +4,9 @@ import path from "node:path";
 // With their extensions, and written in TypeScript that Node can strip, as
 // scripts/test-changed.mjs loads this file in Node itself.
 import { BROWSER_PACKAGES } from "./tests/browser-packages.mts";
+import { browserConnection } from "./tests/browser-connection.mts";
 import { HungFiles } from "./tests/hung-files.mts";
+import { TEST_LIMIT_MS } from "./tests/limits.mts";
 
 // Two projects, one coverage report (see docs/testing.md):
 //
@@ -25,7 +27,7 @@ export default defineConfig({
   },
   test: {
     // Vitest's own reporters, and one that stops the run at a test file
-    // that never finishes, naming it (tests/hung-files.mts).
+    // that's stuck, naming it (tests/hung-files.mts).
     reporters: [...configDefaults.reporters, new HungFiles()],
     projects: [
       {
@@ -56,6 +58,8 @@ export default defineConfig({
           ],
           setupFiles: ["./tests/vitest.setup.node.ts"],
           globalSetup: ["./tests/vitest.global-setup.node.ts"],
+          testTimeout: TEST_LIMIT_MS,
+          hookTimeout: TEST_LIMIT_MS,
         },
       },
       {
@@ -75,6 +79,7 @@ export default defineConfig({
             "next/script": path.resolve(import.meta.dirname, "node_modules/next/dist/esm/client/script.js"),
           },
         },
+        plugins: [browserConnection()],
         optimizeDeps: { include: BROWSER_PACKAGES },
         test: {
           name: "browser",
@@ -92,8 +97,8 @@ export default defineConfig({
           setupFiles: ["./tests/vitest.setup.browser.tsx"],
           // Drawing and exporting images is slow when every file runs at once, so waits get longer than the default second.
           expect: { poll: { timeout: 5000 } },
-          // Rendering and exporting images has taken over the 15s default on a loaded CI runner.
-          testTimeout: 60_000,
+          testTimeout: TEST_LIMIT_MS,
+          hookTimeout: TEST_LIMIT_MS,
           browser: {
             enabled: true,
             // No address but this machine's resolves, so a test that loads a real page from the internet, as an
