@@ -57,7 +57,7 @@ export const openLetterCopy = {
       `Please click the button below to confirm your signature to PauseAI ${university}'s open letter. Your signature won't count until you do.`,
     button: "Confirm my signature",
   },
-  signedNow: "⁂ Thank you. You've signed the letter.",
+  signedNow: "Thank you. You've signed the letter. Please share this page with your friends!",
   expired: "This link has expired",
   signatories: {
     title: "Signatories",
