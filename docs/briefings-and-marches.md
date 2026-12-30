@@ -127,8 +127,9 @@ A march to come is called what its Luma event is called, and is when that
 event says it is. Its pages ask `marchNow()` (`lib/events/march.server.ts`),
 which reads the event's name, start, end and time zone from its public page on
 Luma, where the guests come from too, and keeps them for five minutes. Its
-name is Luma's without the year at its end: "March to Freeze AI 2027" there is
-the March to Freeze AI here. What's written in `MARCHES` is used when Luma
+name is Luma's without a year at its end or a city after a colon: "March to
+Freeze AI 2027" and "March to Freeze AI: NYC" there are the March to Freeze AI
+here. What's written in `MARCHES` is used when Luma
 can't be reached, and for a march that's over.
 
 So when a name, date or time changes on Luma, these change on both sites
@@ -176,8 +177,8 @@ next one, which `/march` leads to. The sub-site's exceptions to those rules:
   `freeze.module.css`, turns the orange, the accent and the buttons to its blue.
 - **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in its
   folder), so its look can change without the marches' form's changing. It
-  asks where someone will march, as a row of lozenges: San Francisco, London,
-  or somewhere else, which asks the country, any with a city in the list of
+  asks where someone will march, as a row of lozenges: San Francisco, New
+  York, London, or somewhere else, which asks the country, any with a city in the list of
   the world's cities. Each choice makes one of the sign-ups in
   `FREEZE_SIGNUPS` (`lib/events/freeze-signups.ts`), whose entry says whose it
   is, the form it's kept as, the Luma event it registers for or none, what it

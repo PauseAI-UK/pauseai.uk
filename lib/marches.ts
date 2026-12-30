@@ -188,11 +188,12 @@ export function marchAt<M extends March>(march: M, when: MarchWhen): M {
 
 /**
  * A march's name as its Luma event's name gives it: the event's name without
- * a year at its end, as Luma's "March to Freeze AI 2027" is the March to
- * Freeze AI.
+ * a year at its end, or a city after a colon, which the pages say beside it,
+ * as Luma's "March to Freeze AI 2027" and "March to Freeze AI: NYC" are the
+ * March to Freeze AI.
  */
 export function marchNameOf(eventName: string): string {
-  return eventName.replace(/\s+\d{4}$/, "");
+  return eventName.replace(/:\s.*$/, "").replace(/\s+\d{4}$/, "");
 }
 
 /**
@@ -228,8 +229,34 @@ export function marchSaid({ name, city, dateLong, time, zone }: March): MarchSai
 }
 
 /**
+ * What the March to Freeze AI's marches in the US share: they're all at the
+ * root of March to Freeze AI's site, and ask the same things, so their
+ * sign-ups are kept as one form. Which march one is for is the Luma event it
+ * registers for (form_entry_luma).
+ */
+const US_FREEZE_MARCH = {
+  organisation: ALLIANCE_ORGANISATION,
+  name: "March to Freeze AI",
+  path: "/",
+  lumaUrl: null,
+  form: "march-2027-02",
+  route: null,
+  image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
+  signup: {
+    // A ZIP code, which it needn't have, and one tick under the phone
+    // number, for texts alone, as the US asks none before an email.
+    asks: { postcode: "optional", consent: "texts" },
+    guard: "honeypot-and-turnstile",
+    // Its box is a yes to texts alone.
+    bulkNotice: null,
+    goal: null,
+  },
+  record: null,
+} as const satisfies Partial<MarchEntry>;
+
+/**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI
- * Extinction, and the March to Freeze AI in San Francisco, at the root
+ * Extinction, and the March to Freeze AI in each US city, at the root
  * of March to Freeze AI's site.
  */
 export const MARCHES = {
@@ -290,28 +317,20 @@ export const MARCHES = {
     record: null,
   }),
   "freeze-2027-02": dated({
-    organisation: ALLIANCE_ORGANISATION,
-    name: "March to Freeze AI",
-    path: "/",
+    ...US_FREEZE_MARCH,
     lumaEventId: "evt-bIbpR6iCtyjwORE",
-    lumaUrl: null,
-    form: "march-2027-02",
     startAt: "2027-03-13T20:00:00Z",
     endAt: "2027-03-13T23:00:00Z",
     timeZone: "America/Los_Angeles",
-    route: null,
     city: "San Francisco",
-    image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
-    signup: {
-      // A ZIP code, which it needn't have, and one tick under the phone
-      // number, for texts alone, as the US asks none before an email.
-      asks: { postcode: "optional", consent: "texts" },
-      guard: "honeypot-and-turnstile",
-      // Its box is a yes to texts alone.
-      bulkNotice: null,
-      goal: null,
-    },
-    record: null,
+  }),
+  "freeze-new-york": dated({
+    ...US_FREEZE_MARCH,
+    lumaEventId: "evt-ADJ9BD4zE6hpLZs",
+    startAt: "2027-03-13T17:00:00Z",
+    endAt: "2027-03-13T20:00:00Z",
+    timeZone: "America/New_York",
+    city: "New York",
   }),
 } satisfies Record<string, March>;
 

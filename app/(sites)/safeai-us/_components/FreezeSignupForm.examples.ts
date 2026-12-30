@@ -5,6 +5,7 @@ import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 
 export const exampleCounts: Record<FreezeSignupId, number | null> = {
   "san-francisco": 820,
+  "new-york": 150,
   london: 420,
   "elsewhere-us": null,
   "elsewhere-gb": null,
@@ -13,6 +14,7 @@ export const exampleCounts: Record<FreezeSignupId, number | null> = {
 
 export const noCounts: Record<FreezeSignupId, number | null> = {
   "san-francisco": null,
+  "new-york": null,
   london: null,
   "elsewhere-us": null,
   "elsewhere-gb": null,

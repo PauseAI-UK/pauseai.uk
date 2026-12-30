@@ -13,13 +13,13 @@ describe("GET /signups at March to Freeze AI", () => {
       http.get("https://public-api.luma.com/v1/events/get", ({ request }) => {
         const event = new URL(request.url).searchParams.get("event_id");
         asked.push(event);
-        const guests = event === "evt-bIbpR6iCtyjwORE" ? 310 : 1234;
+        const guests = event === "evt-KUmBRhl5Kha9DKj" ? 1234 : 310;
         return HttpResponse.json({ guest_counts: { approved: { guests, tickets: guests } } });
       }),
     );
     const res = await GET();
-    expect(await res.json()).toEqual({ count: 1544 });
-    expect(asked.toSorted()).toEqual(["evt-KUmBRhl5Kha9DKj", "evt-bIbpR6iCtyjwORE"]);
+    expect(await res.json()).toEqual({ count: 1854 });
+    expect(asked.toSorted()).toEqual(["evt-ADJ9BD4zE6hpLZs", "evt-KUmBRhl5Kha9DKj", "evt-bIbpR6iCtyjwORE"]);
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=60, stale-while-revalidate=60");
   });
 

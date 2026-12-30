@@ -33,6 +33,11 @@ describe("the marches", () => {
       // The zone alone, as the US has several and says which.
       zone: "PT",
     });
+    expect(MARCHES["freeze-new-york"]).toMatchObject({
+      dateLong: "Saturday, March 13, 2027",
+      time: MARCHES["freeze-2027-02"].time,
+      zone: "ET",
+    });
   });
 
   it("says a march at another time in every way the pages say when it is, and leaves the rest of it as it is", () => {
@@ -78,6 +83,8 @@ describe("the marches", () => {
     expect(marchNameOf("March to Freeze AI")).toBe("March to Freeze AI");
     expect(marchNameOf("2027 March to Freeze AI")).toBe("2027 March to Freeze AI");
     expect(marchNameOf("2027")).toBe("2027");
+    expect(marchNameOf("March to Freeze AI: NYC")).toBe("March to Freeze AI");
+    expect(marchNameOf("March to Freeze AI 2027: New York")).toBe("March to Freeze AI");
   });
 
   it("gives a march another name, and nothing else of it another", () => {
@@ -100,9 +107,13 @@ describe("the marches", () => {
     for (const one of all) expect((one.signup === null) !== (one.record === null)).toBe(true);
   });
 
-  it("gives every march a form of its own and an event of its own", () => {
-    expect(new Set(all.map((one) => one.form)).size).toBe(all.length);
+  it("gives every march an event of its own, and a form shared only with marches of its organisation that ask the same", () => {
     expect(new Set(all.map((one) => one.lumaEventId)).size).toBe(all.length);
+    for (const one of all)
+      for (const other of all.filter(({ form }) => form === one.form)) {
+        expect(other.organisation).toBe(one.organisation);
+        expect(other.signup).toEqual(one.signup);
+      }
   });
 
   it("gives a British date's day its English ending", () => {

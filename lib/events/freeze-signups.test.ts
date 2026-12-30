@@ -45,6 +45,11 @@ it("makes a march's sign-up that march's own: its organisation's, kept as its fo
     lumaEventId: sanFrancisco.lumaEventId,
     asks: { phone: true, city: false, ...sanFrancisco.signup.asks },
   });
+  expect(FREEZE_SIGNUPS["new-york"]).toEqual({
+    ...FREEZE_SIGNUPS["san-francisco"],
+    lumaEventId: MARCHES["freeze-new-york"].lumaEventId,
+    route: "register/new-york",
+  });
 });
 
 it("keeps one for no march as the form every organisation has for it, for no Luma event, asking what its organisation's march asks, but a postal code it must have: in the US one of the list's", () => {
@@ -98,7 +103,7 @@ it("starts on San Francisco's lozenge, and reaches every sign-up from one lozeng
   expect(anywhereElse).toEqual(["elsewhere-world"]);
 });
 
-const [sanFrancisco, , elsewhere] = FREEZE_LOZENGES;
+const [sanFrancisco, , , elsewhere] = FREEZE_LOZENGES;
 const all = [
   { code: "DE", name: "Germany" },
   { code: "GB", name: "United Kingdom" },
@@ -106,7 +111,7 @@ const all = [
 ];
 
 it("starts each lozenge in its first country", () => {
-  expect(FREEZE_LOZENGES.map(startsIn)).toEqual(["US", "GB", "US"]);
+  expect(FREEZE_LOZENGES.map(startsIn)).toEqual(["US", "US", "GB", "US"]);
 });
 
 it("offers a lozenge in its own countries, in its order, and one with a sign-up for anywhere else in every other after them", () => {
@@ -127,6 +132,7 @@ it("makes a country's own sign-up there, the one for anywhere else in any other,
 it("says which lozenges are for a march: a city's, and not anywhere else's", () => {
   expect(FREEZE_LOZENGES.map((lozenge) => [lozenge.id, isForAMarch(lozenge)])).toEqual([
     ["san-francisco", true],
+    ["new-york", true],
     ["london", true],
     ["elsewhere", false],
   ]);
@@ -135,6 +141,7 @@ it("says which lozenges are for a march: a city's, and not anywhere else's", () 
 it("asks the country of a lozenge offered in more than one, and of no other", () => {
   expect(FREEZE_LOZENGES.map((lozenge) => [lozenge.id, asksCountry(lozenge)])).toEqual([
     ["san-francisco", false],
+    ["new-york", false],
     ["london", false],
     ["elsewhere", true],
   ]);
@@ -149,6 +156,7 @@ it("has words for every lozenge and every sign-up, a march's saying which march,
     `${london.name}, ${london.city}. ${london.dateLong}, ${london.time} ${london.zone}.`,
   );
   expect(freezeSignupWords["san-francisco"].about).toMatch(/PM PT\.$/);
+  expect(freezeSignupWords["new-york"].about).toMatch(/, New York\. .*PM ET\.$/);
   expect(freezeSignupWords.london.done.detail("jane.smith@example.com")).toContain(london.dateLong);
   expect(freezeSignupWords["elsewhere-us"].done.detail("jane.smith@example.com")).toContain("jane.smith@example.com");
 });
@@ -186,7 +194,8 @@ it("calls the name theirs on a sign-up for no march, in its label and in what's 
       check: "Please check your name.",
     });
   }
-  for (const id of ["san-francisco", "london"] as const) expect(freezeSignupWords[id].form.name).toBe("Full name");
+  for (const id of ["san-francisco", "new-york", "london"] as const)
+    expect(freezeSignupWords[id].form.name).toBe("Full name");
   expect(freezeSignupWords["elsewhere-us"].form.postcodeHint).toBe("So we know when a march is near you");
   expect(freezeSignupWords["san-francisco"].form.postcodeHint).toBe("For district-based campaigns");
 });
