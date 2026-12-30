@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ButtonAnchor } from "@/components/ui/Button";
 import Section, { SectionHeader } from "@/components/ui/Section";
@@ -53,6 +54,14 @@ export default function OpenLetterPage({
       <Section>
         <div className={`container ${styles.columns}`}>
           <article id="letter" className={styles.paper} aria-label={copy.letter}>
+            <div className={styles.letterhead}>
+              <Image
+                src="/pauseai-uk/images/logos/PauseAI-Logo-Orange-Black-Logo-Transparent.svg"
+                alt=""
+                width={1124}
+                height={446}
+              />
+            </div>
             {letter.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
