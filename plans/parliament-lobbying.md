@@ -50,10 +50,8 @@ an event asks").
   campaigns. #525 left its menu listing only the code's campaigns;
   check whether a later change has fixed it.
 
-Later: Claude Haiku suggesting each MP's answer from their reply, for
-staff to confirm. The site already calls Claude for the press survey,
-but MPs' replies name constituents, so `docs/data-protection.md` and the
-privacy policy need saying so first.
+Later: Claude Haiku reading each reply and suggesting the MP's answer,
+in `plans/reading-replies.md`.
 
 ## Personal data
 
