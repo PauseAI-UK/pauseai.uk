@@ -54,7 +54,7 @@ export const openLetterCopy = {
   },
   confirm: {
     ask: (university: string) =>
-      `⁂ Please click the button to confirm you've signed PauseAI ${university}'s open letter. Your signature won't count until you do.`,
+      `Please click the button below to confirm your signature to PauseAI ${university}'s open letter. Your signature won't count until you do.`,
     button: "Confirm my signature",
   },
   signedNow: "⁂ Thank you. You've signed the letter.",
