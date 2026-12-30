@@ -1,3 +1,4 @@
+import { partWords } from "@/lib/marked";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { site } from "@/lib/content/pauseai-uk/site";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -56,7 +57,10 @@ test("Event owners", async ({ page, request, flowDatabase }) => {
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}/staff/outreach/events`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(copy.title);
-  await expect(page.getByRole("link", { name: copy.intro.link })).toHaveAttribute("href", site.social.luma);
+  await expect(page.getByRole("link", { name: partWords(copy.intro, "calendar") })).toHaveAttribute(
+    "href",
+    site.social.luma,
+  );
   const talk = page.getByRole("row").filter({ hasText: "AI risk talk" });
   await expect(talk.getByRole("cell").nth(6).getByText(copy.noOwner)).toBeVisible();
   await frame(page, "The events to come");

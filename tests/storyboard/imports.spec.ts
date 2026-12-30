@@ -1,3 +1,4 @@
+import { unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { exampleCivicrmResult, exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -511,7 +512,7 @@ test("Keeping Joseph's threads", async ({ page, flowDatabase }) => {
   await logInAsStaff(page, BASE, "joseph@pauseai.uk");
   await page.goto(`${BASE}/staff/me`);
   await page.getByRole("link", { name: emailCopy.gmail.connect }).click();
-  await expect(page.getByText(emailCopy.gmail.kept.before)).toBeVisible();
+  await expect(page.getByText(unmarked(emailCopy.gmail.kept))).toBeVisible();
   await frame(page, "Kept");
 });
 

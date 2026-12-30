@@ -20,13 +20,9 @@ export const jobsCopy = {
   // (lib/jobs/controlai-import.server.ts).
   controlAi: {
     title: importRunsCopy.jobTitles["import-controlai"],
-    intro: {
-      before: "Imports the MPs and peers who signed ",
-      link: "the letter",
-      after: ", marking them as having signed “",
-    },
-    // The ask they're marked as having signed, linked to its page; the quotes around it aren't.
-    introThen: { link: "ControlAI's letter to the Prime Minister", after: "”. This can't be changed by hand." },
+    // The ask they're marked as having signed links to its page; the quotes around it don't.
+    intro:
+      "Imports the MPs and peers who signed [the letter](source), marking them as having signed “[ControlAI's letter to the Prime Minister](ask)”. This can't be changed by hand.",
     importNow: "Import ControlAI letter now",
     result: (r: { signatories: number; matched: number; added: number; removed: number }) =>
       `${r.signatories} names, ${r.matched} found here; ${r.added} added, ${r.removed} removed.`,
@@ -40,11 +36,8 @@ export const jobsCopy = {
   // (lib/events/luma-import.server.ts), on the Scheduled jobs page.
   luma: {
     title: importRunsCopy.jobTitles["import-luma"],
-    intro: {
-      before: "Imports the public events on ",
-      link: "our Luma calendar",
-      after: ", who registered for each, who the hosts are and who is subscribed to the calendar (the contacts).",
-    },
+    intro:
+      "Imports the public events on [our Luma calendar](source), who registered for each, who the hosts are and who is subscribed to the calendar (the contacts).",
     // After the intro, where the organisation has Events, whose part tagging is.
     tags: " Tags new upcoming events on Luma with location and online tags if it can.",
     importNow: "Import Luma now",
@@ -107,18 +100,11 @@ export const jobsCopy = {
       (s.stopped ? " Stopped as its time ran out." : ""),
     title: importRunsCopy.jobTitles["read-gmail"],
     // Where the organisation has Politicians, whose letters, inboxes and MPs it reads for.
-    intro: {
-      before: "Reads the replies to our letters, and their bounces, in each ",
-      link: "connected Gmail account",
-      after:
-        ". From policy@ and Joseph's, it also imports any threads with politicians as one-off emails. In the letters inbox, it relays mail between supporters and their MPs' offices, both ways, and emails the policy inbox about anything it couldn't place.",
-    },
+    intro:
+      "Reads the replies to our letters, and their bounces, in each [connected Gmail account](source). From policy@ and Joseph's, it also imports any threads with politicians as one-off emails. In the letters inbox, it relays mail between supporters and their MPs' offices, both ways, and emails the policy inbox about anything it couldn't place.",
     // Where it hasn't, so it reads for its broadcasts alone.
-    introBroadcasts: {
-      before: "Reads the replies to our broadcasts, and their bounces, in each ",
-      link: "connected Gmail account",
-      after: ".",
-    },
+    introBroadcasts:
+      "Reads the replies to our broadcasts, and their bounces, in each [connected Gmail account](source).",
     readNow: "Read Gmail now",
     // The run's totals, over every account, then a line for each.
     result: (accounts: { replies: number; autoReplies: number; bounces: number }[]) =>
@@ -136,21 +122,14 @@ export const jobsCopy = {
   // broadcasts due, by email or WhatsApp.
   sending: {
     title: importRunsCopy.jobTitles["send-mailings"],
-    // A list of the kinds it sends that the organisation has, each linked, then how the list is joined and ends.
-    intro: {
-      before: "Sends ",
-      link: "campaign",
-      after: "",
+    // Around a list of the kinds it sends that the organisation has, then each kind, linked, and the list's last "and".
+    intro: (kinds: string) => `Sends ${kinds} messages that are ready to send.`,
+    kinds: {
+      campaigns: "[campaign](campaigns)",
+      mailings: "[mailing](mailings)",
+      broadcasts: "[broadcast](broadcasts)",
     },
-    introThen: {
-      link: "mailing",
-      after: "",
-    },
-    introLast: {
-      link: "broadcast",
-      after: "",
-    },
-    list: { comma: ", ", and: " and ", end: " messages that are ready to send." },
+    and: " and ",
     sendNow: "Send emails now",
     result: (r: {
       started: number[];
@@ -166,18 +145,9 @@ export const jobsCopy = {
   // The nightly tidying (/api/cron/tidy-logs): this log, the audit log, forgotten drafts and old errors.
   tidying: {
     title: importRunsCopy.jobTitles["tidy-logs"],
-    // A list of what it deletes, each linked, those of the places the organisation has, then how the list is joined
-    // and ends. Drafts are any kind's, so they're named with the audit log, unlinked.
-    intro: {
-      before: "Deletes entries of the ",
-      link: "audit log",
-      after: " over a month old (except politicians' history), empty drafts unopened for a day",
-    },
-    introLast: {
-      link: "errors",
-      after: " not seen for a month, and unused links to sign an open letter",
-    },
-    list: { comma: ", ", and: ", and ", end: "." },
+    // Drafts are any kind's, so they aren't linked.
+    intro:
+      "Deletes entries of the [audit log](audit-log) over a month old (except politicians' history), empty drafts unopened for a day, [errors](errors) not seen for a month, and unused links to sign an open letter.",
     tidyNow: "Tidy logs now",
     // A run kept from before errors, or links to sign an open letter, were tidied counts none.
     result: (r: {
@@ -192,11 +162,7 @@ export const jobsCopy = {
   // The monthly import of the country's postal codes (lib/jobs/postal-codes-import.server.ts), which its words
   // call what the organisation's country does, `name`, one and many: a ZIP code, ZIP codes.
   postalCodes: (name: { one: string; many: string }) => ({
-    intro: {
-      before: `Imports every ${name.one} in the country, with its town and where it is, from `,
-      link: "GeoNames",
-      after: ".",
-    },
+    intro: `Imports every ${name.one} in the country, with its town and where it is, from [GeoNames](source).`,
     importNow: `Import ${name.many} now`,
     result: (r: { codes: number; added: number; changed: number }) =>
       `${count(r.codes, name.one, name.many)}; ${r.added} added, ${r.changed} changed.`,
@@ -204,11 +170,8 @@ export const jobsCopy = {
   // The hourly pull of Global's UK chapter contacts from CiviCRM (lib/jobs/civicrm-import.server.ts).
   civicrm: {
     title: importRunsCopy.jobTitles["import-civicrm"],
-    intro: {
-      before: "Imports everyone in the UK chapter in Global's ",
-      link: "CiviCRM",
-      after: ", with their details, which UK lists they're on, and their do-not flags and holds.",
-    },
+    intro:
+      "Imports everyone in the UK chapter in Global's [CiviCRM](source), with their details, which UK lists they're on, and their do-not flags and holds.",
     importNow: "Import contacts now",
     result: (r: {
       contacts: number;
@@ -228,13 +191,9 @@ export const jobsCopy = {
   // The nightly import of ControlAI's statement's supporters (lib/jobs/controlai-statement-import.server.ts).
   controlAiStatement: {
     title: importRunsCopy.jobTitles["import-controlai-statement"],
-    intro: {
-      before: "Imports the politicians who back ",
-      link: "ControlAI's statement",
-      after: ", marking them as having signed “",
-    },
-    // The ask they're marked as having signed, linked to its page; the quotes around it aren't.
-    introThen: { link: "ControlAI's campaign statement", after: "”. This can't be changed by hand." },
+    // The ask they're marked as having signed links to its page; the quotes around it don't.
+    intro:
+      "Imports the politicians who back [ControlAI's statement](source), marking them as having signed “[ControlAI's campaign statement](ask)”. This can't be changed by hand.",
     importNow: "Import ControlAI statement now",
     result: (r: { supporters: number; matched: number; added: number; removed: number }) =>
       `${r.supporters} supporters, ${r.matched} found here; ${r.added} added, ${r.removed} removed.`,
@@ -242,16 +201,9 @@ export const jobsCopy = {
   // The nightly import of the superintelligence EDM's signers (lib/jobs/edm-import.server.ts).
   edm: {
     title: importRunsCopy.jobTitles["import-edm"],
-    intro: {
-      before: "Imports the MPs who have signed ",
-      link: "EDM 1133 of the 2026–27 session",
-      after: ", marking them as having signed “",
-    },
-    // The ask they're marked as having signed, linked to its page; the quotes around it aren't.
-    introThen: {
-      link: "EDM for a global pause on superintelligent AI",
-      after: "”. This can't be changed by hand.",
-    },
+    // The ask they're marked as having signed links to its page; the quotes around it don't.
+    intro:
+      "Imports the MPs who have signed [EDM 1133 of the 2026–27 session](source), marking them as having signed “[EDM for a global pause on superintelligent AI](ask)”. This can't be changed by hand.",
     importNow: "Import EDM 1133 now",
     result: (r: { signers: number; matched: number; added: number; removed: number }) =>
       `${r.signers} signers, ${r.matched} found here; ${r.added} added, ${r.removed} removed.`,

@@ -1,3 +1,4 @@
+import { unmarked } from "@/lib/marked";
 import { describe, expect, it } from "vitest";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import { checkPauseConSignup, PAUSECON_DAYS, pauseConBedsOpen, pauseConEvents } from "./pausecon-uk-2027";
@@ -33,7 +34,7 @@ const ali = {
 };
 
 /** The march's question, as the form words it. */
-const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
+const MARCH = unmarked(copy.march.question);
 
 /** What someone coming to the lobby who lives in the UK adds: that they do, and where. */
 const lobby = { days: ["lobby"], uk: "yes", postcode: "sw1a1aa", address: " 1 High Street " };

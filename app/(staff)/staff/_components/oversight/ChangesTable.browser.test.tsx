@@ -1,3 +1,4 @@
+import { unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -186,14 +187,12 @@ describe("ChangesTable", () => {
     expect(rows[0].element().children[1].textContent).toBe("10:59");
     expect(rows[0].element().children[2].textContent).toBe("jo@pauseai.uk");
     const details = rows.map((row) => row.element().children[4].textContent);
-    const signed = politiciansCopy.politician.statusSet(asksCopy.statuses.signed);
-    const cleared = politiciansCopy.politician.statusCleared;
-    const odd = politiciansCopy.politician.statusSet("odd");
+    const { statusSet, statusCleared } = politiciansCopy.politician;
     const thread = broadcastsCopy.broadcastPages.threadLink;
     const count = (n: number, key: string) => `${n} ${copy.counts[key]!(n)}`;
     expect(details).toEqual([
-      `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
-      `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,
+      `Polly Placeholder · ${unmarked(statusSet, { answer: asksCopy.statuses.signed, ask: pm.title })}, 1 Oct 2026 · ${labels.note} By email`,
+      `${copy.gone("99")} · ${unmarked(statusCleared, { ask: "controlai-letter" })}`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.party} Labour → Independent · ${fields.email} ${staffVocabulary.logged.empty} → polly@example.org`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${politiciansCopy.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
       "Old MP",
@@ -209,7 +208,7 @@ describe("ChangesTable", () => {
       copy.run("12"),
       `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,
       `odd@example.org · ${labels.kind} weird`,
-      `Polly Placeholder · ${odd.before}${pm.title}${odd.after}`,
+      `Polly Placeholder · ${unmarked(statusSet, { answer: "odd", ask: pm.title })}`,
       `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.title}`,
       `Old MP · ${fields.house} ${politiciansCopy.houses.commons} → ${politiciansCopy.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
       copy.run("13"),

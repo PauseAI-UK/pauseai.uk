@@ -1,4 +1,5 @@
 import { hasPart, isOwnAddress, type Organisation } from "@/lib/organisations";
+import Marked, { type MarkedParts } from "@/components/ui/Marked";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { GmailAccount } from "@/lib/email/gmail-accounts.server";
 import type { FormResult } from "@/lib/form-result";
@@ -13,6 +14,17 @@ import { shellCopy } from "../shell/copy";
 
 const copy = emailCopy.gmail;
 
+/** The pages the words on what's kept lead to. */
+const KEPT_UNDER: MarkedParts = {
+  "one-off": (words) => <StaffLink href="/staff/politicians/correspondence?type=one-off">{words}</StaffLink>,
+  mailings: () => (
+    <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>
+  ),
+  broadcasts: () => (
+    <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
+  ),
+};
+
 /**
  * What's kept from this mailbox: all its threads with politicians, or only
  * replies to what's sent from here: mailings, where the organisation has
@@ -20,45 +32,18 @@ const copy = emailCopy.gmail;
  * is sent from it.
  */
 function KeptNote({ keeps, broadcasts, mailings }: { keeps: boolean; broadcasts: boolean; mailings: boolean }) {
-  const words = copy;
-  if (!mailings) {
-    if (!broadcasts) return null;
-    const { before, after } = words.notKeptBroadcastsAlone;
-    return (
-      <p>
-        <em>
-          {before}{" "}
-          <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
-          {after}
-        </em>
-      </p>
-    );
-  }
-  if (!keeps && broadcasts) {
-    const both = words.notKeptBroadcasts;
-    return (
-      <p>
-        <em>
-          {both.before}{" "}
-          <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>{" "}
-          {both.and}{" "}
-          <StaffLink href="/staff/supporters/broadcasts">{shellCopy.nav.parts["supporters/broadcasts"]}</StaffLink>
-          {both.after}
-        </em>
-      </p>
-    );
-  }
-  const { before, after } = keeps ? words.kept : words.notKept;
+  if (!mailings && !broadcasts) return null;
+  const words = !mailings
+    ? copy.notKeptBroadcastsAlone
+    : keeps
+      ? copy.kept
+      : broadcasts
+        ? copy.notKeptBroadcasts
+        : copy.notKept;
   return (
     <p>
       <em>
-        {before}{" "}
-        {keeps ? (
-          <StaffLink href="/staff/politicians/correspondence?type=one-off">{words.oneOffEmails}</StaffLink>
-        ) : (
-          <StaffLink href="/staff/politicians/mailings">{shellCopy.nav.parts["politicians/mailings"]}</StaffLink>
-        )}
-        {after}
+        <Marked words={words} parts={KEPT_UNDER} />
       </em>
     </p>
   );

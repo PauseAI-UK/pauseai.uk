@@ -1,3 +1,4 @@
+import Marked from "@/components/ui/Marked";
 import { Muted } from "@/components/ui/Text";
 import type { GmailFind } from "@/lib/letters/links";
 import CopyButton from "../ui/CopyButton";
@@ -32,9 +33,7 @@ export default function FindInGmail({ find }: { find: GmailFind | null }) {
       note={
         <>
           <strong className={styles.line}>
-            {copy.next.before}
-            <em>{copy.next.stressed}</em>
-            {copy.next.after}
+            <Marked words={copy.next} parts={{ stressed: (words) => <em>{words}</em> }} />
           </strong>
           <Muted>
             <span className={styles.line}>{whereFor(find)}</span>

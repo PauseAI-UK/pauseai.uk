@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import { lumaCalendarOf, regionsOf, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
 import { eventHref } from "@/lib/staff-sections";
@@ -56,9 +57,9 @@ test("March to Freeze AI's staff pages", async ({ page, flowDatabase }) => {
   story("The tidying's page says what it deletes, with its audit log and its errors linked.");
   await page.getByRole("link", { name: importRunsCopy.jobTitles["tidy-logs"] }).click();
   await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("tidy-logs")}`);
-  await expect(page.getByText(jobsCopy.tidying.introLast.after)).toBeVisible();
-  for (const words of [jobsCopy.tidying.intro, jobsCopy.tidying.introLast]) {
-    await expect(page.getByRole("link", { name: words.link, exact: true })).toBeVisible();
+  await expect(page.getByText(unmarked(jobsCopy.tidying.intro))).toBeVisible();
+  for (const name of ["audit-log", "errors"]) {
+    await expect(page.getByRole("link", { name: partWords(jobsCopy.tidying.intro, name), exact: true })).toBeVisible();
   }
   await frame(page, "The tidying's page");
 
@@ -264,7 +265,7 @@ test("March to Freeze AI's events", async ({ page, request, flowDatabase }) => {
   await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/outreach/events");
   // Exactly, as the sidebar's heading starts with the same name.
   await expect(page.getByRole("link", { name: "March to Freeze AI", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: eventsCopy.events.intro.link })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: partWords(eventsCopy.events.intro, "calendar") })).toHaveAttribute(
     "href",
     lumaCalendarOf(alliance),
   );

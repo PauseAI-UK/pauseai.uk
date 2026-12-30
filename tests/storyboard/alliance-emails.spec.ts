@@ -1,4 +1,4 @@
-import { unmarked } from "@/components/ui/Marked";
+import { unmarked } from "@/lib/marked";
 import { emailSettingsCopy as settingsCopy } from "@/lib/content/email-settings";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";

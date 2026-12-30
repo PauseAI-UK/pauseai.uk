@@ -1,3 +1,4 @@
+import { unmarked } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
@@ -261,7 +262,7 @@ test("Recording a no, then clearing it", async ({ page, request, flowDatabase })
   await row.getByLabel(copy.note).fill("Entered by mistake");
   await row.getByRole("button", { name: copy.save }).click();
   await expect(asks.getByRole("group", { name: PM_LETTER })).toHaveCount(0);
-  await expect(history).toContainText(copy.statusCleared.before);
+  await expect(history).toContainText(unmarked(copy.statusCleared, { ask: PM_LETTER }));
   await expect(history).toContainText("Entered by mistake");
   await frame(page, "The answer, cleared", { of: history });
 });

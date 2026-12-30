@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import { conferencesCopy } from "@/app/(staff)/staff/_components/conferences/copy";
 import { eventsCopy } from "@/app/(staff)/staff/_components/events/copy";
@@ -61,7 +62,7 @@ async function openForm(page: Page) {
 }
 
 /** The march's question, as its buttons are named. */
-const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
+const MARCH = unmarked(copy.march.question);
 
 const yesNo = (page: Page, question: string, answer: boolean) =>
   page
@@ -108,7 +109,8 @@ const dayLine = (page: Page, day: PauseConDay) =>
   page.getByRole("listitem").filter({ hasText: copy.events.day[day].name });
 
 /** The march's line on the page after sending, for someone who said Yes to it. */
-const marchLine = (page: Page) => page.getByRole("listitem").filter({ hasText: copy.march.link });
+const marchLine = (page: Page) =>
+  page.getByRole("listitem").filter({ hasText: partWords(copy.march.question, "march") });
 
 test("Signing up for one day", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
@@ -220,7 +222,10 @@ test("Asking for the panel and a bed", { tag: "@phone" }, async ({ page, flowDat
     days: ["saturday" as const, "panel" as const],
   };
   await fillIn(page, { ...jane, bed: true, more: true, march: true });
-  await expect(page.getByRole("link", { name: copy.march.link })).toHaveAttribute("href", /\/demonstrations\//);
+  await expect(page.getByRole("link", { name: partWords(copy.march.question, "march") })).toHaveAttribute(
+    "href",
+    /\/demonstrations\//,
+  );
   await expect(page.getByRole("heading", { name: copy.more.title })).toBeVisible();
   await frame(page, "Jane's form, with the questions about her");
 

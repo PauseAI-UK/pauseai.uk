@@ -11,7 +11,7 @@ export const eventsCopy = {
   events: {
     title: "Events",
     // Under the title: what the page lists, ending in a link to our calendar on Luma.
-    intro: { before: "Events we're running taken from our ", link: "Luma calendar" },
+    intro: "Events we're running taken from our [Luma calendar](calendar)",
     none: "No events yet.",
     // The tabs over the list, and their name, for a screen reader: those still to come, soonest first, and those
     // past, latest first.

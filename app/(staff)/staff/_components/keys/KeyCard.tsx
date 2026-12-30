@@ -55,17 +55,17 @@ export type SetUpKeyAction = (form: FormData) => Promise<FormResult<never>>;
  * work; amber where there's no key to ask with.
  */
 function Stands({ outside, main, setup }: { outside: OutsideWithKeys; main: KeyView; setup: SetupLine[] }) {
-  const words = keysCopy.outside[outside];
-  const { stands } = words;
+  const { stands } = keysCopy.outside[outside];
   if (main.source.from === "none") return <RunState tone="amber">{stands.none}</RunState>;
   const check = main.check!;
   if (check.works) {
     const setUp = setup.length > 0 && setup.every((line) => line.problem === null);
     return (
       <RunState tone="green">
-        {stands.works.before}
-        <ExternalLink href={check.link}>{check.said}</ExternalLink>
-        {setUp ? words.allSet : stands.works.after}
+        <Marked
+          words={setUp ? stands.allSet : stands.works}
+          parts={{ named: () => <ExternalLink href={check.link}>{check.said}</ExternalLink> }}
+        />
       </RunState>
     );
   }
@@ -130,7 +130,6 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 function KeyName({ outside, service }: { outside: OutsideWithKeys; service: KeyService }) {
   const { help } = keysCopy;
   const id = `keys-help-${service}`;
-  const find = keysCopy.outside[outside].find;
   return (
     <>
       <span className={styles.keyName}>
@@ -142,9 +141,10 @@ function KeyName({ outside, service }: { outside: OutsideWithKeys; service: KeyS
       <BubbleBox id={id} className={styles.helpBubble}>
         <ol className={styles.steps}>
           <li>
-            {find.before}
-            <ExternalLink href={KEYS_FOUND_AT[outside]}>{find.link}</ExternalLink>
-            {find.after}
+            <Marked
+              words={keysCopy.outside[outside].find}
+              parts={{ list: (words) => <ExternalLink href={KEYS_FOUND_AT[outside]}>{words}</ExternalLink> }}
+            />
           </li>
           {help.keys[service].steps.map((step) => (
             <li key={step}>
@@ -226,15 +226,15 @@ function KeyButtons({ organisation, ...button }: KeyButtonProps & { organisation
   );
 }
 
-/** What the site uses the service's keys for, around a link to the job that uses them, where one does. */
+/** What the site uses the service's keys for, with a link to the job that uses them, where one does. */
 function UsedBy({ outside }: { outside: OutsideWithKeys }) {
-  const usedBy = keysCopy.outside[outside].usedBy;
   const job = jobOfOutside(outside);
   return (
     <p className={styles.usedBy}>
-      {usedBy.before}
-      {job && <StaffLink href={importPath(job)}>{usedBy.job}</StaffLink>}
-      {usedBy.after}
+      <Marked
+        words={keysCopy.outside[outside].usedBy}
+        parts={job ? { job: (words) => <StaffLink href={importPath(job)}>{words}</StaffLink> } : {}}
+      />
     </p>
   );
 }

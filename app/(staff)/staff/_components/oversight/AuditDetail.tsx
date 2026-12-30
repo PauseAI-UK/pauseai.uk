@@ -1,3 +1,4 @@
+import Marked from "@/components/ui/Marked";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
@@ -146,22 +147,24 @@ const politician: LeadOf<"add politician" | "edit politician" | "remove politici
 
 /** About a politician, and the answer set or cleared. */
 const status: LeadOf<"set status"> = (details, change, organisation) => {
-  const words =
-    details.status === null
-      ? politiciansCopy.politician.statusCleared
-      : politiciansCopy.politician.statusSet(recordedAnswerWord(details.status));
+  const { status: answer } = details;
   return {
     parts: [
       <Who key="about" named={change.politician} href="/staff/politicians/people" name="" id={details.politicianId} />,
       <>
-        {words.before}
-        {/* By ask's slug, or, logged before asks, by campaign. */}
-        {"ask" in details ? (
-          details.ask
-        ) : (
-          <CampaignName slug={details.campaign} title={change.campaignTitles[details.campaign]} />
-        )}
-        {words.after}
+        <Marked
+          words={answer === null ? politiciansCopy.politician.statusCleared : politiciansCopy.politician.statusSet}
+          parts={{
+            ...(answer === null ? {} : { answer: () => recordedAnswerWord(answer) }),
+            // By ask's slug, or, logged before asks, by campaign.
+            ask: () =>
+              "ask" in details ? (
+                details.ask
+              ) : (
+                <CampaignName slug={details.campaign} title={change.campaignTitles[details.campaign]} />
+              ),
+          }}
+        />
         {details.date && `, ${staffDateOfDay(details.date, organisation)}`}
       </>,
     ],

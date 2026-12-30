@@ -1,5 +1,6 @@
 "use client";
 
+import Marked from "@/components/ui/Marked";
 import { type ReactNode, useCallback, useState, useSyncExternalStore } from "react";
 import { AI_IMPACTS_SURVEY_URL, marchSignupCopy, type ShareSource } from "@/lib/content/pauseai-uk/march-signup";
 import type { MarchSaid } from "@/lib/marches";
@@ -184,16 +185,19 @@ export default function ShareCard({
       </SignupDone>
       <h2 className={m("subheading")}>{copy.title}</h2>
       <p className={m("share-text")}>
-        {copy.impact.before}
-        <a className={m("inline-link")} href={AI_IMPACTS_SURVEY_URL} target="_blank" rel="noreferrer">
-          <strong>{copy.impact.link}</strong>
-        </a>
-        {copy.impact.after}
+        <Marked
+          words={copy.impact}
+          parts={{
+            survey: (words) => (
+              <a className={m("inline-link")} href={AI_IMPACTS_SURVEY_URL} target="_blank" rel="noreferrer">
+                <strong>{words}</strong>
+              </a>
+            ),
+          }}
+        />
       </p>
       <p className={m("share-text")}>
-        {copy.plea.before}
-        <strong>{copy.plea.bold}</strong>
-        {copy.plea.after}
+        <Marked words={copy.plea} />
       </p>
 
       {/* The message the share options send, so it's clear what Copy message

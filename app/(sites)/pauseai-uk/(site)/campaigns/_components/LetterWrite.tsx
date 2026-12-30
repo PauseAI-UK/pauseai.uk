@@ -1,5 +1,6 @@
 "use client";
 
+import Marked from "@/components/ui/Marked";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import BackLink from "@/components/ui/BackLink";
@@ -78,9 +79,10 @@ export default function LetterWrite({ campaign, letter }: { campaign: Campaign; 
       <MpCard mp={lookup.mp} />
       {campaign.slug === SOBEL_BILL_CAMPAIGN && signedControlAiLetter(lookup.statuses) && (
         <Notice>
-          {copy.sobelBill.signedNote.before}
-          <a href={CONTROLAI_LETTER_PAGE}>{copy.sobelBill.signedNote.link}</a>
-          {copy.sobelBill.signedNote.after}
+          <Marked
+            words={copy.sobelBill.signedNote}
+            parts={{ letter: (words) => <a href={CONTROLAI_LETTER_PAGE}>{words}</a> }}
+          />
         </Notice>
       )}
       <LetterForm

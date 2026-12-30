@@ -1,3 +1,4 @@
+import Marked from "@/components/ui/Marked";
 import type { Organisation } from "@/lib/organisations";
 import Image from "next/image";
 import StaffLink from "../ui/StaffLink";
@@ -141,9 +142,6 @@ function pauseaiEntries(letters: PauseaiLetter[]): Entry[] {
   }));
 }
 
-/** Stands in for the answer in the copy's words, to put the answer's link there. */
-const ANSWER = "\u0000";
-
 /**
  * What an entry of the audit log about them says, beyond its kind: the
  * status, the note, the reason. An answer leads to everyone who gave it to
@@ -160,22 +158,23 @@ function Detail({ change, asks }: { change: PoliticianChange; asks: Ask[] }) {
       // deleted, a letter's, "asked", which is true of either kind.
       const label =
         details.status === INVITED ? standingWord(INVITED, ask?.kind ?? "letter") : recordedAnswerWord(text("status"));
-      const words = details.status === null ? copy.statusCleared : copy.statusSet(ANSWER);
-      const [lead, rest = ""] = words.before.split(ANSWER);
       return (
         <>
-          {lead}
-          {words.before.includes(ANSWER) && label}
-          {rest}
-          {/* Logged by ask, or, before asks, by campaign. The ask leads where it does in the asks card. */}
-          {ask ? (
-            <AskTitle ask={ask} />
-          ) : details.ask ? (
-            text("ask")
-          ) : (
-            <CampaignName slug={text("campaign")} title={change.campaignTitles[text("campaign")]} />
-          )}
-          {words.after}
+          <Marked
+            words={details.status === null ? copy.statusCleared : copy.statusSet}
+            parts={{
+              answer: () => label,
+              // Logged by ask, or, before asks, by campaign. The ask leads where it does in the asks card.
+              ask: () =>
+                ask ? (
+                  <AskTitle ask={ask} />
+                ) : details.ask ? (
+                  text("ask")
+                ) : (
+                  <CampaignName slug={text("campaign")} title={change.campaignTitles[text("campaign")]} />
+                ),
+            }}
+          />
           {text("note") && <Muted> · {text("note")}</Muted>}
         </>
       );
@@ -488,20 +487,31 @@ export default function PoliticianDetails({
           <Strip tone="red">
             <h2 id="blocked-title">{copy.blocked.title}</h2>
             <p>
-              {copy.blocked.why.before}
-              <strong>{block.address}</strong>
-              {copy.blocked.why.after(block.reason, staffTime(block.since, organisation))}
+              <Marked
+                words={copy.blocked.why}
+                parts={{
+                  address: () => <strong>{block.address}</strong>,
+                  since: () => staffTime(block.since, organisation),
+                  // It sometimes ends in a full stop and sometimes doesn't, and the sentence has its own.
+                  reason: () => block.reason.replace(/\.+$/, ""),
+                }}
+              />
             </p>
             <div className={styles.fixes}>
               {block.canReset && editDetails && !politician.isTest && (
                 <div>
                   <h3>{copy.blocked.wrong.title}</h3>
                   <p>
-                    {copy.blocked.wrong.before}
-                    <StaffLink href={`/staff/politicians/people/${politician.id}?aliases=open`}>
-                      {copy.blocked.wrong.link}
-                    </StaffLink>
-                    {copy.blocked.wrong.after}
+                    <Marked
+                      words={copy.blocked.wrong.text}
+                      parts={{
+                        email: (words) => (
+                          <StaffLink href={`/staff/politicians/people/${politician.id}?aliases=open`}>
+                            {words}
+                          </StaffLink>
+                        ),
+                      }}
+                    />
                   </p>
                 </div>
               )}

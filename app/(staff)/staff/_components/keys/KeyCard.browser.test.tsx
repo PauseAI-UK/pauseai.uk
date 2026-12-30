@@ -1,4 +1,4 @@
-import { unmarked } from "@/components/ui/Marked";
+import { partWords, unmarked } from "@/lib/marked";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -38,6 +38,9 @@ const CALENDAR = { works: true, said: "PauseAI UK", link: "https://luma.com/paus
 /** The calendar's webhook as the site needs it. */
 const SET_UP: SetupLine = { check: "luma-webhook", problem: null, records: [], setUp: null };
 
+/** What the card says once the calendar's webhook is set up. */
+const LUMA_SET = unmarked(keysCopy.outside.luma.stands.allSet, { named: "PauseAI UK" });
+
 describe("KeyCard", () => {
   it("names the calendar Luma gives the key, linked, who pasted it, and what the keys are for", async () => {
     await card({
@@ -55,7 +58,7 @@ describe("KeyCard", () => {
       .element(page.getByRole("link", { name: "March to Freeze AI" }))
       .toHaveAttribute("href", "https://luma.com/marchtofreezeai");
     await expect
-      .element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }))
+      .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.usedBy, "job") }))
       .toHaveAttribute("href", "/staff/admin/scheduled-jobs/luma");
     await expect.element(page.getByText("Pasted by jo@pauseai.uk, 9 Dec 2026, 14:30")).toBeVisible();
     await expect.element(page.getByText(keysCopy.source.none)).toBeVisible();
@@ -91,9 +94,7 @@ describe("KeyCard", () => {
 
   it("says the calendar's webhook is set up on the line naming the calendar", async () => {
     await card({ source: PASTED, check: CALENDAR }, [SET_UP]);
-    await expect
-      .element(page.getByText(`${keysCopy.outside.luma.stands.works.before}PauseAI UK${keysCopy.outside.luma.allSet}`))
-      .toBeVisible();
+    await expect.element(page.getByText(LUMA_SET)).toBeVisible();
   });
 
   it("says what's wrong with the calendar's webhook on a line of its own, and not that it's set up", async () => {
@@ -101,7 +102,7 @@ describe("KeyCard", () => {
       { check: "luma-webhook", problem: "secret", records: [], setUp: "luma-webhook" },
     ]);
     await expect.element(page.getByText(unmarked(keysCopy.setup.lines["luma-webhook"].secret))).toBeVisible();
-    await expect.element(page.getByText(keysCopy.outside.luma.allSet)).not.toBeInTheDocument();
+    await expect.element(page.getByText(LUMA_SET)).not.toBeInTheDocument();
   });
 
   it("has a button that sets the webhook up where that would put it right, and says who set it up once it is", async () => {
@@ -118,7 +119,7 @@ describe("KeyCard", () => {
 
   it("has no such button where the webhook is set up, or an admin puts it right on Luma", async () => {
     await card({ source: PASTED, check: CALENDAR }, [SET_UP], PASTED);
-    await expect.element(page.getByText(keysCopy.outside.luma.allSet, { exact: false })).toBeVisible();
+    await expect.element(page.getByText(LUMA_SET)).toBeVisible();
     await expect.element(page.getByRole("button", { name: keysCopy.help.setUp })).not.toBeInTheDocument();
     await card({ source: PASTED, check: CALENDAR }, [
       { check: "luma-webhook", problem: "paused", records: [], setUp: null },
@@ -158,7 +159,7 @@ describe("KeyCard's help", () => {
     }
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: keysCopy.outside.luma.find.link }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.find, "list") }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
     await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
     await expect.element(page.getByText(unmarked(keysCopy.help.keys.luma.steps[0]))).toBeVisible();
@@ -173,7 +174,7 @@ describe("Postmark's card", () => {
     ]);
     const { postmark: words } = keysCopy.outside;
     await expect
-      .element(page.getByText(`${words.stands.works.before}marchtofreeze.ai website${words.allSet}`))
+      .element(page.getByText(unmarked(words.stands.allSet, { named: "marchtofreeze.ai website" })))
       .toBeVisible();
   });
 
@@ -213,7 +214,9 @@ describe("Postmark's card", () => {
       .element(page.getByRole("link", { name: "marchtofreeze.ai website" }))
       .toHaveAttribute("href", "https://pm/2");
     await expect.element(page.getByText(unmarked(lines.outbound.none))).not.toBeInTheDocument();
-    await expect.element(page.getByText(keysCopy.outside.postmark.allSet)).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText(unmarked(keysCopy.outside.postmark.stands.allSet, { named: "marchtofreeze.ai website" })))
+      .not.toBeInTheDocument();
     await expect.element(page.getByText(unmarked(lines.unsubscribes["not-custom"]))).toBeVisible();
     await expect
       .element(
@@ -224,8 +227,10 @@ describe("Postmark's card", () => {
       .element(page.getByText(`${lines["broadcast-webhook"].records} Delivery`, { exact: false }))
       .toBeVisible();
     // No job uses Postmark's keys alone, so there's no link to one.
-    await expect.element(page.getByText(keysCopy.outside.postmark.usedBy.before, { exact: false })).toBeVisible();
-    await expect.element(page.getByRole("link", { name: keysCopy.outside.luma.usedBy.job })).not.toBeInTheDocument();
+    await expect.element(page.getByText(keysCopy.outside.postmark.usedBy)).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.usedBy, "job") }))
+      .not.toBeInTheDocument();
   });
 
   it("says the site made the webhook's password, with buttons to copy it and the webhook's URL in place of pasting one", async () => {
@@ -239,7 +244,7 @@ describe("Postmark's card", () => {
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress }).last()).toBeVisible();
     await page.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }).click();
     await expect
-      .element(page.getByRole("link", { name: keysCopy.outside.postmark.find.link }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.outside.postmark.find, "list") }).first())
       .toHaveAttribute("href", "https://account.postmarkapp.com/servers");
   });
 });

@@ -1,3 +1,4 @@
+import { markedPieces, partWords, unmarked } from "@/lib/marked";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -72,7 +73,7 @@ const day = (which: keyof typeof copy.events.day) => {
 const choose = (question: string, answer: string) =>
   page.getByRole("radiogroup", { name: question }).getByRole("radio", { name: answer }).click();
 /** The march's question, as its buttons are named. */
-const MARCH = `${copy.march.before}${copy.march.link}${copy.march.after}`;
+const MARCH = unmarked(copy.march.question);
 
 describe("SignUpForm", () => {
   it("sends the days ticked and what was typed, with the link they came by, and moves on", async () => {
@@ -294,11 +295,12 @@ describe("SignUpForm", () => {
   it("says what to note in a paragraph each, its first words in bold", async () => {
     await form([]);
     const [filming, food] = copy.about.notes;
-    const bold = page.getByText(filming.lead, { exact: true }).element();
+    const boldOf = (note: string) => markedPieces(note).find((piece) => piece.as === "bold")!.words;
+    const bold = page.getByText(boldOf(filming), { exact: true }).element();
     expect(bold.tagName).toBe("STRONG");
-    expect(bold.parentElement!.textContent).toBe(`${filming.lead}${filming.rest}`);
+    expect(bold.parentElement!.textContent).toBe(unmarked(filming));
     expect(bold.parentElement!.tagName).toBe("P");
-    expect(page.getByText(food.lead, { exact: true }).element().parentElement!.textContent).toBe(
+    expect(page.getByText(boldOf(food), { exact: true }).element().parentElement!.textContent).toBe(
       "Food may not be provided at every session, so please bring your own lunch and snacks.",
     );
   });
@@ -322,7 +324,7 @@ describe("SignUpForm", () => {
     expect(page.getByRole("region", { name: copy.march.title }).element().contains(march.element())).toBe(true);
     await expect.element(page.getByText(copy.march.hint)).toBeVisible();
     // The march's own page, in a new tab, so the form isn't lost.
-    const link = page.getByRole("link", { name: copy.march.link });
+    const link = page.getByRole("link", { name: partWords(copy.march.question, "march") });
     await expect.element(link).toHaveAttribute("href", "/demonstrations/march-to-freeze-ai-mar-27");
     await expect.element(link).toHaveAttribute("target", "_blank");
     // Sent without an answer, the form says so, until they choose one.

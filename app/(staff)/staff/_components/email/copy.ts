@@ -137,19 +137,15 @@ export const emailCopy = {
     // organisation `name`.
     otherAccount: (me: string, name: string) =>
       `That Google account does not have the same email ${me} as your ${name} staff account. Either pick a different Google account, or log in here with the same email.`,
-    // What's kept from it: in a mailbox that keeps every thread with politicians, around a link to the one-off
-    // emails, which says their title.
-    kept: { before: "All threads with politicians in this specific mailbox are kept, and show under", after: "." },
-    oneOffEmails: "One-off emails",
-    // In any other mailbox, around a link to the mailings.
-    notKept: { before: "Replies to threads sent like this will be kept, and show under", after: "." },
-    // In hello@'s, which sends the broadcasts too, around links to the mailings and the broadcasts.
-    notKeptBroadcasts: {
-      before: "Replies to mailings and broadcasts sent from here are kept, and show under",
-      and: "and",
-      after: ".",
-    },
-    // In hello@'s at an organisation with no mailings, around a link to the broadcasts.
-    notKeptBroadcastsAlone: { before: "Replies to broadcasts sent from here are kept, and show under", after: "." },
+    // What's kept from it, in a mailbox that keeps every thread with politicians. Here and below, a page's link
+    // says the page's name in the sidebar.
+    kept: "All threads with politicians in this specific mailbox are kept, and show under [One-off emails](one-off).",
+    // In any other mailbox.
+    notKept: "Replies to threads sent like this will be kept, and show under {mailings}.",
+    // In hello@'s, which sends the broadcasts too.
+    notKeptBroadcasts:
+      "Replies to mailings and broadcasts sent from here are kept, and show under {mailings} and {broadcasts}.",
+    // In hello@'s at an organisation with no mailings.
+    notKeptBroadcastsAlone: "Replies to broadcasts sent from here are kept, and show under {broadcasts}.",
   },
 };

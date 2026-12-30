@@ -261,12 +261,8 @@ export const copy = {
   // The bill's page, for an MP who signed ControlAI's letter to the PM
   // backing it (signedControlAiLetter(), above): the note above the form.
   sobelBill: {
-    // The note, with a link to the letter in the middle.
-    signedNote: {
-      before: "Good news! Your MP is a public supporter of the Artificial Superintelligence Bill, they've signed the ",
-      link: "ControlAI letter",
-      after: ". Please still thank them for this, and encourage them to attend the debate of the Bill.",
-    },
+    signedNote:
+      "Good news! Your MP is a public supporter of the Artificial Superintelligence Bill, they've signed the [ControlAI letter](letter). Please still thank them for this, and encourage them to attend the debate of the Bill.",
   },
   // Errors the server sends back to the form.
   errors: {

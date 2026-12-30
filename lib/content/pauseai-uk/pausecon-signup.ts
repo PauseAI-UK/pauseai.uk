@@ -91,17 +91,10 @@ export const pauseConSignupCopy = {
       "For example step-free access, seating, a hearing loop, or anything else that would help you take part.",
     // Above the code of conduct's box: each a sentence or two, its first words in bold.
     notes: [
-      {
-        lead: "PauseCon will be photographed and filmed",
-        rest: " throughout, and we cannot leave individuals out of photos. This material may be used on PauseAI's website and in any other media.",
-      },
-      {
-        lead: "Food may not be provided at every session",
-        rest: ", so please bring your own lunch and snacks.",
-      },
+      "**PauseCon will be photographed and filmed** throughout, and we cannot leave individuals out of photos. This material may be used on PauseAI's website and in any other media.",
+      "**Food may not be provided at every session**, so please bring your own lunch and snacks.",
     ],
-    // "I have read and agree to follow the PauseAI [code of conduct].", the link to it.
-    conduct: { before: "I have read and agree to follow the PauseAI ", link: "code of conduct", after: "." },
+    conduct: "I have read and agree to follow the PauseAI [code of conduct](conduct).",
     conductUrl: "https://pauseai.info/code-of-conduct",
   },
 
@@ -123,13 +116,9 @@ export const pauseConSignupCopy = {
   },
 
   // The last part, above the button, answered Yes or No by everyone: Yes signs them up for the march too.
-  // "Would you like to also sign up for the [March to Freeze AI] on Saturday 13 March 2027?", the link to the
-  // march's page.
   march: {
     title: "March",
-    before: "Would you like to also sign up for the ",
-    link: "March to Freeze AI",
-    after: " on Saturday 13 March 2027?",
+    question: "Would you like to also sign up for the [March to Freeze AI](march) on Saturday 13 March 2027?",
     // Under the question.
     hint: "Your help will make it the biggest AI safety march ever.",
   },

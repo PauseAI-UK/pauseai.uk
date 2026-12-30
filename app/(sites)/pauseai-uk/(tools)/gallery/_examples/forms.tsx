@@ -545,6 +545,20 @@ export const forms: Group = {
             </p>
           ),
         },
+        {
+          label: "A link, and an address the caller has",
+          render: () => (
+            <p>
+              <Marked
+                words="Email to {address} bounced. Correct it on [their page](page)."
+                parts={{
+                  address: () => <strong>jane.smith@example.com</strong>,
+                  page: (words) => <a href="/london">{words}</a>,
+                }}
+              />
+            </p>
+          ),
+        },
       ],
     },
     {

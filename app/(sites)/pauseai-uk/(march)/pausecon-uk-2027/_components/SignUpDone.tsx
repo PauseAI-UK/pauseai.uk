@@ -1,3 +1,4 @@
+import { partWords } from "@/lib/marked";
 import Link from "next/link";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import type { SignupDayStatus } from "@/lib/conferences/signups";
@@ -80,7 +81,7 @@ export default function SignUpDone({ result, write }: { result: PauseConSignedUp
               <ul className={`${styles.dateEvents} ${styles.doneEvents}`}>
                 <li className={styles.doneDay}>
                   <span className={styles.dayWords}>
-                    <span className={styles.dayName}>{copy.march.link}</span>
+                    <span className={styles.dayName}>{partWords(copy.march.question, "march")}</span>
                     <span className={styles.dayWhat}>{copy.done.march.times}</span>
                   </span>
                   <span className={styles.doneStatus}>

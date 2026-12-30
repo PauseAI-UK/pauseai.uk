@@ -1,3 +1,4 @@
+import { partWords } from "@/lib/marked";
 import type { Locator, Page } from "@playwright/test";
 import { march, marchBanner, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { marchSignupCopy as copy } from "@/lib/content/pauseai-uk/march-signup";
@@ -156,7 +157,7 @@ test("Registering for the march", { tag: "@phone" }, async ({ page }) => {
   await expect(confirmation).toBeFocused();
   await expect(confirmation).toContainText(madeUpAddress("Testy McTestface", 43, "example.org"));
   await expect(page).toHaveURL(`${BASE}${march.path}#register`);
-  await expect(page.getByRole("link", { name: copy.share.impact.link })).toBeVisible();
+  await expect(page.getByRole("link", { name: partWords(copy.share.impact, "survey") })).toBeVisible();
   await scrollSettled(page);
   await expectBelowHeader(page, confirmation);
   await frame(page, "The share card");

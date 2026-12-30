@@ -16,7 +16,7 @@ export const lettersCopy = {
     // The × that closes the note, as a screen reader names it.
     close: "Close",
     // Then, in the note under it, what to do, in bold, "paste" stressed; under that, where.
-    next: { before: "Next, ", stressed: "paste", after: " into Gmail search." },
+    next: "Next, [paste](stressed) into Gmail search.",
     where: (mailbox: string) => `You must be in an inbox that can see ${mailbox}'s mail.`,
     // A supporter's letter sent before policy@ was a Gmail account, when it was a Google Group.
     policyGroup: "You must be in an inbox that got policy@'s mail when it was sent, such as Joseph's.",

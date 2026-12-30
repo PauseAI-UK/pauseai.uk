@@ -1,4 +1,4 @@
-import { unmarked } from "@/components/ui/Marked";
+import { partWords, unmarked } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import {
   freezeChoiceCopy as choice,
@@ -686,12 +686,12 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
     "They press the button on the webhook secret's row. The site adds the webhook on Luma and keeps the secret Luma signs it with, so the card says the webhook is set up, and the row who set it up.",
   );
   await press(card.getByRole("button", { name: keysCopy.help.setUp }));
-  await expect(card.getByText(keysCopy.outside.luma.allSet, { exact: false })).toBeVisible();
+  await expect(card.getByText(keysCopy.outside.luma.stands.allSet.split("{named}")[1], { exact: false })).toBeVisible();
   await expect(card.getByRole("button", { name: keysCopy.help.setUp })).toHaveCount(0);
   await frame(page, "Luma's webhook, set up by the site");
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
-  await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();
+  await card.getByRole("link", { name: partWords(keysCopy.outside.luma.usedBy, "job") }).click();
   await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("import-luma")}`);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
   await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();

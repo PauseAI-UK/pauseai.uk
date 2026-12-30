@@ -291,12 +291,15 @@ text may be written in the page.
   (`lib/organisation-names.ts`). `tests/checks/organisation-names.test.ts`
   fails on "PauseAI UK" or "pauseai.uk" in a copy file or a staff
   component, but for the files it lists as PauseAI UK's own.
-- **A sentence with words in bold or as code** is kept whole, with its
-  marks: what another site's screen says between `**`, such as
-  `**Spam Complaint**`, and what to type between backticks, such as
-  `` `postmark` ``. Its component shows it with `Marked`
-  (`components/ui/Marked.tsx`). A sentence isn't split into pieces around
-  a bold word.
+- **A sentence with a link in it, or words in bold or as code**, is kept
+  whole, with its marks (`lib/marked.ts`): what another site's screen says
+  between `**`, such as `**Spam Complaint**`; what to type between
+  backticks, such as `` `postmark` ``; and a link as
+  `[your calendars](calendars)`, with a name in the round brackets, not an
+  address. A part whose words aren't the copy's, such as someone's
+  address, is its name in curly brackets, `{address}`. Its component shows
+  it with `Marked` (`components/ui/Marked.tsx`), handing it what draws each
+  named part. A sentence is never split into pieces around one.
 - **A number in words** goes through `plural()` or `count()`
   (`lib/content/plural.ts`).
 - **Words not written yet** are placeholders, which `npm run placeholders`

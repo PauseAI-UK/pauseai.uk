@@ -1,5 +1,7 @@
 "use client";
 
+import Marked from "@/components/ui/Marked";
+import { unmarked } from "@/lib/marked";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Checkbox, Segmented, TextArea, TextInput } from "@/components/ui/Controls";
@@ -335,21 +337,25 @@ export default function SignUpForm({
         </FieldGroup>
 
         <div className={styles.notes}>
-          {copy.about.notes.map(({ lead, rest }) => (
-            <p key={lead}>
-              <strong>{lead}</strong>
-              {rest}
+          {copy.about.notes.map((note) => (
+            <p key={note}>
+              <Marked words={note} />
             </p>
           ))}
         </div>
 
         <FieldGroup>
           <Checkbox checked={conduct} onChange={setConduct}>
-            {copy.about.conduct.before}
-            <a className={m("text-link")} href={copy.about.conductUrl} target="_blank" rel="noreferrer">
-              {copy.about.conduct.link}
-            </a>
-            {copy.about.conduct.after}
+            <Marked
+              words={copy.about.conduct}
+              parts={{
+                conduct: (words) => (
+                  <a className={m("text-link")} href={copy.about.conductUrl} target="_blank" rel="noreferrer">
+                    {words}
+                  </a>
+                ),
+              }}
+            />
           </Checkbox>
           {wrong.conduct && <FieldError>{copy.errors.conduct}</FieldError>}
         </FieldGroup>
@@ -359,15 +365,18 @@ export default function SignUpForm({
         <YesNo
           big
           hint={copy.march.hint}
-          label={`${copy.march.before}${copy.march.link}${copy.march.after}`}
+          label={unmarked(copy.march.question)}
           words={
-            <>
-              {copy.march.before}
-              <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
-                {copy.march.link}
-              </Link>
-              {copy.march.after}
-            </>
+            <Marked
+              words={copy.march.question}
+              parts={{
+                march: (words) => (
+                  <Link className={m("text-link")} href={MARCH_PATH} target="_blank">
+                    {words}
+                  </Link>
+                ),
+              }}
+            />
           }
           value={march}
           onChange={setMarch}

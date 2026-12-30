@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -679,9 +680,9 @@ describe("EventFilters", () => {
 describe("EventsIntro", () => {
   it("says what the page lists, and links to the organisation's calendar on Luma, where the events come from", async () => {
     const { container } = await render(<EventsIntro organisation={ALLIANCE_ORGANISATION} />);
-    expect(container.textContent).toBe(`${copy.intro.before}${copy.intro.link}`);
+    expect(container.textContent).toBe(unmarked(copy.intro));
     await expect
-      .element(page.getByRole("link", { name: copy.intro.link }))
+      .element(page.getByRole("link", { name: partWords(copy.intro, "calendar") }))
       .toHaveAttribute("href", ALLIANCE_ORGANISATION.lumaCalendar);
   });
 });

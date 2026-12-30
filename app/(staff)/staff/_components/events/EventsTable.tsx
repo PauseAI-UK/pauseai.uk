@@ -17,6 +17,7 @@ import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
 import SortHeading from "../ui/SortHeading";
 import StaffMember from "../ui/StaffMember";
+import Marked from "@/components/ui/Marked";
 import { filterChipClass } from "../ui/FilterBar";
 import Choices from "../ui/Choices";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
@@ -37,10 +38,10 @@ const copy = eventsCopy.events;
  */
 export function EventsIntro({ organisation }: { organisation: Organisation }) {
   return (
-    <>
-      {copy.intro.before}
-      <ExternalLink href={lumaCalendarOf(organisation)}>{copy.intro.link}</ExternalLink>
-    </>
+    <Marked
+      words={copy.intro}
+      parts={{ calendar: (words) => <ExternalLink href={lumaCalendarOf(organisation)}>{words}</ExternalLink> }}
+    />
   );
 }
 

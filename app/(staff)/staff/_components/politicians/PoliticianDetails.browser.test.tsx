@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -858,8 +859,7 @@ describe("PoliticianDetails", () => {
     openFolds();
     // A supporter's letter never names who wrote it; the letters and replies sit among the audit log's entries by time.
     await expect.element(page.getByText(exampleLetter.senderName, { exact: false })).not.toBeInTheDocument();
-    const statusLine = (words: { before: string; after: string }, name: string) =>
-      `${words.before}${name}${words.after}`;
+    const { statusSet, statusCleared } = politiciansCopy.politician;
     const history = page
       .getByRole("list", { name: politiciansCopy.politician.historyTitle })
       .getByRole("listitem")
@@ -871,11 +871,11 @@ describe("PoliticianDetails", () => {
       `12 Oct 2026, 10:00${copy.letter} · ${pm.title} · ${lettersCopy.letters.status.bounced} · ${staffVocabulary.theLetter}`,
       `3 Oct 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${politiciansCopy.politician.personalised} · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
       // Dated the day before it was recorded, so on that day.
-      `1 Oct 2026${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), ask("frontier-ai-letter").title)} · Told us at the march · jo@pauseai.uk`,
+      `1 Oct 2026${unmarked(statusSet, { answer: asksCopy.statuses.signed, ask: ask("frontier-ai-letter").title })} · Told us at the march · jo@pauseai.uk`,
       `2 Sept 2026, 09:00${copy["pauseai-letter"]} Example Mailing · ${lettersCopy.letters.status.sent} · ${staffVocabulary.theLetter}`,
-      `1 Sept 2026, 11:00${statusLine(politiciansCopy.politician.statusCleared, "gone")} · jo@pauseai.uk`,
-      `15 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet("odd"), pm.title)} · jo@pauseai.uk`,
-      `12 Aug 2026, 11:00${statusLine(politiciansCopy.politician.statusSet(asksCopy.statuses.signed), "an-old-ask")} · airtable`,
+      `1 Sept 2026, 11:00${unmarked(statusCleared, { ask: "gone" })} · jo@pauseai.uk`,
+      `15 Aug 2026, 11:00${unmarked(statusSet, { answer: "odd", ask: pm.title })} · jo@pauseai.uk`,
+      `12 Aug 2026, 11:00${unmarked(statusSet, { answer: asksCopy.statuses.signed, ask: "an-old-ask" })} · airtable`,
       `1 Jul 2026, 09:00${copy.letter} · Old campaign, from pauseai.info · mislaid · ${staffVocabulary.theLetter}`,
       `1 Jun 2026, 09:00${copy["pauseai-letter"]} Example Mailing · made-up · ${staffVocabulary.theLetter}`,
     ]);
@@ -1248,8 +1248,10 @@ describe("PoliticianDetails", () => {
       .all()
       .map((item) => item.element().textContent);
     const words = politiciansCopy.politician.statusSet;
-    expect(lines[0]).toContain(`${words(asksCopy.invited.event).before}${ask("edinburgh-conference-2026").title}`);
-    expect(lines[1]).toContain(`${words(asksCopy.invited.letter).before}an-old-ask`);
+    expect(lines[0]).toContain(
+      unmarked(words, { answer: asksCopy.invited.event, ask: ask("edinburgh-conference-2026").title }),
+    );
+    expect(lines[1]).toContain(unmarked(words, { answer: asksCopy.invited.letter, ask: "an-old-ask" }));
   });
 
   it("crosses a letter they declined", async () => {
@@ -1453,7 +1455,11 @@ describe("PoliticianDetails", () => {
     // Without a way to edit their email, the only choice here is that it's right.
     expect([...notice.element().querySelectorAll("h3")].map((h) => h.textContent)).toEqual([copy.right.title]);
     expect(notice.element().querySelector("p")!.textContent).toBe(
-      `${copy.why.before}${MP.email}${copy.why.after(exampleBlock.reason, "12 Oct 2026, 10:10")}`,
+      unmarked(copy.why, {
+        address: MP.email!,
+        since: "12 Oct 2026, 10:10",
+        reason: exampleBlock.reason.replace(/\.$/, ""),
+      }),
     );
     expect(notice.element().querySelector("p strong")!.textContent).toBe(MP.email);
     // The example's reason ends in a full stop, so the sentence doesn't add a second.
@@ -1470,7 +1476,7 @@ describe("PoliticianDetails", () => {
     await vi.waitFor(() => expect(sent).toEqual([{ address: MP.email, note: "Fixed in Airtable" }]));
 
     // Without a way to edit their email, there's nowhere to correct it here, nor for a test politician.
-    expect(notice.element().textContent).not.toContain(copy.wrong.before);
+    expect(notice.element().textContent).not.toContain(unmarked(copy.wrong.text));
     await rerender(
       <PoliticianDetails
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -1481,7 +1487,7 @@ describe("PoliticianDetails", () => {
         {...none}
       />,
     );
-    expect(notice.element().textContent).not.toContain(copy.wrong.before);
+    expect(notice.element().textContent).not.toContain(unmarked(copy.wrong.text));
     await rerender(
       <PoliticianDetails
         organisation={PAUSEAI_UK_ORGANISATION}
@@ -1498,7 +1504,7 @@ describe("PoliticianDetails", () => {
       copy.right.title,
     ]);
     await expect
-      .element(notice.getByRole("link", { name: copy.wrong.link }))
+      .element(notice.getByRole("link", { name: partWords(copy.wrong.text, "email") }))
       .toHaveAttribute("href", `/staff/politicians/people/${MP.id}?aliases=open`);
 
     // A complaint can't be unblocked here: no advice on fixing it, and no form.
@@ -1511,7 +1517,7 @@ describe("PoliticianDetails", () => {
         {...none}
       />,
     );
-    expect(notice.element().textContent).not.toContain(copy.wrong.before);
+    expect(notice.element().textContent).not.toContain(unmarked(copy.wrong.text));
     // A bounce Postmark won't send to again, as it's not a complaint.
     await expect.element(notice.getByText(emailCopy.emails.cantReset.provider)).toBeVisible();
   });
