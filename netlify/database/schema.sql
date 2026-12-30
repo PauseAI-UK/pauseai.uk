@@ -1305,7 +1305,6 @@ CREATE TABLE public.broadcast_answers (
     sent_at timestamp with time zone,
     gmail_message_id text,
     rfc_message_id text,
-    provider_message_id text,
     from_gmail boolean DEFAULT false NOT NULL,
     emoji text,
     removed_at timestamp with time zone,
@@ -1353,14 +1352,12 @@ ALTER TABLE ONLY public.broadcast_headers FORCE ROW LEVEL SECURITY;
 
 CREATE TABLE public.broadcast_message_events (
     id bigint NOT NULL,
-    message_id bigint,
+    message_id bigint NOT NULL,
     at timestamp with time zone DEFAULT now() NOT NULL,
     kind text NOT NULL,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
-    answer_id bigint,
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
-    CONSTRAINT broadcast_message_events_copy_or_answer CHECK ((num_nonnulls(message_id, answer_id) = 1)),
-    CONSTRAINT broadcast_message_events_kind_check CHECK ((kind = ANY (ARRAY['sent'::text, 'delivered'::text, 'read'::text, 'failed'::text, 'bounced'::text, 'soft-bounced'::text, 'opted-out'::text, 'replied'::text])))
+    CONSTRAINT broadcast_message_events_kind_check CHECK ((kind = ANY (ARRAY['replied'::text, 'opted-out'::text])))
 );
 
 ALTER TABLE ONLY public.broadcast_message_events FORCE ROW LEVEL SECURITY;
@@ -1388,7 +1385,6 @@ CREATE TABLE public.broadcast_messages (
     supporter_id bigint,
     address text,
     status text NOT NULL,
-    provider_message_id text,
     merge_values jsonb,
     skip_reason text,
     sent_at timestamp with time zone,
@@ -2279,45 +2275,20 @@ ALTER TABLE public.email_problems ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTI
 --
 
 CREATE TABLE public.email_sends (
-    id bigint NOT NULL,
-    at timestamp with time zone DEFAULT now() NOT NULL,
-    purpose text NOT NULL,
-    letter_id bigint,
-    address text NOT NULL,
-    outcome text NOT NULL,
-    message_id text,
-    backend text DEFAULT 'postmark'::text NOT NULL,
-    sender text,
+    send_id bigint NOT NULL,
+    provider text NOT NULL,
     rfc_message_id text,
     gmail_thread_id text,
     subject text,
-    from_address text,
-    imported boolean DEFAULT false NOT NULL,
-    broadcast_message_id bigint,
-    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
-    CONSTRAINT email_sends_backend_check CHECK ((backend = ANY (ARRAY['postmark'::text, 'gmail'::text]))),
-    CONSTRAINT email_sends_check CHECK (((outcome = 'sent'::text) = (message_id IS NOT NULL))),
-    CONSTRAINT email_sends_from_address_check CHECK ((from_address = lower(from_address))),
-    CONSTRAINT email_sends_gmail_sender CHECK (((backend = 'postmark'::text) OR (sender IS NOT NULL))),
-    CONSTRAINT email_sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
-    CONSTRAINT email_sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'open-letter-link'::text]))),
-    CONSTRAINT email_sends_sender_check CHECK ((sender = lower(sender)))
+    sender text,
+    imported boolean DEFAULT false CONSTRAINT email_sends_imported_not_null1 NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint CONSTRAINT email_sends_org_id_not_null1 NOT NULL,
+    CONSTRAINT email_sends_gmail_sender CHECK (((provider <> 'gmail'::text) OR (sender IS NOT NULL))),
+    CONSTRAINT email_sends_provider_check CHECK ((provider = ANY (ARRAY['postmark'::text, 'gmail'::text]))),
+    CONSTRAINT email_sends_sender_check1 CHECK ((sender = lower(sender)))
 );
 
 ALTER TABLE ONLY public.email_sends FORCE ROW LEVEL SECURITY;
-
---
--- Name: email_sends_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-ALTER TABLE public.email_sends ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.email_sends_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1
-);
 
 --
 -- Name: errors_seen; Type: TABLE; Schema: public; Owner: -
@@ -3430,6 +3401,79 @@ CREATE SEQUENCE public.saved_filters_id_seq
 ALTER SEQUENCE public.saved_filters_id_seq OWNED BY public.saved_filters.id;
 
 --
+-- Name: send_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.send_events (
+    id bigint NOT NULL,
+    send_id bigint NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    kind text NOT NULL,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
+    CONSTRAINT send_events_kind_check CHECK ((kind = ANY (ARRAY['delivered'::text, 'read'::text, 'failed'::text, 'bounced'::text, 'soft-bounced'::text])))
+);
+
+ALTER TABLE ONLY public.send_events FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: send_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.send_events ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.send_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: sends; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sends (
+    id bigint CONSTRAINT email_sends_id_not_null NOT NULL,
+    at timestamp with time zone DEFAULT now() CONSTRAINT email_sends_at_not_null NOT NULL,
+    purpose text CONSTRAINT email_sends_purpose_not_null NOT NULL,
+    letter_id bigint,
+    address text,
+    outcome text CONSTRAINT email_sends_outcome_not_null NOT NULL,
+    message_id text,
+    provider text CONSTRAINT email_sends_backend_not_null NOT NULL,
+    from_address text,
+    broadcast_message_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint CONSTRAINT email_sends_org_id_not_null NOT NULL,
+    went_as text NOT NULL,
+    broadcast_answer_id bigint,
+    waiting_room_message_id bigint,
+    CONSTRAINT sends_check CHECK (((outcome = 'sent'::text) = (message_id IS NOT NULL))),
+    CONSTRAINT sends_from_address_check CHECK ((from_address = lower(from_address))),
+    CONSTRAINT sends_one_message CHECK ((num_nonnulls(broadcast_message_id, broadcast_answer_id, waiting_room_message_id, letter_id) <= 1)),
+    CONSTRAINT sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
+    CONSTRAINT sends_provider_check CHECK ((provider = ANY (ARRAY['postmark'::text, 'gmail'::text, 'whatsapp'::text]))),
+    CONSTRAINT sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'waiting-room'::text]))),
+    CONSTRAINT sends_went_as_check CHECK ((went_as = ANY (ARRAY['email'::text, 'whatsapp'::text]))),
+    CONSTRAINT sends_went_as_provider CHECK (((provider = ANY (ARRAY['postmark'::text, 'gmail'::text])) = (went_as = 'email'::text)))
+);
+
+ALTER TABLE ONLY public.sends FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: sends_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sends ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.sends_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
 -- Name: signup_uploads_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -3728,7 +3772,8 @@ CREATE TABLE public.waiting_room_messages (
     org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
     sent_by text,
     CONSTRAINT waiting_room_messages_sent_by_check CHECK ((sent_by = lower(sent_by))),
-    CONSTRAINT waiting_room_messages_sent_by_ours CHECK (((sent_by IS NULL) OR ours))
+    CONSTRAINT waiting_room_messages_sent_by_ours CHECK (((sent_by IS NULL) OR ours)),
+    CONSTRAINT waiting_room_messages_theirs_id CHECK (((NOT ours) OR (provider_message_id IS NULL)))
 );
 
 ALTER TABLE ONLY public.waiting_room_messages FORCE ROW LEVEL SECURITY;
@@ -4059,13 +4104,6 @@ ALTER TABLE ONLY public.broadcast_messages
     ADD CONSTRAINT broadcast_messages_pkey PRIMARY KEY (id);
 
 --
--- Name: broadcast_messages broadcast_messages_provider_message_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.broadcast_messages
-    ADD CONSTRAINT broadcast_messages_provider_message_id_key UNIQUE (provider_message_id, org_id);
-
---
 -- Name: broadcast_messages broadcast_messages_rfc_message_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4259,7 +4297,7 @@ ALTER TABLE ONLY public.email_problems
 --
 
 ALTER TABLE ONLY public.email_sends
-    ADD CONSTRAINT email_sends_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT email_sends_pkey PRIMARY KEY (send_id);
 
 --
 -- Name: errors_seen errors_seen_key_key; Type: CONSTRAINT; Schema: public; Owner: -
@@ -4906,6 +4944,34 @@ ALTER TABLE ONLY public.saved_filters
     ADD CONSTRAINT saved_filters_pkey PRIMARY KEY (id);
 
 --
+-- Name: send_events send_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.send_events
+    ADD CONSTRAINT send_events_pkey PRIMARY KEY (id);
+
+--
+-- Name: sends sends_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_id_org_id_key UNIQUE (id, org_id);
+
+--
+-- Name: sends sends_id_provider_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_id_provider_org_id_key UNIQUE (id, provider, org_id);
+
+--
+-- Name: sends sends_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_pkey PRIMARY KEY (id);
+
+--
 -- Name: signup_upload_entries signup_upload_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5046,6 +5112,13 @@ ALTER TABLE ONLY public.waiting_room_links
     ADD CONSTRAINT waiting_room_links_pkey PRIMARY KEY (id);
 
 --
+-- Name: waiting_room_messages waiting_room_messages_id_org_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.waiting_room_messages
+    ADD CONSTRAINT waiting_room_messages_id_org_id_key UNIQUE (id, org_id);
+
+--
 -- Name: waiting_room_messages waiting_room_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5179,12 +5252,6 @@ CREATE INDEX broadcast_answers_reply ON public.broadcast_answers USING btree (re
 CREATE INDEX broadcast_answers_rfc ON public.broadcast_answers USING btree (rfc_message_id);
 
 --
--- Name: broadcast_message_events_answer; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX broadcast_message_events_answer ON public.broadcast_message_events USING btree (answer_id, at);
-
---
 -- Name: broadcast_message_events_message; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5287,34 +5354,10 @@ CREATE INDEX email_problems_at ON public.email_problems USING btree (at DESC, id
 CREATE UNIQUE INDEX email_problems_gmail ON public.email_problems USING btree (gmail_message_id, address, org_id) WHERE (gmail_message_id IS NOT NULL);
 
 --
--- Name: email_sends_address; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX email_sends_address ON public.email_sends USING btree (address, at DESC);
-
---
--- Name: email_sends_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX email_sends_at ON public.email_sends USING btree (at DESC, id DESC);
-
---
 -- Name: email_sends_imported_thread; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX email_sends_imported_thread ON public.email_sends USING btree (sender, gmail_thread_id) WHERE imported;
-
---
--- Name: email_sends_letter; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX email_sends_letter ON public.email_sends USING btree (letter_id);
-
---
--- Name: email_sends_message_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX email_sends_message_id ON public.email_sends USING btree (message_id);
 
 --
 -- Name: email_sends_rfc_message_id; Type: INDEX; Schema: public; Owner: -
@@ -5326,7 +5369,7 @@ CREATE INDEX email_sends_rfc_message_id ON public.email_sends USING btree (rfc_m
 -- Name: email_sends_sender; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX email_sends_sender ON public.email_sends USING btree (sender, at) WHERE (sender IS NOT NULL);
+CREATE INDEX email_sends_sender ON public.email_sends USING btree (sender) WHERE (sender IS NOT NULL);
 
 --
 -- Name: errors_seen_last_seen; Type: INDEX; Schema: public; Owner: -
@@ -5645,6 +5688,54 @@ CREATE INDEX press_finds_unread ON public.press_finds USING btree (found_at) WHE
 CREATE INDEX press_finds_url ON public.press_finds USING btree (url) WHERE (url IS NOT NULL);
 
 --
+-- Name: send_events_send; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX send_events_send ON public.send_events USING btree (send_id, at);
+
+--
+-- Name: sends_address; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_address ON public.sends USING btree (address, at DESC);
+
+--
+-- Name: sends_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_at ON public.sends USING btree (at DESC, id DESC);
+
+--
+-- Name: sends_broadcast_answer; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_broadcast_answer ON public.sends USING btree (broadcast_answer_id) WHERE (broadcast_answer_id IS NOT NULL);
+
+--
+-- Name: sends_broadcast_message; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_broadcast_message ON public.sends USING btree (broadcast_message_id) WHERE (broadcast_message_id IS NOT NULL);
+
+--
+-- Name: sends_letter; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_letter ON public.sends USING btree (letter_id);
+
+--
+-- Name: sends_message_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_message_id ON public.sends USING btree (message_id);
+
+--
+-- Name: sends_waiting_room_message; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sends_waiting_room_message ON public.sends USING btree (waiting_room_message_id) WHERE (waiting_room_message_id IS NOT NULL);
+
+--
 -- Name: signup_upload_entries_upload; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5829,13 +5920,6 @@ ALTER TABLE ONLY public.broadcast_headers
 
 ALTER TABLE ONLY public.broadcast_headers
     ADD CONSTRAINT broadcast_headers_picture_id_fkey FOREIGN KEY (picture_id, org_id) REFERENCES public.text_pictures(id, org_id) ON DELETE SET NULL (picture_id);
-
---
--- Name: broadcast_message_events broadcast_message_events_answer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.broadcast_message_events
-    ADD CONSTRAINT broadcast_message_events_answer_id_fkey FOREIGN KEY (answer_id, org_id) REFERENCES public.broadcast_answers(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: broadcast_message_events broadcast_message_events_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6048,25 +6132,18 @@ ALTER TABLE ONLY public.email_problems
     ADD CONSTRAINT email_problems_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
--- Name: email_sends email_sends_broadcast_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.email_sends
-    ADD CONSTRAINT email_sends_broadcast_message_id_fkey FOREIGN KEY (broadcast_message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (broadcast_message_id);
-
---
--- Name: email_sends email_sends_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.email_sends
-    ADD CONSTRAINT email_sends_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE SET NULL (letter_id);
-
---
 -- Name: email_sends email_sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.email_sends
     ADD CONSTRAINT email_sends_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: email_sends email_sends_send_id_provider_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.email_sends
+    ADD CONSTRAINT email_sends_send_id_provider_org_id_fkey FOREIGN KEY (send_id, provider, org_id) REFERENCES public.sends(id, provider, org_id) ON DELETE CASCADE;
 
 --
 -- Name: errors_seen errors_seen_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6802,6 +6879,55 @@ ALTER TABLE ONLY public.proxies
 
 ALTER TABLE ONLY public.saved_filters
     ADD CONSTRAINT saved_filters_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: send_events send_events_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.send_events
+    ADD CONSTRAINT send_events_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: send_events send_events_send_id_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.send_events
+    ADD CONSTRAINT send_events_send_id_org_id_fkey FOREIGN KEY (send_id, org_id) REFERENCES public.sends(id, org_id) ON DELETE CASCADE;
+
+--
+-- Name: sends sends_broadcast_answer_id_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_broadcast_answer_id_org_id_fkey FOREIGN KEY (broadcast_answer_id, org_id) REFERENCES public.broadcast_answers(id, org_id) ON DELETE CASCADE;
+
+--
+-- Name: sends sends_broadcast_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_broadcast_message_id_fkey FOREIGN KEY (broadcast_message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (broadcast_message_id);
+
+--
+-- Name: sends sends_letter_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_letter_id_fkey FOREIGN KEY (letter_id, org_id) REFERENCES public.letters(id, org_id) ON DELETE SET NULL (letter_id);
+
+--
+-- Name: sends sends_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
+-- Name: sends sends_waiting_room_message_id_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sends
+    ADD CONSTRAINT sends_waiting_room_message_id_org_id_fkey FOREIGN KEY (waiting_room_message_id, org_id) REFERENCES public.waiting_room_messages(id, org_id) ON DELETE CASCADE;
 
 --
 -- Name: signup_upload_entries signup_upload_entries_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -7873,6 +7999,18 @@ CREATE POLICY own_organisation ON public.proxies USING ((org_id = (current_setti
 CREATE POLICY own_organisation ON public.saved_filters USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
+-- Name: send_events own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.send_events USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
+-- Name: sends own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.sends USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
 -- Name: signup_upload_entries own_organisation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -8057,6 +8195,18 @@ ALTER TABLE public.proxies ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.saved_filters ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: send_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.send_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: sends; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sends ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: signup_upload_entries; Type: ROW SECURITY; Schema: public; Owner: -
