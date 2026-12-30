@@ -18,4 +18,4 @@ A group that wants to organise a march reaches us as they do now, not through th
 
 - Move March to Freeze AI's Luma and Postmark webhooks to marchtofreeze.ai. The old address answers them meanwhile.
 - Ask a lawyer whether March to Freeze AI needs a representative in the EU and the UK, and which body its privacy policy should name as responsible. Ask too whether the form is clear enough about who keeps a sign-up, now it's on both sites and each can take the other's.
-- If the address of London's event changes on Luma, from `pauseai-april-27`, change `lumaUrl` in `MARCHES` with it.
+- If the address of London's event changes on Luma, from `pauseai-march-27`, change `lumaUrl` in `MARCHES` with it.
