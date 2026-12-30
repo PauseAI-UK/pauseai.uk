@@ -4,7 +4,7 @@ The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San
 
 ## Today
 
-A new city's march needs a developer, to add it to `MARCHES` (`lib/marches.ts`). Then staff tell the people near it themselves: on Supporters' People they choose the "Wants a march nearby" tag and Near, within 50 miles, and send those people a broadcast.
+A new city's march needs a developer, to add it to `MARCHES` (`lib/marches.ts`) and `MARCH_PLACES` (`lib/events/march-places.ts`). Then staff tell the people near it themselves: on Supporters' People they choose the "Wants a march nearby" tag and Near, within 50 miles, and send those people a broadcast.
 
 ## New marches from the Luma calendar
 
@@ -17,5 +17,5 @@ A group that wants to organise a march reaches us as they do now, not through th
 ## For people to do
 
 - Move March to Freeze AI's Luma and Postmark webhooks to marchtofreeze.ai. The old address answers them meanwhile.
-- Ask a lawyer whether March to Freeze AI needs a representative in the EU and the UK, and which body its privacy policy should name as responsible.
+- Ask a lawyer whether March to Freeze AI needs a representative in the EU and the UK, and which body its privacy policy should name as responsible. Ask too whether the form is clear enough about who keeps a sign-up, now it's on both sites and each can take the other's.
 - If the address of London's event changes on Luma, from `pauseai-april-27`, change `lumaUrl` in `MARCHES` with it.

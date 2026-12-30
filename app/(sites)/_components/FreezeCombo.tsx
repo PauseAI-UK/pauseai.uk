@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { m } from "../../_components/classes";
-import styles from "../freeze.module.css";
+import { m } from "./classes";
+import styles from "./freeze-form.module.css";
 
 /** One of the choices in a combo's list: what it shows, and whether it's the one chosen already. */
 export type ComboOption = { key: string | number; label: ReactNode; chosen: boolean };

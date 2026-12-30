@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { http, HttpResponse } from "msw";
 import { MARCHES } from "@/lib/marches";
-import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { serverProblems } from "@/lib/server/copy";
 import { query, transaction } from "@/lib/server/db.server";
 import { inOrganisation } from "@/lib/server/organisation.server";
@@ -292,18 +292,13 @@ describeWithDatabase("POST /register/… at March to Freeze AI's address", () =>
     expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
   });
 
-  it("takes a body that isn't JSON as an empty form, and reports it", async () => {
-    expect(await register("london", "not JSON")).toEqual({
-      ok: false,
-      reason: "invalid",
-      fields: { name: "missing", email: "missing" },
-    });
+  it("takes a body that isn't JSON as an empty form, which the spam check refuses, and reports it", async () => {
+    expect(await register("elsewhere-gb", "not JSON")).toEqual({ ok: false, reason: "spam-wait" });
     expect(console.error).toHaveBeenCalledWith(serverProblems.badBody({ from: "The march form" }).what);
   });
 
-  it("is a 404 at a path that's no sign-up's, San Francisco's among them, whose route is its own", async () => {
+  it("is a 404 at a path that's no sign-up's", async () => {
     expect((await post("paris", person)).status).toBe(404);
-    expect((await post("san-francisco", person)).status).toBe(404);
     expect(await entries(ALLIANCE_ORGANISATION)).toEqual([]);
   });
 });

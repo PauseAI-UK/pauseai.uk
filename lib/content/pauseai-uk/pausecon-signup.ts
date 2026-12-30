@@ -149,7 +149,7 @@ export const pauseConSignupCopy = {
   consent: marchSignupCopy.form.consent,
   submit: "Sign up for PauseCon",
   submitting: "Signing up…",
-  privacy: marchSignupCopy.form.privacy,
+  privacy: "We only use your data to organise and improve our campaigns. See our",
   privacyLink: marchSignupCopy.form.privacyLink,
 
   // What's wrong, under the field it's about.

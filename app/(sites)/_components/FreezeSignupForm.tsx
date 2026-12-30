@@ -4,32 +4,33 @@ import { Fragment, useRef, useState, type FormEvent } from "react";
 import Turnstile from "@/components/ui/Turnstile";
 import {
   freezeChoiceCopy,
-  freezeLozengeNames,
   freezeSignupWordsAt,
+  privacyPolicyOf,
   type FreezeMarches,
   type FreezeSignupWords,
-} from "@/lib/content/safeai-us/march";
+} from "@/lib/content/freeze-signups";
+import { marchPlaceNames, marchPlacesCopy } from "@/lib/content/march-places";
 import { spamCheckCopy } from "@/lib/content/spam-check";
 import {
   asksCountry,
   countriesOf,
-  FREEZE_LOZENGES,
   FREEZE_SIGNUPS,
-  isForAMarch,
+  lozengesAt,
   signupIn,
-  startsIn,
+  startingOn,
+  type FreezeChosen,
   type FreezeSignup,
   type FreezeSignupId,
 } from "@/lib/events/freeze-signups";
+import type { MarchPlaceId } from "@/lib/events/march-places";
 import { asksPostcode, mustHavePostcode, type MarchInvalid, type MarchRegisterResult } from "@/lib/march-registration";
 import type { ListedCountry, OfferedCity } from "@/lib/supporters/cities";
-import { track } from "../../_components/analytics.client";
-import { cardMotionProps, type CardMotion } from "../../_components/card-motion";
-import { m } from "../../_components/classes";
-import styles from "../freeze.module.css";
-import { useFreezeChoice, type FreezeChosen } from "./FreezeChoice";
+import { track } from "./analytics.client";
+import { cardMotionProps, type CardMotion } from "./card-motion";
+import { m } from "./classes";
+import styles from "./freeze-form.module.css";
+import { useFreezeChoice } from "./FreezeChoice";
 import FreezeCityField, { type FindCities } from "./FreezeCityField";
-import FreezeMarchPage from "./FreezeMarchPage";
 import FreezeCountryField from "./FreezeCountryField";
 
 type FormError = { message: string; offerLuma: boolean };
@@ -53,8 +54,7 @@ function toFix(
 /**
  * What to say of a form that wasn't taken. A field to fix is said as is, and
  * so is the spam check's refusal; a form that didn't reach the site is the
- * sign-up's `failed`, offering its march's page on Luma instead, where it
- * has one.
+ * sign-up's `failed`, offering Luma's own page instead where it has one.
  */
 function errorFor(
   result: Exclude<MarchRegisterResult, { ok: true }> | "unreachable",
@@ -66,24 +66,24 @@ function errorFor(
 }
 
 /**
- * The March to Freeze AI's form, the register band's first card: its own,
- * so its look can change without the marches' form's changing
- * (../../_components/SignupForm.tsx). It asks where they'll march, which is
- * its heading, over a row of lozenges (FREEZE_LOZENGES), starting on the
- * first, and one offered in more than one country asks which, of
- * `countries`, every country there is. The choice
- * is the page's (FreezeChoice), so one made in its hero is made here. That chooses the sign-up it makes
- * (FREEZE_SIGNUPS): what it then asks, in whose words, who it says keeps
- * the sign-up, and where it's sent. A march's sign-up says which march,
- * and when and where, as `marches` has it, in small under the lozenges; one for no march has a
- * title there, over what it asks. One that asks a city has them pick it
- * from their country's, which `findCities` asks the site for, and sent
- * without one it says so at the city's box, and sends nothing. A name and an email stay as typed from one choice
- * to the next, and so does a phone number between sign-ups that ask one,
- * and the rest starts again.
- * `register` sends it; once it's taken, `onRegistered` moves on, with the
- * email they gave and the sign-up made. With `turnstileSiteKey`, it's past
- * the spam check.
+ * The March to Freeze AI's form, the register band's first card, the same on
+ * the page of each city's march, in that site's colours. It asks where
+ * they'll march, which is its heading, over a row of lozenges, one for each
+ * place, the page's own first (lozengesAt()), of which one offered in more
+ * than one country asks which, of `countries`, every country there is. The
+ * choice is the page's (FreezeChoice), so one made in its hero is made here.
+ * That chooses the sign-up it makes (FREEZE_SIGNUPS): what it then asks, in
+ * whose words, who it says keeps the sign-up, whether it has the spam check,
+ * which it's past with `turnstileSiteKey`, and where it's sent. A march's
+ * sign-up says which march, and when and where, as `marches` has it, in small
+ * under the lozenges; one for no march has a title there, over what it asks.
+ * One that asks a city has them pick it from their country's, which
+ * `findCities` asks the site for, and sent without one it says so at the
+ * city's box, and sends nothing. A name and an email stay as typed from one
+ * choice to the next, and so does a phone number between sign-ups that ask
+ * one, and the rest starts again, so a tick given to one organisation is
+ * never taken as another's. `register` sends it; once it's taken,
+ * `onRegistered` moves on, with the email they gave and the sign-up made.
  */
 export default function FreezeSignupForm({
   marches,
@@ -97,7 +97,7 @@ export default function FreezeSignupForm({
   turnstileSiteKey,
 }: {
   marches: FreezeMarches;
-  counts: Record<FreezeSignupId, number | null>;
+  counts: Record<MarchPlaceId, number | null>;
   countries: readonly ListedCountry[];
   register: (id: FreezeSignupId, input: unknown) => Promise<MarchRegisterResult>;
   findCities: FindCities;
@@ -107,7 +107,7 @@ export default function FreezeSignupForm({
   turnstileSiteKey?: string;
 }) {
   // Which lozenge is chosen, and in which country, the page's one choice, which its hero makes too.
-  const [chosen, setChosen] = useFreezeChoice();
+  const { own, chosen, choose: setChosen } = useFreezeChoice();
   // The city picked, on a sign-up that asks one, and whether it was sent without one.
   const [city, setCity] = useState<OfferedCity | null>(null);
   const [cityMissing, setCityMissing] = useState(false);
@@ -118,7 +118,7 @@ export default function FreezeSignupForm({
   // Bumped after a refusal to remount Turnstile: its tokens are single use.
   const [round, setRound] = useState(0);
 
-  const lozenge = FREEZE_LOZENGES[chosen.lozenge];
+  const { lozenge } = chosen;
   const id: FreezeSignupId = signupIn(lozenge, chosen.country);
   const signup: FreezeSignup = FREEZE_SIGNUPS[id];
   const words: FreezeSignupWords = freezeSignupWordsAt(marches)[id];
@@ -211,32 +211,25 @@ export default function FreezeSignupForm({
       {...cardMotionProps(motion, onLeft)}
     >
       <fieldset className={styles.places}>
-        <legend className={m("signup-head")}>{freezeChoiceCopy.where}</legend>
+        <legend className={m("signup-head")}>{marchPlacesCopy.where}</legend>
         <div className={styles.lozenges}>
           {/* Firefox puts a radio's choice back on a reload, before the page's own choice, which starts on the
               first, is drawn; "off" keeps it from doing so, so the lozenge ticked is the form shown. */}
-          {FREEZE_LOZENGES.map((each, at) => {
-            const signup = isForAMarch(each) ? each.places[0].signup : null;
-            const count = signup === null ? null : counts[signup];
-            const page = signup === null ? null : FREEZE_SIGNUPS[signup].marchPage;
+          {lozengesAt(own).map(({ id: place }) => {
+            const count = counts[place];
             return (
-              <div key={each.id} className={styles["lozenge-place"]}>
-                {/* The lozenge's shape around its label, which covers it, and the link to its march's own page, over
-                    that, kept out of the label so it isn't part of the choice's name. */}
-                <div className={styles.lozenge}>
-                  <label className={styles["lozenge-main"]}>
-                    <input
-                      type="radio"
-                      name="where"
-                      autoComplete="off"
-                      checked={at === chosen.lozenge}
-                      onChange={() => choose({ lozenge: at, country: startsIn(each) })}
-                    />
-                    {freezeLozengeNames[each.id]}
-                  </label>
-                  {page !== null && <FreezeMarchPage page={page} name={freezeLozengeNames[each.id]} />}
-                </div>
-                {count !== null && <p className={styles["lozenge-count"]}>{count.toLocaleString("en-US")} going</p>}
+              <div key={place} className={styles["lozenge-place"]}>
+                <label className={styles.lozenge}>
+                  <input
+                    type="radio"
+                    name="where"
+                    autoComplete="off"
+                    checked={place === lozenge.id}
+                    onChange={() => choose(startingOn(own, place))}
+                  />
+                  {marchPlaceNames[place]}
+                </label>
+                {count !== null && <p className={styles["lozenge-count"]}>{marchPlacesCopy.count(count)}</p>}
               </div>
             );
           })}
@@ -253,7 +246,7 @@ export default function FreezeSignupForm({
           none={freezeChoiceCopy.noCountry}
           options={offered.map((each) => each.name)}
           chosen={country}
-          onChoose={(at) => choose({ lozenge: chosen.lozenge, country: offered[at].code })}
+          onChoose={(at) => choose({ lozenge, country: offered[at].code })}
         />
       )}
 
@@ -320,7 +313,9 @@ export default function FreezeSignupForm({
         )}
       </div>
 
-      {turnstileSiteKey && <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />}
+      {signup.guard === "honeypot-and-turnstile" && turnstileSiteKey && (
+        <Turnstile key={round} siteKey={turnstileSiteKey} onToken={setToken} />
+      )}
 
       <button className={m("btn signup-submit")} type="submit" disabled={submitting}>
         {submitting ? copy.submitting : copy.submit}
@@ -328,7 +323,12 @@ export default function FreezeSignupForm({
 
       <p className={m("signup-privacy")}>
         {copy.privacy}{" "}
-        <a className={m("inline-link")} href={words.privacyHref} target="_blank" rel="noreferrer">
+        <a
+          className={m("inline-link")}
+          href={privacyPolicyOf(signup.organisation, own)}
+          target="_blank"
+          rel="noreferrer"
+        >
           {copy.privacyLink}
         </a>
         .

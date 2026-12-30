@@ -32,7 +32,7 @@ export default function FreezePrivacyPage() {
   return (
     <FreezeProse>
       <h1 className={m("heading")}>Privacy Policy</h1>
-      <p className={m("hint")}>Last updated: 22 December 2026</p>
+      <p className={m("hint")}>Last updated: 30 December 2026</p>
 
       <p>
         <strong>March to Freeze AI</strong> is a project fiscally sponsored by Ban RSI, 2108 N St, Ste N, Sacramento CA
@@ -57,6 +57,11 @@ export default function FreezePrivacyPage() {
           its privacy policy
         </a>
         .
+      </p>
+      <p>
+        ⁂ PauseAI UK&rsquo;s page for the march has a form of ours on it. If you sign up there for a march in the US, or
+        from outside the United Kingdom to be told when a march is set up near you, your details come to us and not to
+        PauseAI UK, and we keep and use them as this policy says.
       </p>
 
       <Heading>What we use it for</Heading>

@@ -3,8 +3,9 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { m } from "../../_components/classes";
 import styles from "../freeze.module.css";
-import { freezeChoiceCopy, freezeMarch } from "@/lib/content/safeai-us/march";
-import FreezeChoice from "./FreezeChoice";
+import { marchPlacesCopy } from "@/lib/content/march-places";
+import { freezeMarch } from "@/lib/content/safeai-us/march";
+import FreezeChoice from "../../_components/FreezeChoice";
 import FreezeHero from "./FreezeHero";
 
 describe("FreezeHero", () => {
@@ -12,7 +13,7 @@ describe("FreezeHero", () => {
     // In the site's colours, as its layout puts it.
     const shown = await render(
       <div className={styles.colours}>
-        <FreezeChoice>
+        <FreezeChoice own="san-francisco">
           <FreezeHero march={freezeMarch} />
         </FreezeChoice>
       </div>,
@@ -27,7 +28,7 @@ describe("FreezeHero", () => {
 
   it("says when it is, with no place and no time zone, as it's at those times in more than one city", async () => {
     const shown = await render(
-      <FreezeChoice>
+      <FreezeChoice own="san-francisco">
         <FreezeHero march={freezeMarch} />
       </FreezeChoice>,
     );
@@ -39,14 +40,12 @@ describe("FreezeHero", () => {
     expect(facts[0].textContent).not.toContain(freezeMarch.city);
   });
 
-  it("offers the choice of where to march in place of a hero's buttons", async () => {
+  it("offers the choice of where to march", async () => {
     await render(
-      <FreezeChoice>
+      <FreezeChoice own="san-francisco">
         <FreezeHero march={freezeMarch} />
       </FreezeChoice>,
     );
-    await expect.element(page.getByRole("group", { name: freezeChoiceCopy.where })).toBeVisible();
-    expect(page.getByRole("link", { name: "Register now" }).query()).toBeNull();
-    expect(page.getByRole("link", { name: "See all details" }).query()).toBeNull();
+    await expect.element(page.getByRole("group", { name: marchPlacesCopy.where })).toBeVisible();
   });
 });

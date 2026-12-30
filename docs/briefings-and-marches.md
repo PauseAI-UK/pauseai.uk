@@ -139,8 +139,8 @@ within five minutes, with no deploy:
   two parts (`marchTitle()`);
 - On the day, and the goal's date among the turnouts;
 - the event listing for search engines, and the share card;
-- on March to Freeze AI's form, the line under a march's lozenge and the note
-  after registering.
+- on March to Freeze AI's form, the line under San Francisco's lozenge and the
+  note after registering.
 
 These are written by hand, so they have to be changed too:
 
@@ -175,23 +175,37 @@ next one, which `/march` leads to. The sub-site's exceptions to those rules:
   the site's header or footer. Its page is mostly the marches' sections,
   given its words through their props, and its stylesheet,
   `freeze.module.css`, turns the orange, the accent and the buttons to its blue.
-- **The March to Freeze AI's form is its own** (`FreezeSignupForm`, in its
-  folder), so its look can change without the marches' form's changing. It
-  asks where someone will march, as a row of lozenges: San Francisco, New
-  York, London, or somewhere else, which asks the country, any with a city in the list of
-  the world's cities. Each choice makes one of the sign-ups in
-  `FREEZE_SIGNUPS` (`lib/events/freeze-signups.ts`), whose entry says whose it
-  is, the form it's kept as, the Luma event it registers for or none, what it
-  asks and the route it's sent to, beside the march's page: `/register` for
-  San Francisco's, and `/register/<the rest's own>`. A march's is that march's
-  own sign-up, from `MARCHES`, so one made here for London's is PauseAI UK's,
-  kept and registered as one made on pauseai.uk is. One for no march, to be
-  told of one, is kept as `march-interest` by the organisation of the country
-  chosen, and from any other country as `march-interest-city` by March to
-  Freeze AI, with the city they pick (`FreezeCityField`) in place of a postal
-  code (`docs/concepts/supporters.md`, "Form entries"). The country and city
-  fields are one box with a list under it (`FreezeCombo`). Each sign-up's
-  words are beside the march's (`lib/content/safeai-us/march.tsx`), and what
-  happens once one is sent is what every march's form does
-  (`answerSignupForm()`). A new place to march, or a new country, is an entry
+- **Where to march is asked on both sites' pages.** Each hero has a button
+  for each place (`SignupWhere`): each city with a march, and someone's own
+  city, to be told of a march near them. `MARCH_PLACES`
+  (`lib/events/march-places.ts`) lists them. The page's own march is first, and
+  filled in its site's colour. Each button goes down to the form with its place
+  chosen, as the two share one choice (`FreezeChoice`), which says whose
+  march's page it is. How many have registered, under the buttons, is of every
+  city's march together, on both.
+- **The form is the same on both** (`FreezeSignupForm`), in each site's
+  colours. It asks where someone will march, as a row of lozenges, the page's
+  own march first, each with how many are going: each city with a march, or
+  somewhere else, which asks the country, any with a city in the list of the
+  world's cities, starting on the page's own. Each choice makes one of the
+  sign-ups in `FREEZE_SIGNUPS` (`lib/events/freeze-signups.ts`), whose entry
+  says whose it is, the form it's kept as, the Luma event it registers for or
+  none, what it asks and whether it has the spam check. So a sign-up is kept
+  by the same organisation whichever page it's made on. The form says which,
+  over a link to that organisation's privacy policy, and a tick given to one
+  isn't carried over to the other. A march's is that march's own sign-up, from
+  `MARCHES`, and New York's is kept as the same form as San Francisco's. One for no march, to be told of one, is kept as `march-interest`
+  by the organisation of the country chosen, and from any other country as
+  `march-interest-city` by March to Freeze AI, with the city they pick
+  (`FreezeCityField`) in place of a postal code
+  (`docs/concepts/supporters.md`, "Form entries"). The country and city fields
+  are one box with a list under it (`FreezeCombo`). Each sign-up's words are in
+  `lib/content/freeze-signups.ts`. After London's march, PauseAI UK's page
+  shows its share card, and every other sign-up is followed by a note that it
+  went through.
+- **Each site has the form's routes** (`freeze-routes.ts`): beside March to
+  Freeze AI's page, and in `/api/march/` on pauseai.uk. The page's own march is
+  sent to `register`, every other sign-up to `register/<its id>`, and `cities`
+  gives a country's. What happens once one is sent is what every march's form
+  does (`answerSignupForm()`). A new place to march, or a new country, is an entry
   in those tables, and whatever it lacks is a type error.

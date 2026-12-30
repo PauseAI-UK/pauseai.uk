@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
-import { freezeCityCopy as copy } from "@/lib/content/safeai-us/march";
+import { freezeCityCopy as copy } from "@/lib/content/freeze-signups";
 import { cityPlace, comparable, type ListedCountry, type OfferedCity } from "@/lib/supporters/cities";
-import styles from "../freeze.module.css";
+import styles from "./freeze-form.module.css";
 import FreezeCombo from "./FreezeCombo";
 
 /** Asks the site for the cities of the country with the code `country` that match what's `typed`. */

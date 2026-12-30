@@ -1,11 +1,14 @@
-import { marchSaid } from "@/lib/marches";
+import { freezeMarchesWritten } from "@/lib/content/freeze-signups";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { march, novemberMarch } from "@/lib/content/pauseai-uk/march";
 import { m } from "../../../_components/classes";
 import MarchSignupFrame from "../../../_components/MarchSignupFrame";
+import FreezeChoice from "../../../_components/FreezeChoice";
 import MarchSignups from "../../../_components/MarchSignups";
+import { exampleCountries } from "../../../_components/FreezeCityField.examples";
+import { exampleCounts } from "../../../_components/FreezeSignupForm.examples";
 import SignupRegister from "../../../_components/SignupRegister";
 import HeroFilm from "./HeroFilm";
 import MarchOver from "./MarchOver";
@@ -180,16 +183,16 @@ describe("PauseAI UK's own sections of its marches' pages", () => {
 
   it("puts the form in the register band", async () => {
     await render(
-      <MarchSignups signups={1234}>
+      <FreezeChoice own="london">
         <SignupRegister
-          form={<SignupFlow said={marchSaid(march)} register={async () => ({ ok: true })} />}
+          form={<SignupFlow marches={freezeMarchesWritten} counts={exampleCounts} countries={exampleCountries} />}
           {...REGISTER}
         />
-      </MarchSignups>,
+      </FreezeChoice>,
     );
     await expect.element(page.getByRole("heading", { name: "Register for the march" })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Register" })).toBeVisible();
-    await expect.element(page.getByText("1,234 registered so far")).toBeVisible();
+    await expect.element(page.getByText("420 going")).toBeVisible();
     // What to expect, in its order.
     const expectations = page
       .getByRole("listitem")

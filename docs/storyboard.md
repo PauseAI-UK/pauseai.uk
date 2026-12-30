@@ -466,7 +466,7 @@ story. A route handler's line names the flow that drives it, or says why
 nothing does.
 
 - `public-pages.spec.ts`: Every public route: 200, one `<h1>`, no console errors or hydration warnings, fixture text where a page shows data. One flow checks every public page's same-site links, read from the HTML the server sends. The header's Groups menu, opened on a desktop. March to Freeze AI's 404, for an address it hasn't got, and its site at its own address: the march as its home page, with no cookie banner, and a page of PauseAI UK's its 404.
-- `freeze-march.spec.ts`: March to Freeze AI's own site: its QR code generator, the page's film, and the form, with a sign-up for each place someone can choose to march. A march renamed on Luma, and the import of postal codes the form checks against.
+- `freeze-march.spec.ts`: March to Freeze AI's own site: its QR code generator, the page's film, where to march, asked at the top of its page and PauseAI UK's, and the form, with a sign-up for each place it takes one for. A march renamed on Luma, and the import of postal codes the form checks against.
 - `alliance-emails.spec.ts`: March to Freeze AI's emails, at its own address: its Keys page's setup of Postmark, a broadcast to its Updates, its contact preferences page, and its Blocked addresses.
 - `organisations.spec.ts`: A second organisation's staff pages, March to Freeze AI's, at its own address: its look, the parts it has and hasn't got, and its supporters and events kept apart from PauseAI UK's.
 - `campaigns.spec.ts`: Email your MP, end to end, from the postcode to the letter the MP gets, with what goes wrong on the way. Each campaign's page, a broadcast's link to write to your MP (`/write/[token]/[slug]`), the old `/campaigns-v2` links, and the special test MPs.
@@ -512,13 +512,15 @@ nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
+- `/api/march/register/[signup]`: `freeze-march`: signing up on PauseAI UK's page for San Francisco's march, and somewhere else in another country, with a city. Vitest-tested beside it, from the UK, refused by the spam check, and at a path that's no sign-up's.
+- `/api/march/cities`: `freeze-march`: Germany's cities that match what someone types on PauseAI UK's page. Vitest-tested with March to Freeze AI's `/cities` (`lib/supporters/cities-route.server.test.ts`).
 - `/safeai-us/register`, March to Freeze AI's `/register`: `freeze-march`: signing up for the March to Freeze AI. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
-- `/safeai-us/register/[signup]`, March to Freeze AI's `/register/london` and the like: `freeze-march`: signing up for London's march, and somewhere else in the US, with a ZIP code it won't take, in the UK, and in another country, with a city. Vitest-tested beside it, without a city of the list's, refused by the spam check, with a bot's hidden field filled in, and at a path that's no sign-up's.
+- `/safeai-us/register/[signup]`, March to Freeze AI's `/register/london`, `/register/elsewhere-us` and the like: `freeze-march`: signing up for London's march, and somewhere else in the US, with a ZIP code it won't take, in the UK, and in another country, with a city. Vitest-tested beside it, without a city of the list's, refused by the spam check, with a bot's hidden field filled in, and at a path that's no sign-up's.
 - `/api/pausecon-uk-2027/sign-up`: `conference-signups`: signing up, a day Luma doesn't take, an email that has signed up already, and answers missing. Vitest-tested beside it, refused by the spam check and before the conference is set up.
 - `/api/pausecon-uk-2027/nights`: `conference-decisions`: sending the accommodation form, and sending it again. Vitest-tested beside it, with answers it can't take and a link that's no one's.
 - `/api/march/signups`: `march-signup`: the count asked for again when the page comes back into view. Vitest-tested beside it.
 - `/safeai-us/signups`, March to Freeze AI's `/signups`: `freeze-march`: the count asked for again when the page comes back into view. Vitest-tested beside it.
-- `/safeai-us/cities`, March to Freeze AI's `/cities`: `freeze-march`: Germany's cities that match what someone types, somewhere else in another country. Vitest-tested beside it.
+- `/safeai-us/cities`, March to Freeze AI's `/cities`: `freeze-march`: Germany's cities that match what someone types, somewhere else in another country. Vitest-tested in `lib/supporters/cities-route.server.test.ts`.
 - `/api/unsubscribe/[token]`: a mail app's one-click Unsubscribe, which a person never sees, so no flow drives it; Vitest-tested with the page's actions (`app/(sites)/_components/contact-preferences/actions.test.ts`).
 - `/api/postmark/bounce`, `/api/postmark/inbound`, Postmark's webhooks. Replies to the letters that the letters inbox sends, and their bounces, come through `read-gmail`, below.
   - `campaigns`: both routes turn away a post without Postmark's credentials, and a bounce for an email that isn't a letter changes nothing.

@@ -68,7 +68,7 @@ describe("freezeSignupCount", () => {
   const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
   const newYork = MARCHES["freeze-new-york"].lumaEventId;
 
-  it("adds together the guests of each march the form registers people for, each asked with its own organisation's key", async () => {
+  it("adds together the guests of each place's march, each asked with its own organisation's key", async () => {
     const keys = {};
     countsOf({ [london]: 1234, [sanFrancisco]: 310, [newYork]: 56 }, keys);
     expect(await freezeSignupCount()).toBe(1600);
@@ -79,15 +79,13 @@ describe("freezeSignupCount", () => {
     });
   });
 
-  it("counts each march on its own, with none for a sign-up for no march, or for a march Luma can't say of", async () => {
+  it("counts each march on its own, with none for a place with no march, or for a march Luma can't say of", async () => {
     countsOf({ [sanFrancisco]: 310 });
     expect(await freezeSignupCounts()).toEqual({
       "san-francisco": 310,
       "new-york": null,
       london: null,
-      "elsewhere-us": null,
-      "elsewhere-gb": null,
-      "elsewhere-world": null,
+      elsewhere: null,
     });
   });
 
@@ -235,14 +233,14 @@ describe("freezeMarchesNow", () => {
       ),
     );
     expect(await freezeMarchesNow()).toEqual({
-      sanFrancisco: {
+      "san-francisco": {
         name: "March to Freeze AI",
         city: "San Francisco",
         dateLong: "Saturday, March 13, 2027",
         time: MARCHES["freeze-2027-02"].time,
         zone: "PT",
       },
-      newYork: {
+      "new-york": {
         name: "March to Freeze AI",
         city: "New York",
         dateLong: "Saturday, March 13, 2027",

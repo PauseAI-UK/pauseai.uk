@@ -11,6 +11,9 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 /** What a card is handed to take its part in the swap: where it is in it, and what to call once it has left. */
 export type CardSwap = { motion: CardMotion; onLeft: () => void };
 
+/** What the card after the form is handed: the email they gave, and what starts the form again for someone else. */
+export type AfterCard = CardSwap & { email: string; again: () => void };
+
 type FormSwap = CardSwap & { onRegistered: (email: string) => void };
 
 /** The form's card, drawn by `render` with what it needs for the swap. */
@@ -25,19 +28,16 @@ function FormCard({ render, ...card }: FormSwap & { render: (card: FormSwap) => 
  * again for someone else. Each fades down and out and the next up and in,
  * or under reduced motion swaps at once; then the new card's top is brought
  * to the top of the window, under the header, and focus moves to whatever
- * in it is marked `data-focus-first`. With `holdHeight`, what comes after
- * keeps the room the form had, blank below it where it's shorter, so the
- * page under it stays where it was and the card can still reach the top
- * of the window.
+ * in it is marked `data-focus-first`. What comes after keeps the room the
+ * form had, blank below it where it's shorter, so the page under it stays
+ * where it was and the card can still reach the top of the window.
  */
 export default function SignupCards({
   form,
   after,
-  holdHeight = false,
 }: {
   form: (card: FormSwap) => ReactNode;
-  after: (card: CardSwap & { email: string; again: () => void }) => ReactNode;
-  holdHeight?: boolean;
+  after: (card: AfterCard) => ReactNode;
 }) {
   const [card, setCard] = useState<Card>("form");
   const [motion, setMotion] = useState<CardMotion>("still");
@@ -74,10 +74,10 @@ export default function SignupCards({
     wrap.current!.querySelector<HTMLElement>("[data-focus-first]")!.focus({ preventScroll: true });
   }, [swaps]);
 
-  /** Someone has registered, with `given`: the form leaves, its height kept where what comes after holds its room. */
+  /** Someone has registered, with `given`: the form leaves, its height kept for what comes after. */
   function registered(given: string) {
     setEmail(given);
-    if (holdHeight) setHeld(wrap.current!.offsetHeight);
+    setHeld(wrap.current!.offsetHeight);
     goTo("after");
   }
 
