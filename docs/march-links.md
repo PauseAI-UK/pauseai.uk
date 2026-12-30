@@ -16,6 +16,7 @@ to Luma.
 | ---------- | ---------------------------------------------- |
 | `sh`       | Shares from the share card, every app the same |
 | `in`       | Influencer outreach                            |
+| `bn`       | The march banner on pauseai.uk's own pages     |
 | The rest   | PauseAI UK's own channels, below               |
 
 The share link is `shareUrl` in `lib/content/pauseai-uk/march-signup.ts`. The link doesn't say
@@ -53,8 +54,12 @@ aloud, the tag is lost. So:
 - say "link in bio" in a caption;
 - print plain pauseai.uk/march as the words.
 
-Links from pauseai.uk's own pages to the sign-up have no tag, as GA would
-start a new visit at them.
+Links from pauseai.uk's own pages to the sign-up have no tag, as in GA it
+would hide where the visit came from. The exception is the march banner,
+under the header of the public pages until the march (`marchBanner` in
+`lib/content/pauseai-uk/march.ts`), whose tag is `bn`, so that its sign-ups
+can be counted. So in GA, a registration under `bn` may be someone who came
+to the site by another channel first.
 
 ## Influencer outreach
 
