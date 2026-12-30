@@ -5,7 +5,7 @@
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCH_CITIES, marchIn, type MarchCity, type PageCity } from "@/lib/events/march-places";
 import { MARCHES, marchSaid, type MarchSaid } from "@/lib/marches";
-import { ALLIANCE_ORGANISATION, pageElsewhere, type Organisation } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, pageElsewhere, type Country, type Organisation } from "@/lib/organisations";
 import { keptBy, marchFormCopy, marchFormErrors, type MarchFormCopy } from "./march-form";
 
 /** What the form's words say of each city's march, as it stands (freezeMarchesNow()). */
@@ -139,36 +139,32 @@ export type FreezeSignupWords = {
   done: { title: string; detail: (email: string) => string };
 };
 
+/** The words of a march's sign-up, by the country whose organisation it is. */
+const MARCH_FORM_COPY: Record<Country, MarchFormCopy> = { US: freezeFormCopy, GB: marchFormCopy };
+
 /**
- * The words of each sign-up the form makes (FREEZE_SIGNUPS). San
- * Francisco's and New York's are March to Freeze AI's (freezeFormCopy), and in the US one for no march has them
- * too, but that its ZIP code's hint says what it's for there. So has one
- * for no march in any other country, which has no tick: its line by the
- * button says they'll get March to Freeze AI's emails. London's and
- * the UK's are PauseAI UK's marches' (marchFormCopy). Each names the organisation whose sign-up it is,
- * before the link to its privacy policy (privacyPolicyOf()). A march's says
- * when `marches` has it.
+ * The words of each sign-up the form makes (FREEZE_SIGNUPS). A march's in the
+ * US are March to Freeze AI's (freezeFormCopy), and in the US one for no march
+ * has them too, but that its ZIP code's hint says what it's for there. So has
+ * one for no march in any other country, which has no tick: its line by the
+ * button says they'll get March to Freeze AI's emails. The UK's are PauseAI
+ * UK's marches' (marchFormCopy). Each names the organisation whose sign-up it
+ * is, before the link to its privacy policy (privacyPolicyOf()). A march's
+ * says when `marches` has it.
  */
 export const freezeSignupWordsAt = (marches: FreezeMarches) =>
   ({
-    "san-francisco": {
-      about: aboutMarch(marches["san-francisco"]),
-      title: null,
-      form: freezeFormCopy,
-      done: registeredFor(marches["san-francisco"]),
-    },
-    "new-york": {
-      about: aboutMarch(marches["new-york"]),
-      title: null,
-      form: freezeFormCopy,
-      done: registeredFor(marches["new-york"]),
-    },
-    london: {
-      about: aboutMarch(marches.london),
-      title: null,
-      form: marchFormCopy,
-      done: registeredFor(marches.london),
-    },
+    ...(Object.fromEntries(
+      MARCH_CITIES.map(({ id }) => [
+        id,
+        {
+          about: aboutMarch(marches[id]),
+          title: null,
+          form: MARCH_FORM_COPY[marchIn(id).organisation.country],
+          done: registeredFor(marches[id]),
+        },
+      ]),
+    ) as Record<MarchCity, FreezeSignupWords & { about: string }>),
     "elsewhere-us": {
       about: null,
       title: noMarch.title,

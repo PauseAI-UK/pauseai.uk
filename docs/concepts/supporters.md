@@ -149,8 +149,7 @@ is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
 | They choose                          | Kept by            | As                       |
 | ------------------------------------ | ------------------ | ------------------------ |
 | London                               | PauseAI UK         | that march's own sign-up |
-| San Francisco                        | March to Freeze AI | that march's own sign-up |
-| New York                             | March to Freeze AI | as San Francisco's       |
+| San Francisco, or another US city    | March to Freeze AI | one form for them all    |
 | Somewhere else, in the US            | March to Freeze AI | `march-interest`         |
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
 | Somewhere else, in any other country | March to Freeze AI | `march-interest-city`    |

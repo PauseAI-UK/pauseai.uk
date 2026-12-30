@@ -4,6 +4,7 @@
 import { MARCHES, type March } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, siteMailbox } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
+import { everyCity } from "../march-places";
 import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
 /** The March to Freeze AI, at the root of its organisation's site. Its route isn't settled, and its page links to no Luma event. */
@@ -19,9 +20,12 @@ export const freezeContacts = {
   emails: [siteMailbox(ALLIANCE_ORGANISATION, "hello"), `press@${ALLIANCE_ORGANISATION.email.domain}`],
 };
 
-/** What a search engine or a shared link says of the page, with when `march`, its march as it stands, is. */
-export const freezeDescription = (march: Pick<March, "dateLong" | "city">) =>
-  `Join the biggest ever demonstration for AI safety. ${march.dateLong}, ${march.city}.`;
+/** The page's title in a browser's tab and a search engine, with what `march`, its march as it stands, is called and when it is. */
+export const freezeTitle = (march: Pick<March, "name" | "dateShort">) => `${march.name} — ${march.dateShort}`;
+
+/** What a search engine or a shared link says of the page: when `march`, its march as it stands, is, and every city there's one in. */
+export const freezeDescription = (march: Pick<March, "dateLong">) =>
+  `⁂ Join the biggest ever demonstration for AI safety. ${march.dateLong}, in ${everyCity("san-francisco")}.`;
 
 /** A photo in a panel of the hero, and the part of it the panel shows, as an object-position. */
 export type HeroPanel = { src: string; position: string };

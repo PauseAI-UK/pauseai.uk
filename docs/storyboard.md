@@ -512,7 +512,7 @@ nothing does.
 - `/api/march/register`:
   - `march-signup`: registering, Luma failing, and an email the server won't take.
   - `supporters`: a sign-up kept, on the supporter's page.
-- `/api/march/register/[signup]`: `freeze-march`: signing up on PauseAI UK's page for San Francisco's march, and somewhere else in another country, with a city. Vitest-tested beside it, from the UK, refused by the spam check, and at a path that's no sign-up's.
+- `/api/march/register/[signup]`: `freeze-march`: signing up on PauseAI UK's page for a US city's march, and somewhere else in another country, with a city. Vitest-tested beside it, from the UK, refused by the spam check, and at a path that's no sign-up's.
 - `/api/march/cities`: `freeze-march`: Germany's cities that match what someone types on PauseAI UK's page. Vitest-tested with March to Freeze AI's `/cities` (`lib/supporters/cities-route.server.test.ts`).
 - `/safeai-us/register`, March to Freeze AI's `/register`: `freeze-march`: signing up for the March to Freeze AI. Vitest-tested beside it, refused by the spam check and with a bot's hidden field filled in.
 - `/safeai-us/register/[signup]`, March to Freeze AI's `/register/london`, `/register/elsewhere-us` and the like: `freeze-march`: signing up for London's march, and somewhere else in the US, with a ZIP code it won't take, in the UK, and in another country, with a city. Vitest-tested beside it, without a city of the list's, refused by the spam check, with a bot's hidden field filled in, and at a path that's no sign-up's.

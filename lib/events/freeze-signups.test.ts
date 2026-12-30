@@ -6,7 +6,7 @@ import {
   freezeSignupWordsAt,
   privacyPolicyOf,
 } from "@/lib/content/freeze-signups";
-import { freezeDescription } from "@/lib/content/safeai-us/march";
+import { freezeDescription, freezeTitle } from "@/lib/content/safeai-us/march";
 import { marchFormAsks } from "@/lib/content/march-form";
 import { MARCHES } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
@@ -176,8 +176,14 @@ it("says when its march is as the page that draws the form has it, in its line a
   expect(words["san-francisco"].done.detail("jane.smith@example.com")).toContain(
     "See you on Saturday, March 20, 2027 in San Francisco!",
   );
-  expect(freezeDescription({ dateLong: "Saturday, March 20, 2027", city: "San Francisco" })).toBe(
-    "Join the biggest ever demonstration for AI safety. Saturday, March 20, 2027, San Francisco.",
+});
+
+it("says when its march is, and every city there's one in, to a search engine", () => {
+  expect(freezeTitle({ name: "March to Freeze AI", dateShort: "Sat Mar 20, 2027" })).toContain(
+    "March to Freeze AI — Sat Mar 20, 2027",
+  );
+  expect(freezeDescription({ dateLong: "Saturday, March 20, 2027" })).toContain(
+    "Saturday, March 20, 2027, in San Francisco, New York and London.",
   );
 });
 

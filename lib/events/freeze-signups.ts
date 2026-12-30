@@ -11,7 +11,7 @@
 // site's page has them (lozengesAt()). The form, its words
 // (lib/content/freeze-signups.ts) and its routes' specs
 // (lib/events/march-register.server.ts) all read these.
-import { marchIn, ownFirst, type MarchCity, type MarchPlaceId, type PageCity } from "./march-places";
+import { MARCH_CITIES, marchIn, ownFirst, type MarchCity, type MarchPlaceId, type PageCity } from "./march-places";
 import { asksOfMarch, type SignupAsks } from "@/lib/march-registration";
 import { MARCHES, type MarchSignup, type SigningUpMarchId } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION, type Country, type Organisation } from "@/lib/organisations";
@@ -67,9 +67,10 @@ const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
  * no march is past the spam check.
  */
 export const FREEZE_SIGNUPS = {
-  "san-francisco": forMarch("freeze-2027-02"),
-  "new-york": forMarch("freeze-new-york"),
-  london: forMarch("uk-2027-04"),
+  ...(Object.fromEntries(MARCH_CITIES.map(({ id, march }) => [id, forMarch(march)])) as Record<
+    MarchCity,
+    FreezeSignup
+  >),
   "elsewhere-us": {
     organisation: ALLIANCE_ORGANISATION,
     form: NO_MARCH_FORM,
@@ -126,10 +127,12 @@ export type FreezeLozenge = {
 };
 
 /** The form's lozenges, one for each place. One offered in more than one country asks which (asksCountry()). */
-export const FREEZE_LOZENGES = [
-  { id: "san-francisco", places: [{ country: "US", signup: "san-francisco" }], anywhereElse: null },
-  { id: "new-york", places: [{ country: "US", signup: "new-york" }], anywhereElse: null },
-  { id: "london", places: [{ country: "GB", signup: "london" }], anywhereElse: null },
+export const FREEZE_LOZENGES: readonly FreezeLozenge[] = [
+  ...MARCH_CITIES.map(({ id }) => ({
+    id,
+    places: [{ country: marchIn(id).organisation.country, signup: id }],
+    anywhereElse: null,
+  })),
   {
     id: "elsewhere",
     places: [
@@ -138,7 +141,7 @@ export const FREEZE_LOZENGES = [
     ],
     anywhereElse: "elsewhere-world",
   },
-] as const satisfies readonly FreezeLozenge[];
+];
 
 /**
  * The form's lozenges on the page of the march in `own`, in their order: its

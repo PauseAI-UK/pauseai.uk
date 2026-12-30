@@ -48,6 +48,19 @@ export async function marchGuests(id: MarchId): Promise<FeaturedGuest[]> {
 }
 
 /**
+ * The guests Luma features for the March to Freeze AI, in every city: each
+ * march's (marchGuests()) in turn, one from each before a second from any,
+ * so the few faces a page shows are of them all. Someone featured for more
+ * than one is there once.
+ */
+export async function freezeGuests(): Promise<FeaturedGuest[]> {
+  const each = await Promise.all(MARCH_CITIES.map(({ march }) => marchGuests(march)));
+  const most = Math.max(...each.map((guests) => guests.length));
+  const inTurn = Array.from({ length: most }, (_, nth) => each.flatMap((guests) => guests.slice(nth, nth + 1))).flat();
+  return [...new Map(inTurn.map((guest) => [`${guest.name} ${guest.avatar}`, guest])).values()];
+}
+
+/**
  * March `id` as it stands: called what its Luma event is called, without
  * a year or a city at its end (marchNameOf()), and when that event says it is, so a name, a date or
  * a time changed on Luma reaches the pages without a deploy, within the

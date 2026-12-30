@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { marchEventJsonLd } from "@/lib/content/pauseai-uk/march";
 import { pageMetadata } from "@/lib/metadata";
 import {
+  freezeGuests,
   freezeMarchesNow,
   freezeSignupCount,
   freezeSignupCounts,
-  marchGuests,
   marchNow,
 } from "@/lib/events/march.server";
 import { config } from "@/lib/server/config.server";
@@ -54,7 +54,7 @@ export default async function MarchSignupPage() {
     freezeMarchesNow(),
     freezeSignupCount(),
     freezeSignupCounts(),
-    marchGuests("uk-2027-04"),
+    freezeGuests(),
   ]);
   return (
     <main id="main">

@@ -139,7 +139,7 @@ within five minutes, with no deploy:
   two parts (`marchTitle()`);
 - On the day, and the goal's date among the turnouts;
 - the event listing for search engines, and the share card;
-- on March to Freeze AI's form, the line under San Francisco's lozenge and the
+- on March to Freeze AI's form, the line under each city's lozenge and the
   note after registering.
 
 These are written by hand, so they have to be changed too:
@@ -194,7 +194,7 @@ next one, which `/march` leads to. The sub-site's exceptions to those rules:
   by the same organisation whichever page it's made on. The form says which,
   over a link to that organisation's privacy policy, and a tick given to one
   isn't carried over to the other. A march's is that march's own sign-up, from
-  `MARCHES`, and New York's is kept as the same form as San Francisco's. One for no march, to be told of one, is kept as `march-interest`
+  `MARCHES`, and those of the marches in the US are kept as one form. One for no march, to be told of one, is kept as `march-interest`
   by the organisation of the country chosen, and from any other country as
   `march-interest-city` by March to Freeze AI, with the city they pick
   (`FreezeCityField`) in place of a postal code
