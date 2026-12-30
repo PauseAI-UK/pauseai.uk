@@ -80,6 +80,7 @@ const NO_MARCH_CITY_FORM = "march-interest-city" satisfies FormName;
  */
 export const FREEZE_SIGNUPS = {
   "san-francisco": forMarch("freeze-2027-02", "register"),
+  "new-york": forMarch("freeze-new-york", "register/new-york"),
   london: forMarch("uk-2027-04", "register/london"),
   "elsewhere-us": {
     organisation: ALLIANCE_ORGANISATION,
@@ -149,6 +150,7 @@ type FreezeLozenge = {
  */
 export const FREEZE_LOZENGES = [
   { id: "san-francisco", places: [{ country: "US", signup: "san-francisco" }], anywhereElse: null },
+  { id: "new-york", places: [{ country: "US", signup: "new-york" }], anywhereElse: null },
   { id: "london", places: [{ country: "GB", signup: "london" }], anywhereElse: null },
   {
     id: "elsewhere",

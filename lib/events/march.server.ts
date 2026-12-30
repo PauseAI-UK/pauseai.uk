@@ -54,7 +54,7 @@ export async function marchGuests(id: MarchId): Promise<FeaturedGuest[]> {
 
 /**
  * March `id` as it stands: called what its Luma event is called, without
- * the year at its end, and when that event says it is, so a name, a date or
+ * a year or a city at its end (marchNameOf()), and when that event says it is, so a name, a date or
  * a time changed on Luma reaches the pages without a deploy, within the
  * five minutes an event's public page is kept (getPublicEvent()), which its
  * guests are asked of too. Its name is as written (MARCHES) when Luma can't
@@ -80,6 +80,10 @@ export async function marchNow<Id extends MarchId>(id: Id): Promise<(typeof MARC
 
 /** The marches the March to Freeze AI's form signs people up for, as they stand, as its words say each (FreezeMarches). */
 export async function freezeMarchesNow(): Promise<FreezeMarches> {
-  const [sanFrancisco, london] = await Promise.all([marchNow("freeze-2027-02"), marchNow("uk-2027-04")]);
-  return { sanFrancisco: marchSaid(sanFrancisco), london: marchSaid(london) };
+  const [sanFrancisco, newYork, london] = await Promise.all([
+    marchNow("freeze-2027-02"),
+    marchNow("freeze-new-york"),
+    marchNow("uk-2027-04"),
+  ]);
+  return { sanFrancisco: marchSaid(sanFrancisco), newYork: marchSaid(newYork), london: marchSaid(london) };
 }

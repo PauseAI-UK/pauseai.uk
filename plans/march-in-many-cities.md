@@ -1,6 +1,6 @@
 # A march in many cities
 
-The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco and London. Other cities will follow as groups ask to join. This plan is for adding a city without changing the code.
+The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco, New York and London. Other cities will follow as groups ask to join. This plan is for adding a city without changing the code.
 
 ## Today
 

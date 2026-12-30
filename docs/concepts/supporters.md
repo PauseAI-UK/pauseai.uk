@@ -148,6 +148,7 @@ choice decides whose sign-up it is and which form it's kept as
 | They choose                          | Kept by            | As                       |
 | ------------------------------------ | ------------------ | ------------------------ |
 | San Francisco                        | March to Freeze AI | that march's own sign-up |
+| New York                             | March to Freeze AI | as San Francisco's       |
 | London                               | PauseAI UK         | that march's own sign-up |
 | Somewhere else, in the US            | March to Freeze AI | `march-interest`         |
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
@@ -193,8 +194,9 @@ name no form. It says:
   dated when their people said yes.
 
 A form whose questions change, so that a yes means something else, becomes
-a new form, as each march's sign-up is its own, and its old entries keep
-what they meant.
+a new form, and its old entries keep what they meant. Marches that ask the
+same, as the March to Freeze AI's US ones do, share one, and the Luma event an
+entry registers for says which march it was.
 
 A new form needs:
 

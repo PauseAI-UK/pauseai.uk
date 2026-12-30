@@ -143,7 +143,7 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for London's march", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, London or their own city. London's has a link to its march's own page on PauseAI UK's site.",
+    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march: San Francisco, New York, London or their own city. London's has a link to its march's own page on PauseAI UK's site.",
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -419,14 +419,14 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once March to Freeze AI has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, San Francisco's Luma event and London's added together, with some of their faces, under the choice of where to march.",
+    "Once March to Freeze AI has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, the Luma events of San Francisco, New York and London added together, with some of their faces, under the choice of where to march.",
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
-  // The fixture's approved guests, 1,234 an event, of both marches' events.
-  const going = "Join 2,468+ people already registered";
+  // The fixture's approved guests, 1,234 an event, of each of the three marches' events.
+  const going = "Join 3,702+ people already registered";
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
@@ -435,7 +435,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  expect(await (await asked).json()).toEqual({ count: 2468 });
+  expect(await (await asked).json()).toEqual({ count: 3702 });
   await expect(hero).toContainText(going);
 });
 

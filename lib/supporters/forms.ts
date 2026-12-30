@@ -147,7 +147,7 @@ export const FORMS = {
     where: "the PauseCon UK 2027 sign-up",
   },
   // The March to Freeze AI's, whose box is for texts alone.
-  "march-2027-02": { name: "San Francisco 2027 march sign-up", ...marchSignup("March to Freeze AI") },
+  "march-2027-02": { name: "US 2027 march sign-up", ...marchSignup("March to Freeze AI") },
   // A list of people from anywhere else, imported with an email for each.
   "bulk-upload": {
     name: "Bulk upload",

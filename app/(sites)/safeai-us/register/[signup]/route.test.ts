@@ -94,6 +94,24 @@ describeWithDatabase("POST /register/… at March to Freeze AI's address", () =>
     expect(await inOrganisation(ALLIANCE_ORGANISATION, () => query("SELECT 1 FROM supporters"))).toEqual([]);
   });
 
+  it("keeps a sign-up for New York's march as March to Freeze AI's, on the form San Francisco's is kept as, and registers it on New York's own Luma event", async () => {
+    let asked: unknown;
+    server.use(
+      http.post("https://public-api.luma.com/v1/events/guests/add", async ({ request }) => {
+        asked = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    expect(await register("new-york", { ...person, postcode: "10001" })).toEqual({ ok: true });
+    expect(await entries(ALLIANCE_ORGANISATION)).toMatchObject([
+      { form: MARCHES["freeze-2027-02"].form, email: "jane.smith@example.com", postcode: "10001" },
+    ]);
+    const { lumaEventId } = MARCHES["freeze-new-york"];
+    expect(asked).toMatchObject({ event_id: lumaEventId });
+    expect(await registered(ALLIANCE_ORGANISATION)).toEqual([{ event_id: lumaEventId, status: "added" }]);
+    expect(await entries(PAUSEAI_UK_ORGANISATION)).toEqual([]);
+  });
+
   it("takes London's without the spam check, as its own page does, and refuses a number it can't read", async () => {
     expect(await register("london", { ...person, turnstileToken: undefined })).toEqual({ ok: true });
     expect(await register("london", { ...person, phone: "12345" })).toEqual({
