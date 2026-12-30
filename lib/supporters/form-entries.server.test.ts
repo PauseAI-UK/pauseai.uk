@@ -11,7 +11,7 @@ import {
 } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { addFormEntry } from "./form-entries.server";
-import { linkSupporters } from "./records.server";
+import { getSupporter, linkSupporters } from "./records.server";
 import { phoneNumber } from "@/lib/phone";
 
 /** Every row each supporter view gives, in a fixed order, to compare before and after a migration. */
@@ -571,5 +571,24 @@ describeWithDatabase("addFormEntry", () => {
         ],
       },
     ]);
+  });
+
+  it("says on their page which event each march sign-up was for, and none for one with no event", async () => {
+    const entry = {
+      name: "Jane Smith",
+      email: "jane.smith@example.com",
+      phone: null,
+      city: null,
+      postcode: null,
+      consent: false,
+      utmSource: null,
+    };
+    await addFormEntry("march-2026-11", entry, [{ eventId: "evt-first-city", status: "added" }]);
+    await addFormEntry("march-2026-11", entry, [{ eventId: "evt-second-city", status: "failed" }]);
+    await addFormEntry("web-form", entry);
+    await linkSupporters();
+    const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
+    const { activity } = (await getSupporter(id))!;
+    expect(activity.map((a) => a.signupEventId)).toEqual([null, "evt-second-city", "evt-first-city"]);
   });
 });

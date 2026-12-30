@@ -343,3 +343,8 @@ export type SigningUpMarchId = {
 
 /** A march that's over, with its record. */
 export type PastMarch = March & { record: MarchRecord };
+
+/** The march whose Luma event is `eventId`; undefined for any other event. */
+export function marchOfEvent(eventId: string): March | undefined {
+  return Object.values<March>(MARCHES).find((one) => one.lumaEventId === eventId);
+}

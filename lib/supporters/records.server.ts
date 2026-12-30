@@ -629,7 +629,14 @@ export const getSupporter = cache(async function getSupporter(given: number): Pr
              JOIN supporter_links k ON k.form_entry_id = s.entry_id
            WHERE k.supporter_id = a.supporter_id AND s.campaign = a.title AND '/staff/politicians/people/' || l.notable_person_id = a.href
            ORDER BY abs(extract(epoch FROM l.created_at - a.at)) LIMIT 1
-         ) END AS "letterId"
+         ) END AS "letterId",
+         -- The event a sign-up was for: a march's sign-up has one alone.
+         CASE WHEN a.kind = 'form-entry' THEN (
+           SELECT g.event_id FROM supporter_links k JOIN form_entries f ON f.id = k.form_entry_id
+             JOIN form_entry_luma g ON g.entry_id = f.id
+           WHERE k.supporter_id = a.supporter_id AND f.form = a.title AND f.created_at = a.at
+           ORDER BY g.event_id LIMIT 1
+         ) END AS "signupEventId"
        FROM supporter_activity a LEFT JOIN campaigns c ON a.kind IN ('letter', 'letter-replied') AND c.slug = a.title
          LEFT JOIN luma_events e ON a.kind IN ('luma-registered', 'luma-hosted') AND a.href = 'https://luma.com/' || e.url
          LEFT JOIN LATERAL (${OPT_OUT_RECORDED}) o ON true
