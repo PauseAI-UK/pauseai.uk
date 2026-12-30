@@ -1,6 +1,7 @@
 # Reading replies with Claude Haiku
 
-A first draft. The open questions are at the end.
+Unfinished: a first draft that needs work before anything is built. The
+open questions are at the end, and what's stored is only a sketch.
 
 ## Why
 
