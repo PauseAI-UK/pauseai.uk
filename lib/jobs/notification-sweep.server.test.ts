@@ -27,7 +27,6 @@ describeWithDatabase("a notification whose email failed", () => {
 
   it.each(ORGANISATIONS.filter((organisation) => jobsOf(organisation).length > 0))(
     "is sent again at $name once its jobs have run",
-    { timeout: 120_000 },
     async (organisation) => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       await inOrganisation(organisation, async () => {

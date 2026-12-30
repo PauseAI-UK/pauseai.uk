@@ -8,7 +8,6 @@ import {
   addTestMp,
   addTestPolitician,
   describeWithDatabase,
-  MAKES_DATABASES,
   MIGRATION_ASKS,
   useDatabaseUpTo,
   useTestDatabase,
@@ -312,7 +311,7 @@ describeWithDatabase("staff's asks", () => {
   });
 });
 
-describeWithDatabase("migration 0141_ask_invited", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0141_ask_invited", () => {
   const db = useDatabaseUpTo("0140");
 
   it("makes an other answer whose note says only no reply invited, on any ask, in the log too, and no other answer", async () => {
@@ -363,7 +362,7 @@ describeWithDatabase("migration 0141_ask_invited", MAKES_DATABASES, () => {
   });
 });
 
-describeWithDatabase("migration 0061_ask_links_whole", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0061_ask_links_whole", () => {
   const db = useDatabaseUpTo("0060");
 
   it("puts the site's address in front of an ask's link that's a path of it, and leaves whole links alone", async () => {

@@ -14,7 +14,6 @@ import {
   addTestPolitician,
   describeWithDatabase,
   importFromLuma,
-  MAKES_DATABASES,
   type TestContactDetails,
   useDatabaseUpTo,
   useTestDatabase,
@@ -1169,7 +1168,7 @@ describeWithDatabase("members as supporters", () => {
   });
 });
 
-describeWithDatabase("migration 0058_supporters_merged_by_phone", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0058_supporters_merged_by_phone", () => {
   const db = useDatabaseUpTo("0057");
 
   it("merges the supporters who already share a UK mobile number into the older, and lists them as one", async () => {

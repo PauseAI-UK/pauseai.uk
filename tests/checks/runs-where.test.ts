@@ -145,8 +145,7 @@ export function misplaced(path: string, text: string): string[] {
   return found;
 }
 
-// Reading every module takes over Vitest's five seconds on a loaded CI runner.
-describe("where code runs", { timeout: 60_000 }, () => {
+describe("where code runs", () => {
   it("every module's name says where it runs", () => {
     const files = DIRS.flatMap((dir) => codeFiles(dir));
     expect(files.length).toBeGreaterThan(100);

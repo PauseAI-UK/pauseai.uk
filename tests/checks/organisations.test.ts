@@ -82,8 +82,7 @@ function siteFiles(dir: string): string[] {
 }
 
 describe("comparing organisations", () => {
-  // Parsing every file that mentions an organisation takes over Vitest's five seconds on a loaded CI runner.
-  it("happens only in lib/organisations.ts", { timeout: 60_000 }, () => {
+  it("happens only in lib/organisations.ts", () => {
     const files = SITE.flatMap(siteFiles).filter((file) => file !== "lib/organisations.ts");
     expect(files.length).toBeGreaterThan(100);
     expect(files.flatMap((file) => comparisons(file, readFileSync(file, "utf8")))).toEqual([]);

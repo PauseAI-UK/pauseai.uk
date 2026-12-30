@@ -3,14 +3,7 @@ import type { SortDirection } from "@/lib/staff-sort";
 import { expect, it } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSession, sessionEmail } from "./auth.server";
-import {
-  addRows,
-  connectTestGmail,
-  describeWithDatabase,
-  MAKES_DATABASES,
-  useDatabaseUpTo,
-  useTestDatabase,
-} from "@/tests/database";
+import { addRows, connectTestGmail, describeWithDatabase, useDatabaseUpTo, useTestDatabase } from "@/tests/database";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -351,7 +344,7 @@ describeWithDatabase("staff accounts at two organisations", () => {
   });
 });
 
-describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0216_gmail_connections", () => {
   const db = useDatabaseUpTo("0215");
 
   it("gives every connected Gmail to PauseAI UK, and lets an account be at any domain", async () => {
@@ -390,7 +383,7 @@ describeWithDatabase("migration 0216_gmail_connections", MAKES_DATABASES, () => 
   });
 });
 
-describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0199_staff_permissions", () => {
   const db = useDatabaseUpTo("0198");
 
   it("gives what each account could open to PauseAI UK, and leaves March to Freeze AI with nobody", async () => {
@@ -417,7 +410,7 @@ describeWithDatabase("migration 0199_staff_permissions", MAKES_DATABASES, () => 
   });
 });
 
-describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0201_organisation_keys", () => {
   const db = useDatabaseUpTo("0200");
 
   it("gives March to Freeze AI whoever opens PauseAI UK's supporters, and its admins, on All for its jobs; and its march's sign-ups to Luma", async () => {
@@ -453,7 +446,7 @@ describeWithDatabase("migration 0201_organisation_keys", MAKES_DATABASES, () => 
   });
 });
 
-describeWithDatabase("migration 0202_staff_sessions_within_organisations", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0202_staff_sessions_within_organisations", () => {
   const db = useDatabaseUpTo("0201");
 
   it("gives every session, and when each last logged in and was seen, to PauseAI UK", async () => {

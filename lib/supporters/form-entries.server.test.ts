@@ -5,7 +5,6 @@ import {
   addTestLetter,
   addTestMp,
   describeWithDatabase,
-  MAKES_DATABASES,
   useDatabaseUpTo,
   useTestDatabase,
 } from "@/tests/database";
@@ -63,7 +62,7 @@ const renamed = (rows: Row[]): Row[] =>
     }),
   }));
 
-describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0043_form_entries", () => {
   const db = useDatabaseUpTo("0042");
 
   it("makes each letter's sender a form entry, links the supporter to it, and every view says what it said", async () => {
@@ -277,7 +276,7 @@ describeWithDatabase("migration 0043_form_entries", MAKES_DATABASES, () => {
   });
 });
 
-describeWithDatabase("migration 0044_form_entry_luma", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0044_form_entry_luma", () => {
   const db = useDatabaseUpTo("0043");
 
   it("takes the march's entries, with what Luma said, as a line of the history; a letter's entry is still its letter", async () => {
@@ -344,7 +343,7 @@ describeWithDatabase("migration 0044_form_entry_luma", MAKES_DATABASES, () => {
   });
 });
 
-describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
+describeWithDatabase("migration 0175_forms", () => {
   const db = useDatabaseUpTo("0174");
 
   /** Every consent answer, with a letter from before pauseai.info's form had a box under the form it was kept as. */
@@ -426,7 +425,7 @@ describeWithDatabase("migration 0175_forms", MAKES_DATABASES, () => {
   });
 });
 
-describeWithDatabase("migrations 0187_address_first_line and 0188_form_entries_address_gone", MAKES_DATABASES, () => {
+describeWithDatabase("migrations 0187_address_first_line and 0188_form_entries_address_gone", () => {
   const db = useDatabaseUpTo("0186");
 
   it("keep each entry's first line under its new name, and the old column goes", async () => {

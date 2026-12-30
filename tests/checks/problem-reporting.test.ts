@@ -71,8 +71,7 @@ export function handWrittenReports(source: ts.SourceFile): Hit[] {
   return found;
 }
 
-// Parsing every server file takes about a second alone, and past the 5s default beside the gate's other checks.
-describe("problem reporting", { timeout: 60_000 }, () => {
+describe("problem reporting", () => {
   it("finds a note() handed an error and String(error), and lets other notes and strings through", () => {
     const code = `
       note("Nothing to record");

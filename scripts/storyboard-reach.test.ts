@@ -995,8 +995,7 @@ describe("olderFlows", () => {
   });
 });
 
-// Each reads the whole of the site's code, which takes a slow machine many seconds.
-describe("this repo", { timeout: 120_000 }, () => {
+describe("this repo", () => {
   const repo = join(import.meta.dirname, "..");
 
   it("has every file the map names by its path", () => {

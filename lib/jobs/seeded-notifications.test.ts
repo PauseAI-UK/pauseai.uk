@@ -15,7 +15,7 @@ import { OPEN_KINDS } from "./notification-sweep.server";
 describeWithDatabase("the seed data's notifications", () => {
   const db = useTestDatabase();
 
-  it("are one of every kind, each still true once every kind's sweep has run", { timeout: 60_000 }, async () => {
+  it("are one of every kind, each still true once every kind's sweep has run", async () => {
     addTestMps(db.url, "mp@example.org");
     addFixtureData(db.url);
     const open = async () =>

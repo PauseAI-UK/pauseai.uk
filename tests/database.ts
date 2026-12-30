@@ -16,32 +16,6 @@ import { copyDatabase, databaseUrl, dropDatabase, freshDatabase } from "@/script
 export const describeWithDatabase = describe.skipIf(process.env.NETLIFY === "true");
 
 /**
- * Options for a test that makes or drops databases itself, in psql, or
- * applies a migration and every one after it with migrate(), slower with each
- * migration added. Under a second or two alone, but over 6s has been seen
- * while every other test file makes its database on a loaded machine, past
- * the 5s default.
- */
-export const MAKES_DATABASES = { timeout: 30_000 };
-
-/**
- * The time each test of a file with its own database is given. Such a test
- * runs the site's jobs, as an import or a send, for its rows: up to about a
- * second in a full run, and over five, Vitest's default, with two
- * checkouts' full runs at once on a machine loaded to three times its
- * cores. A test that timed out goes on with its queries while the next
- * begins, which then fails on its rows.
- */
-const DATABASE_TEST = 30_000;
-
-/**
- * The time a hook that makes or drops a test file's database is given. Over
- * 30s has been seen dropping one with several storyboards' builds and test
- * runs alongside, on a machine loaded to four times its cores.
- */
-const DATABASE_HOOK = 60_000;
-
-/**
  * The tables not truncated before each test: those whose rows the migrations
  * seed, which tests read and leave alone (the organisations, the asks and campaigns, and their
  * statuses, and the forms), and those emptied by a DELETE instead: the mailings, and the
@@ -79,7 +53,6 @@ const MAILINGS_REFER_TO = ["text_pictures"];
  * is loaded.
  */
 export function useTestDatabase(): { url: string } {
-  vi.setConfig({ testTimeout: DATABASE_TEST });
   const name = `test_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
   const original = process.env.NETLIFY_DB_URL;
   const db = { url: "" };
@@ -93,7 +66,7 @@ export function useTestDatabase(): { url: string } {
       [[...SEEDED, ...MAILINGS_REFER_TO]],
     );
     tables = rows.map((row) => row.name).join(", ");
-  }, DATABASE_HOOK);
+  });
   beforeEach(async () => {
     // A template filled to a year's size (`npm run query-costs -- --full-size`) keeps its rows, for its queries to be planned on.
     if (process.env.QUERY_COSTS_TEMPLATE) return;
@@ -117,7 +90,7 @@ export function useTestDatabase(): { url: string } {
     await closeDb();
     dropDatabase(name);
     process.env.NETLIFY_DB_URL = original;
-  }, DATABASE_HOOK);
+  });
   return db;
 }
 
@@ -137,12 +110,12 @@ export function useDatabaseUpTo(upTo: string): { url: string } {
     await closeDb();
     db.url = process.env.NETLIFY_DB_URL = freshDatabase(name, { upTo });
     for (const statement of SITE_ROLE_GRANTS) await queryAsOwner(statement);
-  }, DATABASE_HOOK);
+  });
   afterAll(async () => {
     await closeDb();
     dropDatabase(name);
     process.env.NETLIFY_DB_URL = original;
-  }, DATABASE_HOOK);
+  });
   return db;
 }
 

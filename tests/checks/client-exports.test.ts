@@ -53,7 +53,7 @@ function repoClientFile(importer: string, spec: string): string | undefined {
   return clientFiles.get(file) ? file : undefined;
 }
 
-describe("what server files take from client files", { timeout: 60_000 }, () => {
+describe("what server files take from client files", () => {
   it("is only components and hooks", () => {
     const taken = siteSources().flatMap((source) =>
       clientValuesTaken(source, (spec) => repoClientFile(repoPath(source), spec)),

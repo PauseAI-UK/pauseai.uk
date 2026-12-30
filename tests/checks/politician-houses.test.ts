@@ -98,8 +98,7 @@ const INSTEAD =
   "definition, for every house or body.";
 
 describe("comparing a house or a body with its name", () => {
-  // Parsing every file that names one takes over Vitest's five seconds on a loaded CI runner.
-  it("happens nowhere but in the files listed, each of which still does", { timeout: 60_000 }, () => {
+  it("happens nowhere but in the files listed, each of which still does", () => {
     const files = SITE.flatMap(siteFiles);
     expect(files.length).toBeGreaterThan(100);
     const found = files.flatMap((file) => comparisons(file, readFileSync(file, "utf8")));

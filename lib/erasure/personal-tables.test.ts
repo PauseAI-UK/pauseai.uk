@@ -421,71 +421,64 @@ describeWithDatabase("the register of personal tables", () => {
     vi.unstubAllEnvs();
   });
 
-  // One test for every table of the register, so it adds a row to each and then asks each table what's left: a
-  // second or two alone, and past the usual five where every other file's tests run beside it.
-  it(
-    "says what erasing someone does to their rows in every table it lists, found by their email or by their number",
-    {
-      timeout: 60_000,
-    },
-    async () => {
-      const jane = await janeEverywhere();
-      // Linked by her email alone.
-      expect(await query("SELECT DISTINCT matched_by FROM supporter_links WHERE supporter_id = $1", [jane.id])).toEqual(
-        [{ matched_by: "email" }],
-      );
+  // One test for every table of the register, so it adds a row to each and then asks each table what's left.
+  it("says what erasing someone does to their rows in every table it lists, found by their email or by their number", async () => {
+    const jane = await janeEverywhere();
+    // Linked by her email alone.
+    expect(await query("SELECT DISTINCT matched_by FROM supporter_links WHERE supporter_id = $1", [jane.id])).toEqual([
+      { matched_by: "email" },
+    ]);
 
-      const seeded: { table: PersonalTable; where: string; before: number; onErasure: OnErasure }[] = [];
-      const unseeded: string[] = [];
-      for (const [table, entry] of personalTables()) {
-        const hers = HERS[table];
-        seeded.push({
-          table,
-          where: hers.rows(jane),
-          before: await count(table, hers.rows(jane)),
-          onErasure: entry.onErasure,
-        });
-        // An entry with an exception has rows for it, and one without has none.
-        expect(hers.except === null, `${table}'s exception`).toBe(entry.except === null);
-        if (hers.except && entry.except) {
-          const where = hers.except(jane);
-          seeded.push({ table, where, before: await count(table, where), onErasure: entry.except.onErasure });
-        }
-        // A table found by an address has a row under her email, and one under a number, whichever it can hold.
-        if (entry.found.by !== "address") continue;
-        if (entry.found.email && (await count(table, `t.${entry.found.email} = '${EMAIL}'`)) === 0) {
-          unseeded.push(`${table}.${entry.found.email}: no row under her email`);
-        }
-        const numbers = `t.${entry.found.number} IN ('${LUMA_NUMBER}', '${FORM_NUMBER}')`;
-        if (entry.found.number && (await count(table, numbers)) === 0) {
-          unseeded.push(`${table}.${entry.found.number}: no row under a number of hers`);
-        }
+    const seeded: { table: PersonalTable; where: string; before: number; onErasure: OnErasure }[] = [];
+    const unseeded: string[] = [];
+    for (const [table, entry] of personalTables()) {
+      const hers = HERS[table];
+      seeded.push({
+        table,
+        where: hers.rows(jane),
+        before: await count(table, hers.rows(jane)),
+        onErasure: entry.onErasure,
+      });
+      // An entry with an exception has rows for it, and one without has none.
+      expect(hers.except === null, `${table}'s exception`).toBe(entry.except === null);
+      if (hers.except && entry.except) {
+        const where = hers.except(jane);
+        seeded.push({ table, where, before: await count(table, where), onErasure: entry.except.onErasure });
       }
-      expect(unseeded).toEqual([]);
-
-      expect(await eraseSupporter(jane.id, "ICO-1", "jo@pauseai.uk")).toMatchObject({ notCleared: [] });
-
-      const wrong: string[] = [];
-      for (const { table, where, before, onErasure } of seeded) {
-        wrong.push(...(await wrongAfter(table, where, before, onErasure)));
+      // A table found by an address has a row under her email, and one under a number, whichever it can hold.
+      if (entry.found.by !== "address") continue;
+      if (entry.found.email && (await count(table, `t.${entry.found.email} = '${EMAIL}'`)) === 0) {
+        unseeded.push(`${table}.${entry.found.email}: no row under her email`);
       }
-      expect(wrong).toEqual([]);
-
-      // Nothing else in the database names her: only the tables the register says keep rows of hers, or aren't
-      // reached. A table that isn't in the register holds no one, so mustn't.
-      const mayName = new Set<string>(
-        personalTables()
-          .filter(([, entry]) => mayNameHer(entry.onErasure) || (entry.except && mayNameHer(entry.except.onErasure)))
-          .map(([table]) => table),
-      );
-      const every = await query<{ table: Table }>(
-        "SELECT tablename AS table FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
-      );
-      const naming: string[] = [];
-      for (const { table } of every) {
-        if (!mayName.has(table) && (await count(table, NAMES_HER)) > 0) naming.push(table);
+      const numbers = `t.${entry.found.number} IN ('${LUMA_NUMBER}', '${FORM_NUMBER}')`;
+      if (entry.found.number && (await count(table, numbers)) === 0) {
+        unseeded.push(`${table}.${entry.found.number}: no row under a number of hers`);
       }
-      expect(naming).toEqual([]);
-    },
-  );
+    }
+    expect(unseeded).toEqual([]);
+
+    expect(await eraseSupporter(jane.id, "ICO-1", "jo@pauseai.uk")).toMatchObject({ notCleared: [] });
+
+    const wrong: string[] = [];
+    for (const { table, where, before, onErasure } of seeded) {
+      wrong.push(...(await wrongAfter(table, where, before, onErasure)));
+    }
+    expect(wrong).toEqual([]);
+
+    // Nothing else in the database names her: only the tables the register says keep rows of hers, or aren't
+    // reached. A table that isn't in the register holds no one, so mustn't.
+    const mayName = new Set<string>(
+      personalTables()
+        .filter(([, entry]) => mayNameHer(entry.onErasure) || (entry.except && mayNameHer(entry.except.onErasure)))
+        .map(([table]) => table),
+    );
+    const every = await query<{ table: Table }>(
+      "SELECT tablename AS table FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
+    );
+    const naming: string[] = [];
+    for (const { table } of every) {
+      if (!mayName.has(table) && (await count(table, NAMES_HER)) > 0) naming.push(table);
+    }
+    expect(naming).toEqual([]);
+  });
 });

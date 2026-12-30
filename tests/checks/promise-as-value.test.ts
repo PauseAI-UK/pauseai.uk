@@ -8,7 +8,7 @@ import { PROMISE_AS_VALUE, typeErrors } from "../../scripts/typecheck.mjs";
 // The type check (scripts/typecheck.mjs), on a made-up file in a project of
 // its own: its refusal of a promise used where its value was meant, and how
 // it prints what it finds.
-describe("the type check", { timeout: 60_000 }, () => {
+describe("the type check", () => {
   let folder: string;
   const check = (code: string[], colour?: boolean) => {
     writeFileSync(join(folder, "made-up.ts"), code.join("\n"));
