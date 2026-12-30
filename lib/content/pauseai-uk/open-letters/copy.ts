@@ -91,10 +91,10 @@ export const openLetterCopy = {
     back: "⁂ Go to the letter",
   },
   signatories: {
-    title: "⁂ Signatories",
+    title: "Signatories",
     prominent: "Prominent signatories",
     invite: "Are you an academic, a Fellow or a public figure who supports the letter? Email",
-    named: "⁂ Signed by",
+    named: "Signed by",
     others: (n: number) => `⁂ and ${n} ${plural(n, "other", "others")}`,
   },
   about: {
