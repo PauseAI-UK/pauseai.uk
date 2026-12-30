@@ -623,7 +623,7 @@ UNION ALL
     COALESCE(u.note, f.utm_source) AS detail,
     ('/staff/supporters/import-sign-ups/previous/'::text || u.id) AS href,
     NULL::text AS status,
-    ( SELECT jsonb_agg(jsonb_build_object('event', COALESCE(v.name, g.event_id), 'status', g.status) ORDER BY v.start_at, g.event_id) AS jsonb_agg
+    ( SELECT jsonb_agg(jsonb_build_object('eventId', g.event_id, 'event', COALESCE(v.name, g.event_id), 'status', g.status) ORDER BY v.start_at, g.event_id) AS jsonb_agg
            FROM (public.form_entry_luma g
              LEFT JOIN public.luma_events v ON (((v.id = g.event_id) AND (v.org_id = g.org_id))))
           WHERE (g.entry_id = f.id)) AS luma,

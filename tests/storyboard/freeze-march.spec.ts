@@ -25,6 +25,7 @@ import { addStaffAccount, logInAsStaff, staffEmail } from "./login-steps";
 import { addLumaKeyAt, addStaffAccountAt } from "./organisation-steps";
 import type { Section } from "./report/frames";
 import { hydrated, inView, openBubble, press, scrollSettled } from "./settle";
+import { openHistory } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { addToLuma } from "@/lib/server/fixtures/flow-luma";
 import { lumaEvent } from "../luma-calendar";
@@ -84,6 +85,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   story(
     "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
   );
+  addLumaKeyAt(flowDatabase, alliance);
   await fillIn(page);
   await expect(zipCode(page)).toHaveValue("");
   await expect(zipCode(page)).not.toHaveAttribute("required");
@@ -129,6 +131,23 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await expect(contact.getByText(copy.detail.permissions.answers.text.yes)).toBeVisible();
   await expect(page.getByRole("region", { name: copy.detail.lettersTitle })).toHaveCount(0);
   await frame(page, "Jane's page");
+
+  story(
+    "Jane signs up for New York's march too, on the same form. The history on her page has both sign-ups, and says which city each was for.",
+  );
+  await chooseWhere(page, places["new-york"]);
+  await page.getByLabel(form.name).fill("Jane Smith");
+  await page.getByLabel(form.email).fill("jane.smith@example.com");
+  await page.getByRole("button", { name: form.submit, exact: true }).click();
+  await expect(note).toBeFocused();
+  await page.goto(`${addressOf(alliance)}/staff/supporters/people`);
+  await page.getByRole("link", { name: "Jane Smith" }).click();
+  await openHistory(page);
+  const history = page.getByRole("list", { name: copy.detail.activityTitle });
+  for (const id of ["freeze-new-york", "freeze-2027-02"] as const)
+    await expect(history).toContainText(copy.detail.lumaFor(copy.detail.luma.added, MARCHES[id].city));
+  await inView(history);
+  await frame(page, "Jane's history, with each march's city");
 });
 
 /** The march's page at marchtofreeze.ai, with the lozenge named `name` chosen on its form, which starts on San Francisco. */

@@ -268,7 +268,7 @@ Bad,bad,,,,,Y`,
     expect(line).toEqual({
       detail: "Camden",
       href: `/staff/supporters/import-sign-ups/previous/${id}`,
-      luma: [{ event: `The ${EVENT}`, status: "added" }],
+      luma: [{ eventId: EVENT, event: `The ${EVENT}`, status: "added" }],
       title: "paper-signup",
     });
 

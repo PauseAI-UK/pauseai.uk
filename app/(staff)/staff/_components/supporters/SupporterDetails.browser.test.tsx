@@ -1,3 +1,4 @@
+import { MARCHES } from "@/lib/marches";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { WITHOUT_EVENTS } from "@/tests/organisations";
 import { describe, expect, it } from "vitest";
@@ -749,7 +750,7 @@ describe("SupporterDetails, a march sign-up", () => {
     detail: "nl",
     href: null,
     status: null,
-    luma: [{ event: "March Against AI Extinction", status: "skipped" as const }],
+    luma: [{ eventId: "evt-march", event: "March Against AI Extinction", status: "skipped" as const }],
   };
 
   it("says the form in the history, the link they came by and what Luma said, where there's either", async () => {
@@ -769,8 +770,8 @@ describe("SupporterDetails, a march sign-up", () => {
               ...entry,
               detail: null,
               luma: [
-                { event: "PauseCon Saturday", status: "added" },
-                { event: "PauseCon Sunday", status: "failed" },
+                { eventId: "evt-saturday", event: "PauseCon Saturday", status: "added" },
+                { eventId: "evt-sunday", event: "PauseCon Sunday", status: "failed" },
               ],
             },
           ],
@@ -792,6 +793,46 @@ describe("SupporterDetails, a march sign-up", () => {
       `${copy.detail.kinds["form-entry"]} ${copy.sources["paper-signup"]} · Flyering`,
       `${copy.detail.kinds["form-entry"]} ${copy.sources["bulk-upload"]} · Sign-ups from pauseai.info`,
       `${form} · ${copy.detail.luma.added} · ${copy.detail.luma.failed}`,
+    ]);
+  });
+});
+
+describe("SupporterDetails, which march a sign-up was for", () => {
+  const copy = supportersCopy.supporters;
+  const newYork = MARCHES["freeze-new-york"];
+
+  it("names the march's city with what Luma said, and no city for an event that's no march or a form that isn't one's", async () => {
+    const entry = {
+      source: "march-2027-02",
+      at: new Date("2026-12-30T10:26:00Z"),
+      kind: "form-entry" as const,
+      title: "march-2027-02",
+      campaignTitle: null,
+      detail: null,
+      href: null,
+      status: null,
+      luma: [{ eventId: newYork.lumaEventId, event: "March to Freeze AI: NYC", status: "added" as const }],
+    };
+    const social = [{ eventId: "evt-pub-social", event: "Pub social", status: "added" as const }];
+    await render(
+      <SupporterDetails
+        organisation={PAUSEAI_UK_ORGANISATION}
+        supporter={{
+          ...exampleMemberDetails,
+          activity: [entry, { ...entry, luma: social }, { ...entry, title: "paper-signup" }],
+        }}
+      />,
+    );
+    openHistory();
+    const lines = page
+      .getByRole("list", { name: copy.detail.activityTitle })
+      .getByRole("listitem")
+      .all()
+      .map((item) => item.element().textContent!.split(" · ").slice(1).join(" · "));
+    expect(lines).toEqual([
+      copy.detail.lumaFor(copy.detail.luma.added, newYork.city),
+      copy.detail.luma.added,
+      copy.detail.luma.added,
     ]);
   });
 });

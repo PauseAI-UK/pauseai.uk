@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { MARCHES, marchAt, marchDates, marchNamed, marchNameOf, marchSaid, marchTitle, type March } from "./marches";
+import {
+  MARCHES,
+  marchAt,
+  marchDates,
+  marchNamed,
+  marchNameOf,
+  marchOfEvent,
+  marchSaid,
+  marchTitle,
+  type March,
+} from "./marches";
 import { PAUSEAI_UK_ORGANISATION } from "./organisations";
 
 const all: March[] = Object.values(MARCHES);
@@ -114,6 +124,11 @@ describe("the marches", () => {
         expect(other.organisation).toBe(one.organisation);
         expect(other.signup).toEqual(one.signup);
       }
+  });
+
+  it("finds the march a Luma event is", () => {
+    for (const one of all) expect(marchOfEvent(one.lumaEventId)).toBe(one);
+    expect(marchOfEvent("evt-pub-social")).toBeUndefined();
   });
 
   it("gives a British date's day its English ending", () => {

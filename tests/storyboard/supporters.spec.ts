@@ -25,7 +25,7 @@ import {
 } from "./login-steps";
 import { importPoliticians } from "./politician-steps";
 import { postComplaint } from "./postmark-steps";
-import { followLuma, importCivicrm, importLuma } from "./supporter-steps";
+import { followLuma, importCivicrm, importLuma, openHistory } from "./supporter-steps";
 import { fakeTurnstile } from "./turnstile-steps";
 import { BASE, expect, madeUpAddress, frame, story, test } from "./fixtures";
 import { inView, openBubble, openGroup, reload } from "./settle";
@@ -82,11 +82,6 @@ function said(reason: Reason, source: string, topic?: Topic): string {
 /** Opens everything we hold of a supporter, folded at the foot of their page, with the erase button at its end. */
 async function openEverything(page: Page) {
   await page.locator("summary", { has: page.getByRole("heading", { name: copy.detail.everythingTitle }) }).click();
-}
-
-/** Opens a supporter's history, folded at the foot of their page. */
-async function openHistory(page: Page) {
-  await page.locator("summary", { has: page.getByRole("heading", { name: copy.detail.activityTitle }) }).click();
 }
 
 test("Without Supporters", async ({ page, flowDatabase }) => {

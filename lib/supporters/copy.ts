@@ -371,6 +371,8 @@ export const supportersCopy = {
         "not-configured": "not sent to Luma",
         failed: "Luma failed",
       } satisfies Record<RegisteringStatus, string>,
+      // What Luma said of a march's sign-up, with the march's city.
+      lumaFor: (said: string, city: string) => `${said} for ${city}`,
       // A registration's status, shown only when it isn't approved. Partial, as an approved one says nothing more,
       // which `registered` stands for where a cell needs words.
       statuses: {

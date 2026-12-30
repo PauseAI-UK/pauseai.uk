@@ -8,6 +8,7 @@ import { postalCodeWords } from "@/lib/postal-codes";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
 import { countryMap } from "@/lib/supporters/country-map";
+import { marchOfEvent } from "@/lib/marches";
 import { formOf } from "@/lib/supporters/forms";
 import { SIGNUP_KIND, SIGNUP_KINDS } from "@/lib/supporters/signup-csv";
 import { dayOnly, eventsCounted, eventsOf, registrationStatus, supporterShows } from "@/lib/supporters/supporters";
@@ -203,15 +204,20 @@ function Subject({ item }: { item: SupporterActivity }) {
   }
   if (item.kind === "form-entry") {
     // The form, then the link they came by and what Luma said for each event, where there's either.
-    // Each event has a line of its own once the import copies their registration, so it isn't named here.
+    // Each event has a line of its own once the import copies their registration, so it isn't named here. A
+    // march's city is, as the marches in one country can share a form, whose name doesn't say which it was.
     // An uploaded entry's detail is its upload's note, in staff's own words.
+    const form = formOf(item.title);
     const uploaded = SIGNUP_KINDS.some((kind) => SIGNUP_KIND[kind].form === item.title);
     const detail = item.detail && (uploaded ? item.detail : copy.detail.cameFrom(item.detail));
-    const lumaSaid = (item.luma ?? []).map(({ status }) => copy.detail.luma[status]);
+    const lumaSaid = (item.luma ?? []).map(({ eventId, status }) => {
+      const march = form?.march && marchOfEvent(eventId);
+      return march ? copy.detail.lumaFor(copy.detail.luma[status], march.city) : copy.detail.luma[status];
+    });
     const said = [detail, ...lumaSaid].filter(Boolean).join(" · ");
     return (
       <>
-        {formOf(item.title)?.name ?? item.title}
+        {form?.name ?? item.title}
         {said && <Muted> · {said}</Muted>}
       </>
     );

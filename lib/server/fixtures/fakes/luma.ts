@@ -3,7 +3,7 @@ import lumaFuture from "../luma-calendar-future.json";
 import lumaPast from "../luma-calendar-past.json";
 import lumaGuests from "../luma-guests.json";
 import lumaContacts from "../luma-contacts.json";
-import { MARCHES, type March } from "@/lib/marches";
+import { marchOfEvent } from "@/lib/marches";
 import { now } from "@/lib/now";
 import { addGuests, addWebhook, flowLuma } from "../flow-luma";
 import { wholeLumaEvent, wholeLumaGuest } from "../luma-shapes";
@@ -227,7 +227,7 @@ export const lumaFake: Fake = ({ hostname, pathname, searchParams }, init, scope
     // has an empty name, and is an evening in London. Over either is what the
     // test says its page says (flow-luma.ts).
     const eventId = searchParams.get("event_api_id") ?? "";
-    const march = Object.values<March>(MARCHES).find((one) => one.lumaEventId === eventId);
+    const march = marchOfEvent(eventId);
     const evening = {
       name: "",
       start_at: "2026-11-20T18:00:00.000Z",

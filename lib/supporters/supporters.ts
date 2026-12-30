@@ -171,8 +171,8 @@ export type SupporterActivity = {
   href: string | null;
   /** A letter's status; null for every other kind. */
   status: string | null;
-  /** For a form entry, each event it registered them on, by name, with what Luma said; null for none, and every other kind. */
-  luma?: { event: string; status: RegisteringStatus }[] | null;
+  /** For a form entry, each event it registered them on, by its Luma ID and name, with what Luma said; null for none, and every other kind. */
+  luma?: { eventId: string; event: string; status: RegisteringStatus }[] | null;
   /** A letter's ID, for a link to it; null for every other kind. */
   letterId?: number | null;
   /** When the event starts, for a registration or hosting, where the supporter's page reads it; null for an event no longer copied. */
