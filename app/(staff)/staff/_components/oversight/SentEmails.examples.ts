@@ -1,7 +1,7 @@
 import { staffHref } from "@/lib/staff-links";
 import type { SentEmail } from "@/lib/oversight/sent-emails.server";
 
-// Fake rows of the sent emails page, for its tests and the gallery.
+// Fake rows of the sent messages page, for its tests and the gallery.
 
 const SENT_ROW: SentEmail = {
   id: 1,
@@ -11,7 +11,7 @@ const SENT_ROW: SentEmail = {
   address: "polly.placeholder.mp@parliament.uk",
   outcome: "sent",
   problem: null,
-  backend: "gmail",
+  provider: "gmail",
   fromAddress: "write.to+jane.smith@pauseai.uk",
   subject: "Request to support the bill",
   letterId: 7,
@@ -22,7 +22,7 @@ const SENT_ROW: SentEmail = {
   from: { name: "Jane Smith", href: staffHref.supporter(5) },
 };
 
-/** Each kind of row: a letter; one bounced, with a supporter's name but no link; an imported mailing's; a sign-in. */
+/** Each kind of row: a letter; one bounced, with a supporter's name but no link; an imported mailing's; a sign-in; a text. */
 export const exampleSentEmails: SentEmail[] = [
   SENT_ROW,
   {
@@ -30,7 +30,7 @@ export const exampleSentEmails: SentEmail[] = [
     id: 2,
     outcome: "bounced",
     problem: "hard",
-    backend: "postmark",
+    provider: "postmark",
     from: { name: "Sam Brown", href: null },
   },
   {
@@ -51,13 +51,28 @@ export const exampleSentEmails: SentEmail[] = [
     purpose: "staff-login",
     address: "jo@pauseai.uk",
     fromAddress: "noreply@pauseai.uk",
-    backend: "postmark",
+    provider: "postmark",
     subject: "Confirm sign in",
     letterId: null,
     letterHref: null,
     campaignHref: null,
     mailingHref: null,
     to: null,
+    from: null,
+  },
+  {
+    ...SENT_ROW,
+    id: 5,
+    purpose: "broadcast",
+    address: "+447700900123",
+    fromAddress: "+447700900000",
+    provider: "whatsapp",
+    subject: null,
+    letterId: null,
+    letterHref: null,
+    campaignHref: null,
+    mailingHref: null,
+    to: { name: "Jane Smith", href: staffHref.supporter(5) },
     from: null,
   },
 ];

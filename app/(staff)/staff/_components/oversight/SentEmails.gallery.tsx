@@ -15,11 +15,11 @@ export const sentEmailsGallery: Example[] = [
           <StaffPage as="div">
             <SentEmails
               emails={exampleSentEmails}
-              total={4}
+              total={5}
               pages={1}
               page={1}
               pageSize={100}
-              search={{ q: "", purpose: [], outcome: [], backend: [], link: [], sort: "", dir: "", page: "" }}
+              search={{ q: "", purpose: [], outcome: [], provider: [], link: [], sort: "", dir: "", page: "" }}
             />
           </StaffPage>
         ),

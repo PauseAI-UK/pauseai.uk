@@ -140,7 +140,7 @@ function untrue(schema: Schema, register: Record<string, PersonalRows>): string[
     const columns = (schema.tables.get(table) ?? []).map((column) => column.name);
     const wrong = [
       ...unblankable(schema, table, onErasure),
-      ...(except ? unblankable(schema, table, except.onErasure) : []),
+      ...except.flatMap((each) => unblankable(schema, table, each.onErasure)),
     ];
     if (found.by === "address") {
       const named = [found.email, found.number].filter((column) => column !== null);
@@ -242,7 +242,7 @@ describe("the tables that hold something of a supporter", () => {
       holds: "",
       found,
       onErasure,
-      except: null,
+      except: [],
     });
     // As the schema has it: a signature's address is found and deleted, and a pledge goes with its person.
     expect(
@@ -258,7 +258,7 @@ describe("the tables that hold something of a supporter", () => {
         people: entry({ by: "hand", how: "" }, { rows: "kept", why: "" }),
         signatures: {
           ...entry({ by: "cascade", from: "people", column: "person_id" }, { rows: "blanked", columns: ["email"] }),
-          except: { which: "", onErasure: { rows: "blanked", columns: ["person_id", "name"] } },
+          except: [{ which: "", onErasure: { rows: "blanked", columns: ["person_id", "name"] } }],
         },
       }),
     ).toEqual([

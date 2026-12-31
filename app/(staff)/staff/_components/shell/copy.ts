@@ -33,7 +33,7 @@ export const shellCopy = {
       "outreach/conferences": "Conferences",
       "outreach/press": "Press",
       "admin/scheduled-jobs": "Scheduled jobs",
-      "admin/sent-emails": "Sent emails",
+      "admin/sent-emails": "Sent messages",
       "admin/audit-log": "Audit log",
       "admin/errors": "Errors",
       "admin/accounts": "Staff accounts",

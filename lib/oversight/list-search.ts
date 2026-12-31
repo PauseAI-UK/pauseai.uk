@@ -66,7 +66,7 @@ export const SENT_EMAILS_LIST = defineStaffList({
     q: "one",
     purpose: "many",
     outcome: "many",
-    backend: "many",
+    provider: "many",
     link: "many",
     sort: "one",
     dir: "one",
@@ -76,11 +76,11 @@ export const SENT_EMAILS_LIST = defineStaffList({
     q: "typed",
     purpose: Object.keys(oversightCopy.sentEmails.purposes),
     outcome: Object.keys(oversightCopy.sentEmails.outcomes),
-    backend: Object.keys(oversightCopy.sentEmails.backends),
+    provider: Object.keys(oversightCopy.sentEmails.providers),
     link: SENT_EMAIL_LINKS,
   },
   sorts: {
-    columns: { when: "desc", what: "asc", to: "asc", from: "asc", backend: "asc", subject: "asc", outcome: "asc" },
+    columns: { when: "desc", what: "asc", to: "asc", from: "asc", provider: "asc", subject: "asc", outcome: "asc" },
     fallback: "when",
   },
 });
@@ -97,7 +97,7 @@ export function sentEmailsSearch(params: GivenParams): SentEmailsSearch & {
   const search = SENT_EMAILS_LIST.read(params);
   const [purposes, notPurposes] = anyAndNone(search.purpose, (values) => values);
   const [outcomes, notOutcomes] = anyAndNone(search.outcome, (values) => values);
-  const [backends, notBackends] = anyAndNone(search.backend, (values) => values);
+  const [providers, notProviders] = anyAndNone(search.provider, (values) => values);
   const [links, notLinks] = anyAndNone(search.link, (values) => among(values, SENT_EMAIL_LINKS));
   return {
     ...search,
@@ -106,9 +106,9 @@ export function sentEmailsSearch(params: GivenParams): SentEmailsSearch & {
       sort: SENT_EMAILS_LIST.sort(search),
       purpose: purposes,
       outcome: outcomes,
-      backend: backends,
+      provider: providers,
       link: links,
-      not: notOf({ purpose: notPurposes, outcome: notOutcomes, backend: notBackends, link: notLinks }),
+      not: notOf({ purpose: notPurposes, outcome: notOutcomes, provider: notProviders, link: notLinks }),
       page: pageNumber(search.page),
     },
   };
