@@ -186,7 +186,7 @@ async function textAnswer(
   answerId: number,
 ): Promise<AnswerSend | undefined> {
   const of = { kind: "answer", id: answerId } as const;
-  const result = await textsBy(provider).sendWords(reply.to, toText(doc), "broadcast-answer", of);
+  const result = (await textsBy(provider).sendWords(reply.to, toText(doc), "broadcast-answer", of))?.result;
   return result?.sent ? { sent: true, gmailId: null } : result;
 }
 

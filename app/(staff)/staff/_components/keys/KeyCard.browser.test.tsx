@@ -161,7 +161,7 @@ describe("KeyCard's help", () => {
     }
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.find, "list") }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.help.keys["luma-webhook"].find, "list") }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
     await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
     await expect.element(page.getByText(unmarked(keysCopy.help.keys.luma.steps[0]))).toBeVisible();
@@ -246,7 +246,7 @@ describe("Postmark's card", () => {
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress }).last()).toBeVisible();
     await page.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }).click();
     await expect
-      .element(page.getByRole("link", { name: partWords(keysCopy.outside.postmark.find, "list") }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.help.keys["postmark-webhook"].find, "list") }).first())
       .toHaveAttribute("href", "https://account.postmarkapp.com/servers");
   });
 });

@@ -208,7 +208,7 @@ async function answerStop(
         )
       : [];
     const of = answer ? ({ kind: "answer", id: answer.id } as const) : null;
-    const result = await textsBy(provider).sendWords(number, words, "broadcast-answer", of);
+    const result = (await textsBy(provider).sendWords(number, words, "broadcast-answer", of))?.result;
     if (result?.sent) {
       if (answer)
         await query("UPDATE broadcast_answers SET status = 'sent', sent_at = now() WHERE id = $1", [answer.id]);

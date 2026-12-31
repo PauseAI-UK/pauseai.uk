@@ -279,7 +279,8 @@ export type EmailProvider = ProviderBase & { send: SendMessage };
  * WhatsApp template not approved; sends a test of a
  * written broadcast, with the fields of the person it's for, or nothing
  * where it can't; says our number its texts go from, if it can be had now;
- * sends words of our own, as `of`, for `purpose`; and puts an emoji on a
+ * sends words of our own, as `of`, for `purpose`, saying with what became
+ * of them the provider's code for a refusal; and puts an emoji on a
  * text of theirs, by its ID, or takes ours away with none, where it takes
  * emoji at all. Each send answers undefined where it can't send now,
  * having asked it nothing. Every send is kept in the send log (textSent).
@@ -288,9 +289,12 @@ export type TextProvider = ProviderBase & {
   copies(broadcastId: number): Promise<TextCopies | "not-ready">;
   test(broadcast: WrittenBroadcast, values: MailingRecipientValues, to: string): Promise<ChannelResult | undefined>;
   ourNumber(): Promise<string | null>;
-  sendWords(to: string, words: string, purpose: Purpose, of: SendOf): Promise<ChannelResult | undefined>;
+  sendWords(to: string, words: string, purpose: Purpose, of: SendOf): Promise<WordsSent | undefined>;
   react: ((to: string, messageId: string, emoji: string, of: SendOf) => Promise<ChannelResult | undefined>) | null;
 };
+
+/** What became of words of our own sent as a text, and the provider's code for a refusal. */
+export type WordsSent = { result: ChannelResult; code: number | null };
 
 /** What a provider on each channel does. */
 type ProviderOn = { email: EmailProvider; text: TextProvider };
@@ -344,7 +348,8 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
       const backend = await textBackend();
       if (!backend) return undefined;
       const text = { purpose, from: backend.number.number, to, of };
-      return (await textSent(text, () => sendText(backend.keys, backend.number.id, to, words))).result;
+      const { result, code } = await textSent(text, () => sendText(backend.keys, backend.number.id, to, words));
+      return { result, code };
     },
     react: async (to, messageId, emoji, of) => {
       const backend = await textBackend();

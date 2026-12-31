@@ -133,13 +133,16 @@ export function postmarkWebhookAddress(organisation: Organisation): string {
 }
 
 /**
- * Where an admin finds an outside service's keys: Luma's list of the
- * calendars they manage, and Postmark's of the account's servers, to
- * choose the organisation's among; and Meta's Business settings, with its
- * system users and WhatsApp accounts.
+ * Where an admin finds each key: Luma's list of the calendars they manage,
+ * and Postmark's of the account's servers, to choose the organisation's
+ * among; Meta's Business settings, with its system users, for WhatsApp's
+ * token; and Meta's list of apps, whose API Setup shows the account's ID.
  */
-export const KEYS_FOUND_AT: Record<OutsideWithKeys, string> = {
+export const KEYS_FOUND_AT: Record<KeyService, string> = {
   luma: "https://luma.com/home/calendars",
+  "luma-webhook": "https://luma.com/home/calendars",
   postmark: "https://account.postmarkapp.com/servers",
+  "postmark-webhook": "https://account.postmarkapp.com/servers",
   whatsapp: "https://business.facebook.com/settings/",
+  "whatsapp-account": "https://developers.facebook.com/apps/",
 };

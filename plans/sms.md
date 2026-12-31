@@ -81,7 +81,7 @@ Each feature is a field in the provider's entry, so the writer has no `if` for S
 
 ### The waiting room
 
-The waiting room stays WhatsApp's alone: only an organisation whose texts go by WhatsApp can have it, as it sends a WhatsApp community's link. Where it shares code with texts (finding our number, sending staff's answers, being handed replies by WhatsApp's webhook), it calls WhatsApp's own module directly rather than going through the contract. Its community link, its public page and `waiting_room_links` are WhatsApp's too, and the contract has nothing about them.
+The waiting room stays WhatsApp's alone: only an organisation whose texts go by WhatsApp can have it, as it sends a WhatsApp community's link. It sends through the contract like every other text, naming WhatsApp as its provider: finding our number and sending its messages and staff's answers go through WhatsApp's entry, so each is kept in the send log and nothing in it calls WhatsApp itself. Its community link, its public page and `waiting_room_links` are WhatsApp's too, and the contract has nothing about them.
 
 ### What else changes
 

@@ -126,10 +126,10 @@ function Source({ view, organisation }: { view: KeyView; organisation: Organisat
 
 /**
  * A key's name, with an "i" beside it that opens how to get it: where to go
- * on its service, linked to the list to choose the organisation's from;
+ * on its service for this key, linked to the list to choose the organisation's from;
  * then what to do there, a step each.
  */
-function KeyName({ outside, service }: { outside: OutsideWithKeys; service: KeyService }) {
+function KeyName({ service }: { service: KeyService }) {
   const { help } = keysCopy;
   const id = `keys-help-${service}`;
   return (
@@ -144,8 +144,8 @@ function KeyName({ outside, service }: { outside: OutsideWithKeys; service: KeyS
         <ol className={styles.steps}>
           <li>
             <Marked
-              words={keysCopy.outside[outside].find}
-              parts={{ list: (words) => <ExternalLink href={KEYS_FOUND_AT[outside]}>{words}</ExternalLink> }}
+              words={help.keys[service].find}
+              parts={{ list: (words) => <ExternalLink href={KEYS_FOUND_AT[service]}>{words}</ExternalLink> }}
             />
           </li>
           {help.keys[service].steps.map((step) => (
@@ -295,7 +295,7 @@ export default function KeyCard({
               />
             }
           >
-            <KeyName outside={outside} service={view.service} />
+            <KeyName service={view.service} />
           </Row>
         ))}
       </Rows>

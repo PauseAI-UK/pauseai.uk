@@ -216,16 +216,14 @@ describe("sending a message", () => {
 /**
  * What may call WhatsApp's API (lib/server/outside-services/whatsapp.server.ts):
  * WhatsApp's own modules, which its entry in COPY_PROVIDERS and its webhook
- * use; the waiting room, which is WhatsApp's alone, as it sends a WhatsApp
- * community's link; WhatsApp's alerts to staff, which link to WhatsApp
- * Manager; and the Keys page, which asks each service with its key.
- * Everything else asks a text provider by its entry, so texts by another
- * provider need nothing changed there.
+ * use; WhatsApp's alerts to staff, which link to WhatsApp Manager; and the
+ * Keys page, which asks each service with its key. Everything else asks a
+ * text provider by its entry, so texts by another provider need nothing
+ * changed there, and the waiting room, which is WhatsApp's alone, names it.
  */
 const CALLS_WHATSAPP = [
   /^lib\/broadcasts\/whatsapp-[a-z-]+\.server\.ts$/,
   /^lib\/broadcasts\/providers\.server\.ts$/,
-  /^lib\/broadcasts\/waiting-room[a-z-]*\.server\.ts$/,
   /^lib\/broadcasts\/broadcast-notifications\.server\.ts$/,
   /^lib\/keys\/checks\.server\.ts$/,
 ];

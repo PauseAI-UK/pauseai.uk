@@ -1,5 +1,5 @@
 import "server-only";
-import { textBackend, textSenderNumber } from "./providers.server";
+import { textsBy } from "./providers.server";
 import type { KeptWords } from "./text-reports.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { now } from "@/lib/now";
@@ -7,7 +7,6 @@ import type { PhoneNumber } from "@/lib/phone";
 import type { ProviderOf } from "@/lib/providers";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
-import { sendText } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { addFormEntry } from "@/lib/supporters/form-entries.server";
 import { checkDoc, isBlank, toText } from "@/lib/letters/format";
@@ -29,7 +28,6 @@ import { rowId } from "@/lib/list-params";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { SITE_ACTOR } from "./broadcasts";
 import { receiptOf, type Receipt } from "./receipts";
-import { textSent } from "./whatsapp-texts.server";
 
 // The waiting room (docs/concepts/broadcasts.md, "The waiting room"): a message
 // asking to join, from a number we don't have in it, starts a chat, and our
@@ -124,7 +122,7 @@ export async function communityLink(): Promise<CommunityLink | undefined> {
  * None while it's closed.
  */
 export async function joiningNumber(): Promise<string | undefined> {
-  const [number, link] = await Promise.all([textSenderNumber(), communityLink()]);
+  const [number, link] = await Promise.all([textsBy(WAITING_ROOM_TEXTS).ourNumber(), communityLink()]);
   return number && link ? number : undefined;
 }
 
@@ -155,24 +153,19 @@ async function say(person: Row, words: string, by = SITE_ACTOR): Promise<Said> {
     [person.id],
   );
   if (!theirsAt || !inWindow(WAITING_ROOM_TEXTS, theirsAt)) return { sent: false, reason: "window" };
-  const backend = await textBackend();
-  if (!backend) return { sent: false, reason: "failed" };
   const [kept] = await query<{ id: number }>(
     `INSERT INTO waiting_room_messages (person_id, at, ours, body, sent_by)
      VALUES ($1, $2, true, $3, $4) RETURNING id::int AS id`,
     [person.id, now(), words, by.toLowerCase()],
   );
-  const text = {
-    purpose: "waiting-room",
-    from: backend.number.number,
-    to: person.number,
-    of: { kind: "waiting-room", id: kept.id },
-  } as const;
-  const { result, code } = await textSent(text, () => sendText(backend.keys, backend.number.id, person.number, words));
-  if (result.sent) return { sent: true, id: kept.id };
+  const of = { kind: "waiting-room", id: kept.id } as const;
+  const sent = await textsBy(WAITING_ROOM_TEXTS).sendWords(person.number, words, "waiting-room", of);
+  if (sent?.result.sent) return { sent: true, id: kept.id };
   await query("DELETE FROM waiting_room_messages WHERE id = $1", [kept.id]);
-  // One whose send broke off is reported by its send (textSent).
-  if (result.why !== "may-have-gone") problem(waitingRoomProblems.notSent({ code: code ?? 0 }));
+  // Nothing went where it couldn't send now; one whose send broke off is reported by its send (textSent).
+  if (sent && !sent.result.sent && sent.result.why !== "may-have-gone") {
+    problem(waitingRoomProblems.notSent({ code: sent.code ?? 0 }));
+  }
   return { sent: false, reason: "failed" };
 }
 
