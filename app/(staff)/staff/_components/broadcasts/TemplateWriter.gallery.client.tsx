@@ -7,7 +7,6 @@ import { broadcastActions } from "./BroadcastWriter.gallery.client";
 import { exampleBroadcastData, exampleBroadcastText, exampleTextWords } from "./BroadcastWriter.examples";
 import TemplateWriter from "./TemplateWriter";
 import { useTemplateWriter, type TemplateActions } from "./useTemplateWriter";
-import { TEXT_PROVIDERS } from "@/lib/providers";
 
 function Wired({
   written,
@@ -30,7 +29,7 @@ function Wired({
   return (
     <TemplateWriter
       text={text}
-      offers={TEXT_PROVIDERS.whatsapp.writer}
+      provider="whatsapp"
       draftTemplate={undefined}
       data={exampleBroadcastData}
       restored={0}

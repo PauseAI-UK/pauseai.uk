@@ -30,7 +30,7 @@ import { EMPTY_MAILING_DOC, isBlankMailing } from "@/lib/mailings/doc";
 import { now } from "@/lib/now";
 import { broadcastSenderOf } from "@/lib/organisations";
 import { phoneWords } from "@/lib/phone";
-import { byChannel, writerOffers } from "@/lib/providers";
+import { byChannel } from "@/lib/providers";
 import { staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Channel } from "@/lib/supporters/contact-permissions";
@@ -235,7 +235,7 @@ export default function BroadcastWriter({
       writeCard: (
         <TemplateWriter
           text={text}
-          offers={writerOffers(values.provider)}
+          provider={values.provider}
           draftTemplate={draft.template?.id}
           data={data}
           restored={restored}

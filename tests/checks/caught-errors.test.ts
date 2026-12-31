@@ -91,13 +91,13 @@ const OWN_CATCHES = [
   // Forgets the number it kept as well as reporting, so the next to need it asks WhatsApp again.
   "lib/broadcasts/providers.server.ts",
   // Sending words for approval reads WhatsApp's reason from the error, and covers keeping the template's ID here.
-  "lib/broadcasts/drafts.server.ts",
+  "lib/broadcasts/whatsapp-approval.server.ts",
   // Whatever is thrown, a copy that didn't go is put back, and one that may have gone is failed, never sent twice.
   "lib/broadcasts/sending.server.ts",
   // Says a text whose send threw may have gone, as WhatsApp may have taken it before the request broke off.
   "lib/broadcasts/whatsapp-texts.server.ts",
-  // Answering a stop covers our database and a text WhatsApp didn't take: the stop is kept whatever fails.
-  "lib/broadcasts/whatsapp-webhooks.server.ts",
+  // Answering a stop covers our database and a text its provider didn't take: the stop is kept whatever fails.
+  "lib/broadcasts/text-reports.server.ts",
   // Reads the error to say what became of an email: blocked, to try later, failed, or possibly gone.
   "lib/email/email.server.ts",
   // Disconnects an account whose token Google revoked, by the error, and throws it on.

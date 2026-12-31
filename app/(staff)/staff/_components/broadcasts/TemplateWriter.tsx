@@ -35,7 +35,7 @@ import TextTop from "./TextTop";
 import TextVersions from "./TextVersions";
 import TwoVariants from "./TwoVariants";
 import type { TemplateWriting } from "./useTemplateWriter";
-import type { TextFeatures } from "@/lib/providers";
+import { writerOffers, type Provider } from "@/lib/providers";
 
 const copy = broadcastsCopy.broadcastPages;
 
@@ -190,14 +190,14 @@ type WordsShown = "editor" | "fixed" | "none";
  */
 export default function TemplateWriter({
   text,
-  offers,
+  provider,
   draftTemplate,
   data,
   restored,
 }: {
   text: TemplateWriting;
-  /** What the broadcast's text provider has, which the writer offers (writerOffers). */
-  offers: TextFeatures;
+  /** What sends the broadcast, a text provider, whose features the writer offers (writerOffers). */
+  provider: Provider;
   /** The template the draft has saved, by its ID, which its uses count. */
   draftTemplate: number | undefined;
   data: Pick<BroadcastWriterData, "templates" | "conditions" | "fields" | "count">;
@@ -209,6 +209,7 @@ export default function TemplateWriter({
   const wordsLabel = useId();
   const { template, stands, reviewing, writingNew, written, side } = text;
   const { textVersion } = written;
+  const offers = writerOffers(provider);
   const { waiting } = stands.except;
   const fields = wordsOf(data.fields);
   // The variant open: the default one is the only one till there's a conditional one.

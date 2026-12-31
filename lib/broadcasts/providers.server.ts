@@ -38,7 +38,6 @@ import type { SendOf } from "@/lib/email/sends.server";
 import type { MailingRecipientValues } from "@/lib/mailings/doc";
 import { whatsAppCopies, whatsAppTest, type SendTemplate, type TextCopies } from "./whatsapp-broadcasts.server";
 import type { WrittenBroadcast } from "./written.server";
-import { checkTemplates } from "./whatsapp-templates.server";
 
 // What each provider does (PROVIDERS, lib/providers.ts, says what each is):
 // whether it can send, how many and how fast, sending a broadcast's copy,
@@ -276,9 +275,7 @@ type ProviderBase = {
 export type EmailProvider = ProviderBase & { send: SendMessage };
 
 /**
- * A provider of texts: it learns, before each sending, what it has decided
- * of what it was asked to make ready, as WhatsApp of our templates; it
- * gets a broadcast's texts ready to send, or says they aren't, as a
+ * A provider of texts: it gets a broadcast's texts ready to send, or says they aren't, as a
  * WhatsApp template not approved; sends a test of a
  * written broadcast, with the fields of the person it's for, or nothing
  * where it can't; says our number its texts go from, if it can be had now;
@@ -288,7 +285,6 @@ export type EmailProvider = ProviderBase & { send: SendMessage };
  * having asked it nothing. Every send is kept in the send log (textSent).
  */
 export type TextProvider = ProviderBase & {
-  beforeSending(): Promise<void>;
   copies(broadcastId: number): Promise<TextCopies | "not-ready">;
   test(broadcast: WrittenBroadcast, values: MailingRecipientValues, to: string): Promise<ChannelResult | undefined>;
   ourNumber(): Promise<string | null>;
@@ -340,7 +336,6 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     // A number not on WhatsApp is kept here (unreachable_numbers), and WhatsApp has no list to lift it from.
     unsuppress: null,
     applyRefusal: refusedBy("whatsapp"),
-    beforeSending: () => checkTemplates(),
     copies: (broadcastId) => whatsAppCopies(broadcastId, sendWhatsAppTemplate),
     test: (broadcast, values, to) =>
       whatsAppTest(broadcast, values, to, async () => Boolean(await textBackend()), sendWhatsAppTemplate),
