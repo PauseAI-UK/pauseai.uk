@@ -120,14 +120,14 @@ export const keysCopy = {
         find: "On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
         steps: [
           "Under **Users**, open **System users**, and choose this organisation's.",
-          "⁂ Make sure its **Assigned assets** include the app, with **Manage app**, and both this organisation's WhatsApp account and its Messaging account.",
-          "⁂ Press **Generate token**, choose the app, set the expiry to **Never**, tick **business_management**, **whatsapp_business_management** and **whatsapp_business_messaging**, and set the token here. Meta shows a token only once.",
+          "Make sure its **Assigned assets** include the app, with **Manage app**, and both this organisation's WhatsApp account and its Messaging account.",
+          "Press **Generate token**, choose the app, set the expiry to **Never**, tick **business_management**, **whatsapp_business_management** and **whatsapp_business_messaging**, and set the token here. Meta shows a token only once.",
         ],
       },
       "whatsapp-account": {
         name: "How to get WhatsApp's account ID",
-        find: "⁂ On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
-        steps: ["⁂ Under **Accounts**, open **Messaging accounts**, choose this organisation's, and set its ID here."],
+        find: "On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
+        steps: ["Under **Accounts**, open **Messaging accounts**, choose this organisation's, and set its ID here."],
       },
     } satisfies Record<KeyService, { name: string; find: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.

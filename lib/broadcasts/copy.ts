@@ -335,7 +335,7 @@ export const broadcastsCopy = {
       "too-many-buttons": "A text can have three buttons at most.",
       "buttons-mixed": "A text's buttons must all be reply buttons, or all link buttons.",
       "no-picture": "Choose the picture the header shows.",
-      "too-long": "⁂ Shorten the text to 1,024 characters or fewer.",
+      "too-long": "Shorten the text to 1,024 characters or fewer.",
       "not-connected": "The Gmail inbox it's sent from isn't connected.",
       "too-slow": "That's too many to send before it stops trying. Send it to fewer people, or keep trying for longer.",
       "no-number": "No WhatsApp number is configured, so texts can't be sent.",
