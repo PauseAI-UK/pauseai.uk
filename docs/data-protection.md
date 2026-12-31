@@ -181,7 +181,7 @@ about our campaigns.
 - the box, consent to hear from us;
 - Article 9(2)(d) for the political opinion signing up shows (below).
 
-**Where:** `form_entries` (`march-2026-11`, `march-freeze`, `march-2027-04`,
+**Where:** `form_entries` (`march-2026-11`, `march-freeze`,
 `march-interest`), `form_entry_luma`.
 
 **Kept:** Until erased on request.
@@ -1170,7 +1170,7 @@ which the line by the form's button says, so signing up is their consent.
 Nobody's details are passed to another group: when a march is set up near
 someone, March to Freeze AI tells them itself.
 
-**Where:** `form_entries` (`march-freeze`, `march-2027-02`, `march-interest`), `form_entry_luma`.
+**Where:** `form_entries` (`march-freeze`, `march-interest`), `form_entry_luma`.
 
 #### Paper sign-ups
 

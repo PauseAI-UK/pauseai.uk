@@ -8,7 +8,9 @@ import {
   useDatabaseUpTo,
   useTestDatabase,
 } from "@/tests/database";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { addFormEntry } from "./form-entries.server";
 import { getSupporter, linkSupporters } from "./records.server";
 import { phoneNumber } from "@/lib/phone";
@@ -346,10 +348,14 @@ describeWithDatabase("migration 0044_form_entry_luma", () => {
 describeWithDatabase("migration 0175_forms", () => {
   const db = useDatabaseUpTo("0174");
 
-  /** Every consent answer, with a letter from before pauseai.info's form had a box under the form it was kept as. */
+  /**
+   * Every consent answer, with a letter from before pauseai.info's form had a box under the form it was kept as,
+   * and London's 2027 march under the name its sign-ups are moved to.
+   */
   const answers = () =>
     query(
-      `SELECT address, way, topic, kind, send, reason, at, replace(source, 'web-form-before-box', 'web-form') AS source
+      `SELECT address, way, topic, kind, send, reason, at,
+         replace(replace(source, 'web-form-before-box', 'web-form'), 'march-2027-04', 'march-freeze') AS source
        FROM consent_answers ORDER BY 1, 2, 3, 4, 5, 6, 7, 8`,
     );
 
@@ -411,7 +417,7 @@ describeWithDatabase("migration 0175_forms", () => {
       ),
     ).rejects.toThrow(/form_entries_form_fkey/);
     await expect(
-      query("INSERT INTO form_entries (form, name, contact_consent) VALUES ('march-2027-04', 'X', true)"),
+      query("INSERT INTO form_entries (form, name, contact_consent) VALUES ('march-freeze', 'X', true)"),
     ).rejects.toThrow(/form_entries_email_check/);
     // A form whose yes covers nothing: its entries give no answer, for a yes or a no, and a number on it with no
     // email is kept.
@@ -449,6 +455,37 @@ describeWithDatabase("migrations 0187_address_first_line and 0188_form_entries_a
          WHERE table_name = 'form_entries' AND column_name LIKE 'address%'`,
       ),
     ).toEqual([{ column: "address_first_line" }]);
+  });
+});
+
+describeWithDatabase("migration 0227_march_freeze_moved", () => {
+  const db = useDatabaseUpTo("0226");
+
+  it("moves each organisation's sign-ups to march-freeze, with what each person agreed to unchanged", async () => {
+    const add = (form: string) =>
+      query(
+        `INSERT INTO form_entries (form, name, email, phone, contact_consent) VALUES
+           ($1, 'Jane Smith', 'jane@example.com', '+447700900001', true),
+           ($1, 'Sam Jones', 'sam@example.com', '+447700900002', false)`,
+        [form],
+      );
+    const answers = () =>
+      query(
+        "SELECT address, way, topic, send, reason, at FROM consent_answers ORDER BY address, way, topic, send, reason, at",
+      );
+    const forms = () => query("SELECT DISTINCT form FROM form_entries ORDER BY form");
+    await add("march-2027-04");
+    await add("march-2026-11");
+    await inOrganisation(ALLIANCE_ORGANISATION, () => add("march-2027-02"));
+    const before = [await answers(), await inOrganisation(ALLIANCE_ORGANISATION, answers)];
+    for (const one of before) expect(one).not.toEqual([]);
+    expect(before[0]).not.toEqual(before[1]);
+
+    expect(migrate(db.url, { appliedUpTo: "0226" })).toContain("0227_march_freeze_moved");
+
+    expect([await answers(), await inOrganisation(ALLIANCE_ORGANISATION, answers)]).toEqual(before);
+    expect(await forms()).toEqual([{ form: "march-2026-11" }, { form: "march-freeze" }]);
+    expect(await inOrganisation(ALLIANCE_ORGANISATION, forms)).toEqual([{ form: "march-freeze" }]);
   });
 });
 

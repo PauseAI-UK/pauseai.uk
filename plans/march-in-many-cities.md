@@ -81,14 +81,12 @@ A Berlin sign-up is then kept like this:
 
 ## The order of work
 
-1. **One form, `march-freeze`**, in place of `march-2027-04` and `march-2027-02`. One PR adds it and signs people up under it. A second, once that's live, moves the older sign-ups to it and deletes the old names.
 1. **Cities from Luma:** the list by continent, the links, and the form for other countries, in today's design. The 8 January cities need only this.
 2. **The new hero and form**, with the film.
 3. **The drafted broadcast.** Until then staff write it, as they do now.
 
 ## Questions
 
-- **Q2, the tag:** what puts an event on the page, a "March" tag, or a name that starts "March to Freeze AI"? The plan says the tag. Going by the name is one step fewer, but "March to Freeze AI: poster making" would be listed as a city.
 - **Q3, other countries:** is a name and an email enough from someone in Berlin, or do organisers need phone numbers too?
 - **Q4, telling people nearby:** do staff press Send, or does the site send by itself? The plan says staff, as a mistake on Luma could otherwise email everyone nearby.
 - **Q6, pauseai.uk:** does its London page list every city on its form, and keep its own hero? The plan says yes.
