@@ -8,10 +8,10 @@ import type { SentEmailOutcome } from "./sent-emails.server";
 export const oversightCopy = {
   sentEmails: {
     // Under the title.
-    intro: "⁂ Every email and text the site has sent",
-    search: "⁂ Address, number or subject",
+    intro: "Every email and text the site has sent",
+    search: "Address, number or subject",
     total: (n: number) => count(n, "message", "messages"),
-    none: "⁂ No messages match.",
+    none: "No messages match.",
     columns: {
       when: "When",
       what: "What",
@@ -41,7 +41,7 @@ export const oversightCopy = {
       "open-letter-link": "Open letter link",
       "broadcast-answer": "Broadcast answer",
       "mailing-answer": "Mailing answer",
-      "waiting-room": "⁂ Waiting room",
+      "waiting-room": "Waiting room",
     } satisfies Record<Purpose, string>,
     // Each provider by its own name (PROVIDERS).
     providers: Object.fromEntries(PROVIDER_NAMES.map((p) => [p, PROVIDERS[p].words.name])) as Record<Provider, string>,
