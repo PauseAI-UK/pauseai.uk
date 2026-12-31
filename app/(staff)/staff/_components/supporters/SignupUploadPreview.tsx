@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +16,6 @@ import {
   SIGNUP_PILES,
   signupFields,
   signupPileCounts,
-  signupUploadPath,
   signupWrongCells,
   type SignupField,
   type SignupPlan,
@@ -293,7 +293,7 @@ export default function SignupUploadPreview({
   const [triedFor, setTriedFor] = useState<SignupUploadInput | null>(null);
   const [importIt, pending, failed] = useSave(finish, {
     done: (finished) => {
-      if (finished.ok) router.push(signupUploadPath(finished.uploadId));
+      if (finished.ok) router.push(staffHref.signupUpload(finished.uploadId));
       else if (finished.reason === "bad-choice") setOutcome({ of: input!, is: finished.reason });
       else {
         setChangedFor(input);

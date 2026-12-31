@@ -2,6 +2,7 @@
 // postcode, writing the letter and sending it; and the letter it makes, as
 // staff find it. Every step takes the host, so a flow can run against any
 // build.
+import { staffHref } from "@/lib/staff-links";
 import { expect, type Page } from "@playwright/test";
 import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { TEST_MPS, type TestMp } from "@/lib/politicians/test-mps";
@@ -100,9 +101,9 @@ export async function sentLetterId(
   await lookUpTestMp(page, BASE, mp, name);
   await fillLetter(page, sender);
   await sendLetter(page, mp);
-  await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
+  await page.goto(`${BASE}${staffHref.campaign(campaigns[0].slug)}`);
   if (new URL(page.url()).pathname === "/staff/login") await logIn(page, database, WITH_SUPPORTERS);
-  await page.goto(`${BASE}/staff/supporters/campaigns/${campaigns[0].slug}`);
+  await page.goto(`${BASE}${staffHref.campaign(campaigns[0].slug)}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   return letterIdOf(database, sender);
 }

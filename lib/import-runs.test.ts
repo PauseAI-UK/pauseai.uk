@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import {
   asList,
@@ -155,7 +156,7 @@ it("lists a job's newest run, or none", () => {
 });
 
 it("gives each job a page of its own, and finds the job from its page's slug", () => {
-  expect(importPath("import-parliament")).toBe("/staff/admin/scheduled-jobs/parliament");
+  expect(importPath("import-parliament")).toBe(staffHref.scheduledJob("parliament"));
   for (const job of IMPORT_JOBS) expect(jobBySlug(importPath(job).split("/").pop()!)).toBe(job);
   expect(jobBySlug("history")).toBeUndefined();
   // An organisation has the jobs that run for it, in the jobs' order, and only their pages: a chapter of PauseAI

@@ -1,7 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify, type OpenKind, type OpenNotification } from "./notify.server";
+import { notify } from "./notify.server";
+import { defineKind, ended, type OpenKind, type OpenNotification } from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 // A staff account's Gmail that Google disconnected, as a notification about
@@ -25,7 +27,7 @@ const wordsOf = ({ account, lettersInbox }: { account: string; lettersInbox: boo
   title: words.title(account),
   detail: words.detail(lettersInbox),
   action: words.action(account),
-  href: "/staff/me",
+  href: staffHref.me,
 });
 
 /** Ends each of `open` whose Gmail is connected again. */

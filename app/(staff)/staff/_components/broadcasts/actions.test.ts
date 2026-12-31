@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -7,7 +8,7 @@ import { scheduleBroadcast, sendBroadcastTest, submitTemplate } from "@/lib/broa
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
 import { addFollower, addTemplate, EVENT_WORDS } from "@/tests/broadcast-fixtures";
@@ -226,7 +227,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
 
   it("goes back to the list, without a Consent filter answered yes", async () => {
     await expect(expectRedirect(() => newBroadcast(form({ near: "LS1", within: ["10", "25"] })))).resolves.toBe(
-      "/staff/supporters/people?near=LS1&within=10&within=25",
+      `${staffHref.supporters}?near=LS1&within=10&within=25`,
     );
     expect(await query("SELECT id FROM mailings WHERE body IS NOT NULL")).toEqual([]);
   });
@@ -234,7 +235,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
   it("makes a draft under New broadcast's Consent, to everyone who said yes, and opens it", async () => {
     const to = await expectRedirect(() => newBroadcastWith(EMAIL.contact));
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM mailings WHERE body IS NOT NULL");
-    expect(to).toBe(`/staff/supporters/broadcasts/${id}`);
+    expect(to).toBe(staffHref.broadcast(id));
     expect((await getWrittenBroadcast(id))!.filter.params).toEqual(EMAIL);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
@@ -347,7 +348,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
   it("keeps who it's to from the list, and goes back to the draft", async () => {
     const id = await draft();
     await expect(expectRedirect(() => keepFilterForBroadcast(id, form({ ...EMAIL, nation: "england" })))).resolves.toBe(
-      `/staff/supporters/broadcasts/${id}`,
+      staffHref.broadcast(id),
     );
     expect((await getWrittenBroadcast(id))!.filter.params).toEqual({ ...EMAIL, nation: "england" });
   });
@@ -502,14 +503,14 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
   it("deletes a draft, and only a broadcast's; one gone already is as deleted as was asked", async () => {
     const id = await draft();
     await expect(expectRedirect(() => deleteBroadcastDraft(form({ id: String(id) })))).resolves.toBe(
-      "/staff/supporters/broadcasts",
+      staffHref.broadcasts,
     );
     expect(await getWrittenBroadcast(id)).toBeUndefined();
     const { id: mailing } = await createDraft(JO, { list: "politicians", params: {} }, {});
     await expectRedirect(() => deleteBroadcastDraft(form({ id: String(mailing) })));
     expect(await getWrittenMailing(mailing)).toBeDefined();
     await expect(expectRedirect(() => deleteBroadcastDraft(form({ id: String(id) })))).resolves.toBe(
-      "/staff/supporters/broadcasts",
+      staffHref.broadcasts,
     );
   });
 

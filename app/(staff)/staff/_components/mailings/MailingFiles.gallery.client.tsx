@@ -1,6 +1,7 @@
 "use client";
 
 // MailingFiles's examples, which log a file added or taken off (MailingFiles.gallery.tsx).
+import { staffHref } from "@/lib/staff-links";
 import MailingFiles from "./MailingFiles";
 import { exampleWrittenMailing } from "./MailingWriter.examples";
 import { Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
@@ -16,7 +17,7 @@ export function MailingFilesExample({ editable }: { editable: boolean }) {
       {(log) => (
         <MailingFiles
           files={exampleWrittenMailing.attachments}
-          base="/staff/politicians/mailings/12/files"
+          base={staffHref.mailingFiles(12)}
           onAdd={editable ? log("onAdd") : undefined}
           onRemove={editable ? log("onRemove") : undefined}
         />

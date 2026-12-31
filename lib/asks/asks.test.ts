@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { answeredByHand, askAnswersHref, askSlug, asksAgreed, INVITED, isAnswer, standing } from "./asks";
 
@@ -41,11 +42,9 @@ describe("standing", () => {
   });
 
   it("leads to those who stand on an ask one way on the politicians list, out of office too when asked to", () => {
-    expect(askAnswersHref("our-letter", INVITED, false)).toBe(
-      "/staff/politicians/people?ask=our-letter&answer=invited",
-    );
+    expect(askAnswersHref("our-letter", INVITED, false)).toBe(`${staffHref.politicians}?ask=our-letter&answer=invited`);
     expect(askAnswersHref("our-letter", "signed", true)).toBe(
-      "/staff/politicians/people?ask=our-letter&answer=signed&status=any",
+      `${staffHref.politicians}?ask=our-letter&answer=signed&status=any`,
     );
   });
 });

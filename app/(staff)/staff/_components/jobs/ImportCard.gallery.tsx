@@ -1,4 +1,5 @@
 // ImportCard in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff admin and accounts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-admin.tsx).
+import { staffHref } from "@/lib/staff-links";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import ImportCard, { ImportCards } from "./ImportCard";
 import ImportIcon from "./ImportIcon";
@@ -17,7 +18,7 @@ export const importCardGallery: Example[] = [
             <ImportCards>
               <ImportCard
                 title="An import"
-                href="/staff/admin/scheduled-jobs/signatories"
+                href={staffHref.scheduledJob("signatories")}
                 icon={<ImportIcon source="parliament" />}
                 tags={<Tag>Check only</Tag>}
                 intro="What it copies, and from where."
@@ -28,7 +29,7 @@ export const importCardGallery: Example[] = [
               </ImportCard>
               <ImportCard
                 title="Another"
-                href="/staff/admin/scheduled-jobs/luma"
+                href={staffHref.scheduledJob("luma")}
                 icon={<ImportIcon source="luma" />}
                 intro="Never run."
               >
@@ -50,7 +51,7 @@ export const importCardGallery: Example[] = [
           <StaffPage as="div">
             <ImportCard
               title="An import"
-              href="/staff/admin/scheduled-jobs/luma"
+              href={staffHref.scheduledJob("luma")}
               icon={<ImportIcon source="luma" />}
               intro="What it copies."
             >

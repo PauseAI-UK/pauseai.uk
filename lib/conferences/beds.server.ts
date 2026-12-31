@@ -2,7 +2,7 @@ import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { site } from "@/lib/content/pauseai-uk/site";
 import { send } from "@/lib/email/sending.server";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";

@@ -4,7 +4,7 @@ Size: M. Kind: architecture.
 
 ## Problem
 
-A change to how a notification's email is worded reaches most of the storyboard, though only the flows that picture an email show it. `lib/email/notify.server.ts` reaches 361 of 507 desktop flows, and `lib/email/copy.ts` 376.
+A change to how a notification's email is worded reaches most of the storyboard, though only the flows that picture an email show it. `lib/email/notify.server.ts` reaches 346 of 510 desktop flows, and `lib/email/copy.ts` 379.
 
 Most of that is code the flows really run. About 150 flows call `importLuma` or `importPoliticians`, or another import's route, to set up their data, as a flow's rows come from the job that writes them (`docs/testing.md`, "Rows a job writes"). Each import can open a "job failed" or "problems" notification, and `notify()` sends its email there and then, so the import runs the sending and the email's words. Each kind's lookup is in its own module, so an import no longer brings the others' lookups.
 

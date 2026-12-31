@@ -3,6 +3,7 @@
 // The asks pages' Server Actions: an ask's form, saving it or deleting it.
 // Each is a public endpoint, so each calls requireStaff() before anything
 // else (tests/checks/staff-auth.test.ts).
+import { staffHref } from "@/lib/staff-links";
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -33,7 +34,7 @@ function afterAsk(back: string, result: AskChange, saved: AskNotice): Refused<As
 export async function saveAskNow(form: FormData): Promise<FormResult<AskRefusal>> {
   const { email } = await requireStaff("politicians/asks");
   const slug = String(form.get("slug") ?? "");
-  const back = staffBack(String(form.get("back") ?? ""), "/staff/politicians/asks");
+  const back = staffBack(String(form.get("back") ?? ""), staffHref.asks);
   const ask = askFrom(form);
   return afterAsk(back, slug ? await editAsk(slug, ask, email) : await addAsk(ask, email), slug ? "saved" : "added");
 }
@@ -45,5 +46,5 @@ export async function saveAskNow(form: FormData): Promise<FormResult<AskRefusal>
 export async function deleteAskNow(form: FormData): Promise<FormResult<AskRefusal>> {
   const { email } = await requireStaff("politicians/asks");
   const slug = ownText(form, "slug");
-  return afterAsk("/staff/politicians/asks", await deleteAsk(slug, email), "deleted");
+  return afterAsk(staffHref.asks, await deleteAsk(slug, email), "deleted");
 }

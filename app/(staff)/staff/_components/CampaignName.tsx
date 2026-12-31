@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import StaffLink from "./ui/StaffLink";
 
 /** A campaign's name, as CampaignName says it, in words alone: for a download. */
@@ -20,5 +21,5 @@ export default function CampaignName({
   linked?: boolean;
 }) {
   const name = campaignName(slug, title);
-  return linked ? <StaffLink href={`/staff/supporters/campaigns/${slug}`}>{name}</StaffLink> : <>{name}</>;
+  return linked ? <StaffLink href={staffHref.campaign(slug)}>{name}</StaffLink> : <>{name}</>;
 }

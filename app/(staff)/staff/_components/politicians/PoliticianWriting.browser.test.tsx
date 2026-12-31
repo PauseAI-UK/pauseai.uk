@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -14,7 +15,7 @@ import { politiciansCopy } from "./copy";
 
 // The page's address, which the place a page says things at its top reads.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/politicians/people/7",
+  usePathname: () => staffHref.politician(7),
   useSearchParams: () => new URLSearchParams(),
 }));
 

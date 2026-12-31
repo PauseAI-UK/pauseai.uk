@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -15,7 +16,7 @@ vi.mock("@/lib/supporters/form-entries.server", { spy: true });
 
 const VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
-/** Where the route is in the app, which the proxy puts a post to marchtofreeze.ai/register into. */
+/** Where the route is in the app, which the proxy puts a post to March to Freeze AI's /register into. */
 const ROUTE = `${folderOf(ALLIANCE_ORGANISATION)}/register`;
 
 /** Posts a body, JSON unless it's a string already, to `host`, and reads the answer. */
@@ -64,7 +65,7 @@ describeWithDatabase("POST /register at March to Freeze AI's address", () => {
   it("keeps the sign-up as one of March to Freeze AI's form entries, and makes them its supporter, at any address", async () => {
     const full = { ...person, phone: "(415) 555-0100", city: "San Francisco", consent: true, utmSource: "nl" };
     expect(await register(full)).toEqual({ ok: true });
-    expect(await register({ ...person, email: "sam@example.com" }, "marchtofreeze.ai")).toEqual({ ok: true });
+    expect(await register({ ...person, email: "sam@example.com" }, ALLIANCE_HOST)).toEqual({ ok: true });
     expect(await entries()).toEqual([
       {
         form: "march-freeze",

@@ -6,7 +6,7 @@ import { WatchFormExample, WatchingExample } from "./Watching.gallery.client";
 export const watchingGallery: Example[] = [
   {
     name: "Watching",
-    file: "app/(staff)/staff/_components/email/Watching.tsx",
+    file: "app/(staff)/staff/_components/notifications/Watching.tsx",
     variants: [
       {
         label:
@@ -21,7 +21,7 @@ export const watchingGallery: Example[] = [
   },
   {
     name: "WatchForm",
-    file: "app/(staff)/staff/_components/email/Watching.tsx",
+    file: "app/(staff)/staff/_components/notifications/Watching.tsx",
     variants: [
       {
         label: "Stop watching, for one who is, then Watch, for one who isn't",

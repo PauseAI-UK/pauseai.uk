@@ -1,6 +1,7 @@
 // A made-up conference's events, for the flows about conferences: the days
 // of a PauseCon on the flow's Luma calendar, with their guests, which the
 // Luma import copies, and people signing up by its form.
+import { staffHref } from "@/lib/staff-links";
 import { expect, type Page } from "@playwright/test";
 import { PAUSECON_LOBBY_CAMPAIGN, type PauseConDay as FormDay } from "@/lib/conferences/pausecon-uk-2027";
 import type { FlowLumaEvent } from "@/lib/server/fixtures/flow-luma";
@@ -70,7 +71,7 @@ export function addPauseCon(database: string, by: string): string {
     `INSERT INTO conference_events (conference_id, luma_event_id)
      SELECT ${id}, e.id FROM luma_events e WHERE e.id LIKE 'evt-pausecon-%'`,
   );
-  return `/staff/outreach/conferences/${id}`;
+  return staffHref.conference(id);
 }
 
 /**

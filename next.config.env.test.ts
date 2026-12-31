@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURE_HOST_HEADER } from "@/lib/server/fixtures/fixture-env.mjs";
 import { ALLIANCE_HOST_PATTERN } from "@/lib/site-hosts";
@@ -104,7 +105,7 @@ describe("March to Freeze AI's headers", () => {
 
   it("report to its own address, under a policy of its own that allows nothing from elsewhere", async () => {
     const headers = await headersFor({ URL: "https://pauseai.uk" }, true);
-    expect(headers["Reporting-Endpoints"]).toBe('csp-endpoint="https://marchtofreeze.ai/api/csp-report"');
+    expect(headers["Reporting-Endpoints"]).toBe(`csp-endpoint="${ALLIANCE_ORIGIN}/api/csp-report"`);
     const policy = headers["Content-Security-Policy-Report-Only"];
     expect(policy).toContain("report-to csp-endpoint");
     // Nothing from elsewhere but Turnstile, its form's spam check.
@@ -161,7 +162,7 @@ describe("FIXTURE_ORIGINS, each other organisation's address on a build on fixtu
   }
 
   it("is what the build was told, and nothing for one that wasn't", async () => {
-    const told = JSON.stringify({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
+    const told = JSON.stringify({ [ALLIANCE_HOST]: "http://127.0.0.2:4278" });
     expect(await fixtureOrigins(told)).toBe(told);
     expect(await fixtureOrigins(undefined)).toBe("");
   });

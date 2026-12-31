@@ -1,6 +1,6 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import { monthsAndYears } from "@/lib/dated-groups";
 import type { CampaignSummary } from "@/lib/campaigns/campaigns.server";
 import { staffDateSpan } from "@/lib/staff-time";
@@ -28,7 +28,8 @@ export function CampaignAsk({ campaign }: { campaign: CampaignSummary }) {
   if (!campaign.ask) return <>{asksCopy.asks.noAsk}</>;
   return (
     <>
-      {asksCopy.asks.askTo[campaign.askKind!]} <StaffLink href={askHref(campaign.ask)}>{campaign.askTitle}</StaffLink>
+      {asksCopy.asks.askTo[campaign.askKind!]}{" "}
+      <StaffLink href={staffHref.ask(campaign.ask)}>{campaign.askTitle}</StaffLink>
     </>
   );
 }
@@ -51,7 +52,7 @@ function Row({
   year: string;
   organisation: Organisation;
 }) {
-  const href = `/staff/supporters/campaigns/${campaign.slug}`;
+  const href = staffHref.campaign(campaign.slug);
   return (
     <DatedRow
       when={

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -8,7 +9,7 @@ import { PickBoxExample } from "./PickBox.gallery.client";
 
 // The page's address, which the place a page says things at its top reads.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/politicians/people",
+  usePathname: () => staffHref.politicians,
   useSearchParams: () => new URLSearchParams("mailing=12"),
 }));
 

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { gunzipSync } from "node:zlib";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -40,7 +41,7 @@ import { RELAY_CAP } from "./relays.server";
 import { lettersCopy } from "./copy";
 import { jobProblems } from "@/lib/jobs/copy";
 import { lettersNotUnderstood, notifyNotUnderstood, readAgain } from "@/lib/jobs/inbox-notifications.server";
-import { stripsOf } from "@/lib/email/notify.server";
+import { stripsOf } from "@/lib/notifications/records.server";
 import { recordRun } from "@/lib/server/import-runs.server";
 
 const MP = '"Testy McTestface MP" <test-mp@parliament.example>';
@@ -607,7 +608,7 @@ describeWithDatabase("reading the letters inbox", () => {
       `https://mail.google.com/mail/?authuser=${encodeURIComponent(LETTERS_INBOX)}#all/`,
     );
     // Each email's link in Gmail is what it needs, so it has no button to the site.
-    expect(emails[0].TextBody).not.toContain("https://pauseai.uk/staff/admin/scheduled-jobs/");
+    expect(emails[0].TextBody).not.toContain(`https://pauseai.uk${staffHref.scheduledJobs}/`);
     // A run with nothing to tell sends nothing.
     await read();
     expect(emails).toHaveLength(1);

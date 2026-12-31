@@ -3,7 +3,8 @@ import { importRunsCopy, jobTitle } from "@/lib/import-runs-copy";
 import { runWentWrong, type RunAlert } from "@/lib/server/import-runs.server";
 import { importPath, type ImportJob } from "@/lib/import-runs";
 import { currentOrganisation } from "@/lib/server/organisation.server";
-import { defineKind, ended, notify, type OpenKind, type OpenNotification } from "./notify.server";
+import { notify } from "./notify.server";
+import { defineKind, ended, type OpenKind, type OpenNotification } from "@/lib/notifications/records.server";
 
 // A scheduled job's run going wrong, as notifications: one that failed, and
 // one that reported problems its run before didn't. Each ends once the

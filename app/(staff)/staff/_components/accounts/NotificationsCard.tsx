@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import Table from "@/components/ui/Table";
 import { Muted } from "@/components/ui/Text";
 import { DEALS_WITH, type DealsWith, kindsIn } from "@/lib/accounts/deals-with";
-import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/notifications/kinds";
 import type { FormResult } from "@/lib/form-result";
 import { hasPart } from "@/lib/organisations";
 import { staffMemberText } from "@/lib/staff-member";
@@ -17,7 +17,7 @@ import { Card } from "../ui/Grid";
 import { helpButtonClass } from "@/components/ui/HelpButton";
 import IconText from "../ui/IconText";
 import { Refusal, ResultForm } from "../ui/ResultForm";
-import { emailCopy } from "../email/copy";
+import { notificationsCopy } from "../notifications/copy";
 import { shellCopy } from "../shell/copy";
 import styles from "./NotificationsCard.module.css";
 import { accountsCopy } from "./copy";
@@ -57,7 +57,7 @@ function PartName({ part }: { part: NotificationPartId }) {
           <strong>{copy.kindsHeading(name)}</strong>
           <ul className={styles.kinds}>
             {kindsIn(part).map((kind) => (
-              <li key={kind}>{emailCopy.kinds[kind as keyof typeof emailCopy.kinds]}</li>
+              <li key={kind}>{notificationsCopy.kinds[kind as keyof typeof notificationsCopy.kinds]}</li>
             ))}
           </ul>
         </Bubble>

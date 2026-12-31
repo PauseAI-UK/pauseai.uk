@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { askToEdit } from "@/lib/asks/records.server";
@@ -26,7 +27,7 @@ export default async function AskPage({ params, searchParams }: Params) {
     <Page
       kind="form"
       under="politicians/asks"
-      via={[{ href: `/staff/politicians/asks/${ask.slug}`, label: ask.title }]}
+      via={[{ href: staffHref.ask(ask.slug), label: ask.title }]}
       here={asksCopy.asks.edit}
     >
       <PageHead>{asksCopy.asks.editTitle(ask.title)}</PageHead>

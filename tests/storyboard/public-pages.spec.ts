@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { BLOG, posts } from "../../lib/content/pauseai-uk/blog";
 import { BRIEFINGS, briefings } from "../../lib/content/pauseai-uk/briefings";
 import { CODE_CAMPAIGNS, campaignPath } from "../../lib/content/pauseai-uk/campaigns";
@@ -106,7 +107,7 @@ test("March to Freeze AI's missing page", async ({ page }) => {
 
 test("March to Freeze AI at its own address", async ({ page }) => {
   story(
-    "At marchtofreeze.ai, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address March to Freeze AI hasn't got.",
+    `At ${ALLIANCE_HOST}, the home page is the March to Freeze AI's, with no cookie banner. Nothing of PauseAI UK's is there: its Donate page is an address March to Freeze AI hasn't got.`,
   );
   // Its form is behind Turnstile, which gets the stand-in, as no flow can pass the real one.
   await fakeTurnstile(page);

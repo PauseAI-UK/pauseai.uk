@@ -1,8 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { config } from "@/lib/server/config.server";
 import { query } from "@/lib/server/db.server";
-import { defineKind, endWhenGone, sweepNotifications, type OpenNotification } from "@/lib/email/notify.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { defineKind, endWhenGone, type OpenNotification } from "@/lib/notifications/records.server";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 import { staffTime } from "@/lib/staff-time";
@@ -22,7 +24,7 @@ const words = broadcastsCopy.notifications;
 const rollingWords = broadcastsCopy.broadcastPages.rolling;
 
 /** A broadcast's page. */
-const broadcastPath = (id: number) => `/staff/supporters/broadcasts/${id}`;
+const broadcastPath = (id: number) => staffHref.broadcast(id);
 
 /** A broadcast as its notifications need it: why it waits, since when, and when it stops. */
 type Waiting = {

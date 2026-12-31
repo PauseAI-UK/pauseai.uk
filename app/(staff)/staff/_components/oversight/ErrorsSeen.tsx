@@ -1,21 +1,20 @@
-import type { Organisation } from "@/lib/organisations";
 import { filtersPath, pageParam } from "@/lib/list-params";
 import type { ErrorSeen } from "@/lib/oversight/errors-list.server";
 import { ERRORS_LIST } from "@/lib/oversight/list-search";
-import { staffTime } from "@/lib/staff-time";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import PageHead from "../ui/PageHead";
 import StaffLink from "../ui/StaffLink";
 import StaffMember from "../ui/StaffMember";
 import Tabs from "../ui/Tabs";
+import When from "../ui/When";
 import { shellCopy } from "../shell/copy";
 import { oversightCopy } from "@/lib/oversight/copy";
 
 const PATH = ERRORS_LIST.path;
 const copy = oversightCopy.errorsSeen;
 
-const columns = (organisation: Organisation): ListColumn<ErrorSeen>[] => [
-  { key: "last", label: copy.columns.last, short: true, cell: (error) => staffTime(error.lastSeen, organisation) },
+const columns: ListColumn<ErrorSeen>[] = [
+  { key: "last", label: copy.columns.last, short: true, cell: (error) => <When at={error.lastSeen} /> },
   {
     key: "what",
     label: copy.columns.what,
@@ -24,15 +23,15 @@ const columns = (organisation: Organisation): ListColumn<ErrorSeen>[] => [
   },
   { key: "kind", label: copy.columns.kind, cell: (error) => copy.kinds[error.kind] },
   { key: "page", label: copy.columns.page, cell: (error) => error.route },
-  { key: "first", label: copy.columns.first, short: true, cell: (error) => staffTime(error.firstSeen, organisation) },
+  { key: "first", label: copy.columns.first, short: true, cell: (error) => <When at={error.firstSeen} /> },
   { key: "count", label: copy.columns.count, short: true, cell: (error) => error.count },
 ];
 
 /** The Done tab's: who marked each done, and when, after the rest. */
-const doneColumns = (organisation: Organisation): ListColumn<ErrorSeen>[] => [
-  ...columns(organisation),
+const doneColumns: ListColumn<ErrorSeen>[] = [
+  ...columns,
   { key: "doneBy", label: copy.columns.doneBy, cell: (error) => <StaffMember email={error.doneBy!} /> },
-  { key: "doneAt", label: copy.columns.doneAt, short: true, cell: (error) => staffTime(error.doneAt!, organisation) },
+  { key: "doneAt", label: copy.columns.doneAt, short: true, cell: (error) => <When at={error.doneAt!} /> },
 ];
 
 /**
@@ -48,7 +47,6 @@ export default function ErrorsSeen({
   pages,
   page,
   pageSize,
-  organisation,
 }: {
   done: boolean;
   errors: ErrorSeen[];
@@ -56,7 +54,6 @@ export default function ErrorsSeen({
   pages: number;
   page: number;
   pageSize: number;
-  organisation: Organisation;
 }) {
   const tab = { done: done ? "yes" : "" };
   return (
@@ -77,7 +74,7 @@ export default function ErrorsSeen({
         pages={pages}
         pageSize={pageSize}
         href={(n) => filtersPath(PATH, tab, pageParam(n))}
-        columns={done ? doneColumns(organisation) : columns(organisation)}
+        columns={done ? doneColumns : columns}
         rows={errors}
         rowKey={(error) => error.id}
         empty={done ? copy.noneDone : copy.none}

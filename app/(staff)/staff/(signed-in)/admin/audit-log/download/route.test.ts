@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addAuditEntry, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { requestCookies } from "@/tests/next-headers";
@@ -17,7 +18,7 @@ describeWithDatabase("GET /staff/admin/audit-log/download", () => {
   it("gives the whole log, its details as logged, to an admin", async () => {
     await addAuditEntry("jo@pauseai.uk", "erase supporter", { id: 9 });
     const rows = await (
-      await downloadAs(GET, "https://pauseai.uk/staff/admin/audit-log/download?format=json", ["admin"])
+      await downloadAs(GET, `https://pauseai.uk${staffHref.auditLogDownload}?format=json`, ["admin"])
     ).json();
     expect(rows).toContainEqual(expect.objectContaining({ action: "erase supporter", json: '{"id":9}' }));
   });
@@ -28,7 +29,7 @@ describeWithDatabase("GET /staff/admin/audit-log/download", () => {
     await addAuditEntry("sam@pauseai.uk", "edit event", {});
     const response = await downloadAs(
       GET,
-      "https://pauseai.uk/staff/admin/audit-log/download?format=json&action=add+note&sort=actor&dir=asc",
+      `https://pauseai.uk${staffHref.auditLogDownload}?format=json&action=add+note&sort=actor&dir=asc`,
       ["admin"],
     );
     expect(response.headers.get("Content-Disposition")).toContain("what_add_note");

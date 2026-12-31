@@ -59,7 +59,7 @@ import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { endOfDay } from "@/lib/broadcasts/rolling";
 import { isDay } from "@/lib/calendar-days";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { changeWatching } from "@/lib/email/watchers.server";
+import { changeWatching } from "@/lib/notifications/watchers.server";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { refused, type FormResult } from "@/lib/form-result";

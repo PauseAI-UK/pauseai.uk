@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { waitingRoomCopy } from "@/lib/broadcasts/waiting-room-copy";
@@ -86,7 +87,7 @@ function ourNewest(number: string): string {
 
 /** The waiting room's staff page, on tab `show`. */
 async function openWaitingRoom(staffPage: Page, show?: string) {
-  await staffPage.goto(`${BASE}/staff/supporters/waiting-room${show ? `?show=${show}` : ""}`);
+  await staffPage.goto(`${BASE}${staffHref.waitingRoom}${show ? `?show=${show}` : ""}`);
   await hydrated(staffPage);
 }
 
@@ -319,7 +320,7 @@ test("From the audit log to an answer", async ({ page: browser, request, flowDat
   await expect(tom.getByRole("textbox", { name: mailingsCopy.answers.answerLabel })).toHaveCount(0);
   await expect(tom.getByText(asked, { exact: true })).toBeVisible();
   story("The audit log has the answer, by Tom's name, with a link to his thread.");
-  await browser.goto(`${BASE}/staff/admin/audit-log`);
+  await browser.goto(`${BASE}${staffHref.auditLog}`);
   await hydrated(browser);
   const answer = browser.getByRole("row").filter({ hasText: "answer in waiting room" });
   // Tom isn't a supporter, so his name is words, then Thread → to his row.
@@ -388,7 +389,7 @@ test("Staff told someone waits", { tag: "@desktop-only" }, async ({ page: browse
   await emailFrame(browser, told, "The email to the admins");
   story("Staff see how many wait beside Waiting room in the menu, on every page, till they've dealt with them.");
   await logIn(browser, flowDatabase, WITH_SUPPORTERS);
-  await browser.goto(`${BASE}/staff/supporters/people`);
+  await browser.goto(`${BASE}${staffHref.supporters}`);
   await hydrated(browser);
   await expect(
     browser.getByRole("link", { name: shellCopy.nav.parts["supporters/waiting-room"] }).getByRole("img", {

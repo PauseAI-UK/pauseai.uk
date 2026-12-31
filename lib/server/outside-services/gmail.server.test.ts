@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,7 +117,7 @@ describe("logging in", () => {
       state: "st",
     });
     // With more than one domain, Google offers any of the Workspace's.
-    const both = new URL(googleLoginUrl("https://marchtofreeze.ai/cb", "st", ["pauseai.uk", "marchtofreeze.ai"]));
+    const both = new URL(googleLoginUrl(`${ALLIANCE_ORIGIN}/cb`, "st", ["pauseai.uk", ALLIANCE_HOST]));
     expect(both.searchParams.get("hd")).toBe("*");
   });
 

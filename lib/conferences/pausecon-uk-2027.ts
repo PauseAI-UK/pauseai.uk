@@ -3,6 +3,7 @@
 // the server, where they count: the route can be posted to directly. What
 // passes is handed to the shared code every conference's form calls
 // (./signups.server.ts).
+import { unmarked } from "@/lib/marked";
 import type { Country, Organisation } from "@/lib/organisations";
 import { pauseConSignupCopy as copy } from "@/lib/content/pauseai-uk/pausecon-signup";
 import type { SpamReason } from "@/lib/content/spam-check";
@@ -206,7 +207,7 @@ export function checkPauseConSignup(
   const postcode = constituent ? displayPostcode(where) : null;
   const answers: SignupAnswer[] = [
     {
-      question: `${copy.about.conduct.before}${copy.about.conduct.link}${copy.about.conduct.after}`,
+      question: unmarked(copy.about.conduct),
       answer: copy.events.yes,
       fixed: true,
     },
@@ -222,7 +223,7 @@ export function checkPauseConSignup(
         ]
       : []),
     {
-      question: `${copy.march.before}${copy.march.link}${copy.march.after}`,
+      question: unmarked(copy.march.question),
       answer: march ? copy.events.yes : copy.events.no,
     },
   ];

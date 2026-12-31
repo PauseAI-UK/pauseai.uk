@@ -1,12 +1,12 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { PROVIDERS } from "@/lib/providers";
 import StaffLink from "../ui/StaffLink";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import Tag, { type TagTone } from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import { checkMailingDoc } from "@/lib/mailings/doc";
 import { answerLabels, MAILING_FIELDS } from "@/lib/mailings/fields";
 import { politicianLabels } from "@/lib/politicians/letter-fields";
@@ -14,7 +14,7 @@ import type { Ask } from "@/lib/asks/records.server";
 import type { MailingState, WrittenMailing } from "@/lib/mailings/drafts.server";
 import type { Mailing, MailingRecipient } from "@/lib/mailings/records.server";
 import { filtersPath, pageParam } from "@/lib/list-params";
-import { dueIn, staffWhen, staffDate, staffDateSpan, staffTime } from "@/lib/staff-time";
+import { dueIn, staffWhen, staffDateSpan } from "@/lib/staff-time";
 import { now } from "@/lib/now";
 import type { FormResult } from "@/lib/form-result";
 import { ChangeTimeForm } from "./DueTime";
@@ -41,6 +41,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { mailingsCopy } from "./copy";
 import { lettersCopy } from "../letters/copy";
 import { StaffSentence } from "../ui/StaffMember";
+import When from "../ui/When";
 
 const copy = mailingsCopy.mailingPages;
 
@@ -76,7 +77,7 @@ function letterLabels(asks: Ask[]): { fields: Record<string, string>; conditions
  * written for one from Airtable, and their answer to the ask; then how it
  * went, when, and the way to their letter's page, with its reply.
  */
-function recipientColumns(mailing: Mailing, organisation: Organisation): ListColumn<MailingRecipient>[] {
+function recipientColumns(mailing: Mailing): ListColumn<MailingRecipient>[] {
   return [
     {
       key: "name",
@@ -84,7 +85,7 @@ function recipientColumns(mailing: Mailing, organisation: Organisation): ListCol
       cell: (r) => (
         <span className={styles.who}>
           <span>
-            <StaffLink href={`/staff/politicians/people/${r.politicianId}`}>{r.name}</StaffLink>
+            <StaffLink href={staffHref.politician(r.politicianId)}>{r.name}</StaffLink>
             <TestTag isTest={r.isTest} />
           </span>
           <Muted>
@@ -115,9 +116,11 @@ function recipientColumns(mailing: Mailing, organisation: Organisation): ListCol
             autoReplied={r.autoReplied}
             sentBy={mailing.imported ? null : "gmail"}
           />
-          <Muted>{staffDate(r.repliedAt ?? r.sentAt ?? mailing.updatedAt, organisation)}</Muted>
+          <Muted>
+            <When at={r.repliedAt ?? r.sentAt ?? mailing.updatedAt} show="day" />
+          </Muted>
           {!r.skipReason && (
-            <StaffLink href={`/staff/politicians/mailings/${mailing.id}/letters/${r.letterId}`}>
+            <StaffLink href={staffHref.mailingLetter(mailing.id, r.letterId)}>
               {r.repliedAt ? staffVocabulary.letterAndReplies(Math.max(r.replies, 1)) : staffVocabulary.theLetter}
             </StaffLink>
           )}
@@ -269,18 +272,20 @@ export function MailingWhen({
   if (written?.state === "sending") {
     return (
       <BandFact label={copy.started} detail={by}>
-        {staffTime(written.dueAt!, organisation)}
+        <When at={written.dueAt!} />
       </BandFact>
     );
   }
   return (
     <BandFact label={mailingsCopy.mailings.fields.sentAt} detail={by}>
       {/* One that went out over days, from its first to its last. */}
-      {mailing.endedAt
-        ? staffDateSpan(mailing.sentAt, mailing.endedAt, organisation)
-        : mailing.sentAt
-          ? staffDate(mailing.sentAt, organisation)
-          : mailingsCopy.mailings.notSent}
+      {mailing.endedAt ? (
+        staffDateSpan(mailing.sentAt, mailing.endedAt, organisation)
+      ) : mailing.sentAt ? (
+        <When at={mailing.sentAt} show="day" />
+      ) : (
+        mailingsCopy.mailings.notSent
+      )}
     </BandFact>
   );
 }
@@ -336,7 +341,7 @@ export default function MailingView({
   watch?: Watch;
   organisation: Organisation;
 }) {
-  const path = `/staff/politicians/mailings/${mailing.id}`;
+  const path = staffHref.mailing(mailing.id);
   const groups = wentAndGone(countsFiltering(path, mailingCounts(mailing), mailing.tab));
   const state = written?.state;
   // A mailing with a bar under its band says how it stands there, not in a tag.
@@ -381,7 +386,7 @@ export default function MailingView({
           {who ?? staffVocabulary.politicians(mailing.to)}
         </BandFact>
         <BandFact label={mailing.askKind ? asksCopy.asks.askTo[mailing.askKind] : mailingsCopy.mailings.fields.ask}>
-          {mailing.ask && <StaffLink href={askHref(mailing.ask)}>{mailing.askTitle}</StaffLink>}
+          {mailing.ask && <StaffLink href={staffHref.ask(mailing.ask)}>{mailing.askTitle}</StaffLink>}
         </BandFact>
         <MailingWhen organisation={organisation} mailing={mailing} written={written} />
       </Band>
@@ -401,7 +406,7 @@ export default function MailingView({
             >
               <MailingLetter doc={written.body} {...letterLabels(asks)} />
               {written.attachments.length > 0 && (
-                <MailingFiles files={written.attachments} base={`/staff/politicians/mailings/${written.id}/files`} />
+                <MailingFiles files={written.attachments} base={staffHref.mailingFiles(written.id)} />
               )}
             </MailEmail>
           </Card>
@@ -424,7 +429,7 @@ export default function MailingView({
             pages={mailing.pages}
             pageSize={mailing.pageSize}
             href={(n) => filtersPath(path, { tab: mailing.tab === "all" ? "" : mailing.tab, ...pageParam(n) })}
-            columns={recipientColumns(mailing, organisation)}
+            columns={recipientColumns(mailing)}
             rows={mailing.recipients}
             rowKey={(r) => r.letterId}
             empty={mailingsCopy.mailings.noRecipients}

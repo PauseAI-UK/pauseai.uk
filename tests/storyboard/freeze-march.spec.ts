@@ -1,4 +1,6 @@
-import { unmarked } from "@/components/ui/Marked";
+import { staffHref } from "@/lib/staff-links";
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
+import { partWords, unmarked } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import {
   freezeChoiceCopy as choice,
@@ -52,7 +54,7 @@ const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 /** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
 const zipCode = (page: Page) => page.getByLabel(new RegExp(`^${form.postcode}\\b`));
 
-/** The march's page at marchtofreeze.ai, its form in view, filled in as Jane Smith, with no ZIP code. */
+/** The march's page, its form in view, filled in as Jane Smith, with no ZIP code. */
 async function fillIn(page: Page) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -82,7 +84,7 @@ test("The march's film", { tag: "@phone" }, async ({ page }) => {
 
 test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "At marchtofreeze.ai, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.",
+    `At ${ALLIANCE_HOST}, someone fills in the form at the foot of the march's page. It asks for a ZIP code, which they needn't give and leave out, and under the phone number is a box to tick to get texts, which starts unticked.`,
   );
   addLumaKeyAt(flowDatabase, alliance);
   await fillIn(page);
@@ -108,7 +110,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
     "Someone who works at March to Freeze AI opens its Supporters, and Jane is there, with how many events she's registered for, but nothing of letters to MPs, which it hasn't got.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   await expect(page.getByRole("link", { name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(supportersCopy.supporters.total(1))).toBeVisible();
   await expect(page.getByRole("columnheader", { name: copy.columns.events })).toBeVisible();
@@ -139,7 +141,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await page.getByLabel(form.email).fill("jane.smith@example.com");
   await page.getByRole("button", { name: form.submit, exact: true }).click();
   await expect(note).toBeFocused();
-  await page.goto(`${addressOf(alliance)}/staff/supporters/people`);
+  await page.goto(`${addressOf(alliance)}${staffHref.supporters}`);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await openHistory(page);
   const history = page.getByRole("list", { name: copy.detail.activityTitle });
@@ -149,7 +151,7 @@ test("Signing up for the March to Freeze AI", { tag: "@phone" }, async ({ page, 
   await frame(page, "Jane's history, with each march's city");
 });
 
-/** The march's page at marchtofreeze.ai, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
+/** The march's page, with the lozenge named `name` chosen on its form, which starts on San Francisco. */
 async function chooseWhere(page: Page, name: string) {
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -160,9 +162,9 @@ async function chooseWhere(page: Page, name: string) {
   await lozenge.check();
 }
 
-test("Signing up for London's march at marchtofreeze.ai", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "The top of the page at marchtofreeze.ai says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London and their own city. San Francisco's is filled in.",
+    `The top of the page at ${ALLIANCE_HOST} says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London and their own city. San Francisco's is filled in.`,
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -207,7 +209,7 @@ test("Signing up for London's march at marchtofreeze.ai", { tag: "@phone" }, asy
     "Someone who works at PauseAI UK opens its Supporters, and Jane is there, come by the march's sign-up, as if she'd signed up on pauseai.uk.",
   );
   addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.supporters);
   await page.getByRole("link", { name: "Jane Smith" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Jane Smith" })).toBeVisible();
   await expect(page.getByText(FORMS["march-freeze"].firstCame)).toBeVisible();
@@ -259,10 +261,10 @@ test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, as
   await frame(page, "That she's registered for San Francisco's march");
 
   story(
-    "Someone who works at March to Freeze AI opens its Supporters, and Ana is there, as if she'd signed up at marchtofreeze.ai.",
+    `Someone who works at March to Freeze AI opens its Supporters, and Ana is there, as if she'd signed up at ${ALLIANCE_HOST}.`,
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   await page.getByRole("link", { name: "Ana Lopez" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText(FORMS["march-freeze"].firstCame)).toBeVisible();
@@ -335,7 +337,7 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
     "Someone who works at March to Freeze AI opens its Supporters. Ana is there, marked as wanting a march nearby, which is not a march sign-up, as she has signed up for none.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   const ana = page.getByRole("row").filter({ hasText: "Ana Lopez" });
   await expect(ana).toContainText(supportersCopy.supporters.badges.marchNearby);
   await expect(ana).not.toContainText(supportersCopy.supporters.badges.march);
@@ -421,7 +423,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
     "Someone who works at March to Freeze AI opens its Supporters. Lena is there, marked as wanting a march nearby, as anyone who asked from the US is.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
   await expect(lena).toContainText(supportersCopy.supporters.badges.marchNearby);
   await expect(lena).toContainText("Berlin");
@@ -430,7 +432,7 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   story(
     "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
   );
-  await page.goto(`${addressOf(alliance)}/staff/supporters/people?near=Berlin&within=50`);
+  await page.goto(`${addressOf(alliance)}${staffHref.supporters}?near=Berlin&within=50`);
   await expect(page.getByRole("button", { name: /Berlin, State of Berlin, Germany/ })).toBeVisible();
   await expect(lena).toBeVisible();
   await frame(page, "Everyone near Berlin");
@@ -479,7 +481,7 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
     "Someone who works at PauseAI UK opens its Supporters, and Tom is there. His page says he asked to be told of a march near him, and marks him as wanting one nearby, not as a march sign-up.",
   );
   addStaffAccount(flowDatabase, staffEmail(), ["supporters"]);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.supporters);
   await page.getByRole("link", { name: "Tom Brown" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tom Brown" })).toBeVisible();
   await expect(page.getByText(FORMS["march-interest"].firstCame)).toBeVisible();
@@ -490,7 +492,7 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
   story(
-    "London's march's event is moved on Luma, from 13 March to 10 April, and renamed March for a Pause 2027. Nobody changes the site. The form at marchtofreeze.ai says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.",
+    `London's march's event is moved on Luma, from 13 March to 10 April, and renamed March for a Pause 2027. Nobody changes the site. The form at ${ALLIANCE_HOST} says the new name, without its year, and the new date under London's lozenge, with the time zone London is in that day.`,
   );
   const london = MARCHES["uk-2027-04"];
   addToLuma(
@@ -528,7 +530,7 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Once March to Freeze AI has a Luma key, the march's page at marchtofreeze.ai says how many have registered for the march in every city, the Luma events of San Francisco, New York and London added together, with some of their faces, under the choice of where to march.",
+    `Once March to Freeze AI has a Luma key, the march's page at ${ALLIANCE_HOST} says how many have registered for the march in every city, the Luma events of San Francisco, New York and London added together, with some of their faces, under the choice of where to march.`,
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
@@ -548,13 +550,13 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   await expect(hero).toContainText(going);
 });
 
-test("Making a QR code at marchtofreeze.ai", { tag: "@phone" }, async ({ page }) => {
+test("Making a QR code at March to Freeze AI", { tag: "@phone" }, async ({ page }) => {
   story(
-    "A volunteer opens the QR code generator at marchtofreeze.ai. It starts with a code for the march's page, with the Freeze AI logo in the middle.",
+    `A volunteer opens the QR code generator at ${ALLIANCE_HOST}. It starts with a code for the march's page, with the Freeze AI logo in the middle.`,
   );
   await page.goto(`${addressOf(alliance)}/tools/qr`);
   await hydrated(page);
-  await expect(page.getByRole("img", { name: "QR code for https://marchtofreeze.ai" })).toBeVisible();
+  await expect(page.getByRole("img", { name: `QR code for ${ALLIANCE_ORIGIN}` })).toBeVisible();
   await frame(page, "The generator, as it opens");
 
   story("They want a code for a Luma event, so they type its address and a label to go under the code.");
@@ -589,7 +591,7 @@ test("A ZIP code that isn't one", async ({ page, flowDatabase }) => {
     "An admin at March to Freeze AI opens its scheduled jobs. One of them, monthly, imports every ZIP code in the US. They run it now.",
   );
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["admin"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/scheduled-jobs");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.scheduledJobs);
   await expect(page.getByRole("heading", { name: jobsCopy.import.monthly })).toBeVisible();
   await page.getByRole("link", { name: jobTitle("import-postal-codes", alliance) }).click();
   await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("import-postal-codes")}`);
@@ -637,7 +639,7 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
     },
     { scope: flowDatabase, dir: LUMA_DIR },
   );
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/admin/keys");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.keys);
   const card = page.getByRole("region", { name: new RegExp(`${keysCopy.outside.luma.name}$`) });
   await expect(card.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   const apiKey = card.getByRole("listitem").filter({ hasText: keysCopy.keys.luma });
@@ -645,7 +647,7 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
   await frame(page, "Its keys, before Luma's");
 
   story("On Scheduled jobs, Luma's import says it waits for its key, rather than when it runs again.");
-  await page.goto(`${addressOf(alliance)}/staff/admin/scheduled-jobs`);
+  await page.goto(`${addressOf(alliance)}${staffHref.scheduledJobs}`);
   await expect(page.getByText(jobsCopy.import.waitingForKey)).toBeVisible();
   await frame(page, "Luma's import, waiting for its key");
 
@@ -653,7 +655,7 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
   await page.getByRole("link", { name: importRunsCopy.jobTitles["import-luma"] }).click();
   await expect(page.getByText(jobsCopy.import.nextRunWithKey)).toBeVisible();
   await frame(page, "Luma's import's page, waiting for its key");
-  await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
+  await page.goto(`${addressOf(alliance)}${staffHref.keys}`);
 
   story("The webhook's secret says how it's come by: the site sets the webhook up on Luma itself.");
   const help = await openBubble(card.getByRole("button", { name: keysCopy.help.keys["luma-webhook"].name }));
@@ -672,7 +674,7 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
   story(
     "The admin pastes the calendar's key from Luma, and saves it. The bubble closes, and the card says which calendar the key is for, and that it has no webhook to the site yet.",
   );
-  await page.goto(`${addressOf(alliance)}/staff/admin/keys`);
+  await page.goto(`${addressOf(alliance)}${staffHref.keys}`);
   const bubble = await openBubble(apiKey.getByRole("button", { name: keysCopy.paste.paste }));
   await bubble.getByLabel(keysCopy.paste.label).fill("key-for-the-alliance");
   await frame(page, "The key, pasted");
@@ -686,12 +688,12 @@ test("March to Freeze AI's Luma key, and a sign-up kept till it has one", async 
     "They press the button on the webhook secret's row. The site adds the webhook on Luma and keeps the secret Luma signs it with, so the card says the webhook is set up, and the row who set it up.",
   );
   await press(card.getByRole("button", { name: keysCopy.help.setUp }));
-  await expect(card.getByText(keysCopy.outside.luma.allSet, { exact: false })).toBeVisible();
+  await expect(card.getByText(keysCopy.outside.luma.stands.allSet.split("{named}")[1], { exact: false })).toBeVisible();
   await expect(card.getByRole("button", { name: keysCopy.help.setUp })).toHaveCount(0);
   await frame(page, "Luma's webhook, set up by the site");
 
   story("They follow the card's link to the Luma import, and run it. It adds Jane to the march's event on Luma.");
-  await card.getByRole("link", { name: keysCopy.outside.luma.usedBy.job }).click();
+  await card.getByRole("link", { name: partWords(keysCopy.outside.luma.usedBy, "job") }).click();
   await expect(page).toHaveURL(`${addressOf(alliance)}${importPath("import-luma")}`);
   await press(page.getByRole("button", { name: jobsCopy.luma.importNow }));
   await expect(page.getByText(jobsCopy.luma.registered(1))).toBeVisible();

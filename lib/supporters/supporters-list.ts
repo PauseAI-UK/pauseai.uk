@@ -4,6 +4,7 @@
 // filters mean (./list-search.ts), so what lists every list with saved
 // filters (app/(staff)/staff/saved-lists.ts) needn't import the supporters
 // feature.
+import { staffHref } from "@/lib/staff-links";
 import { regionsOf, type Organisation } from "@/lib/organisations";
 import { defineStaffList } from "@/lib/staff-lists";
 import { DASHBOARD_WINDOWS } from "@/lib/time-windows";
@@ -16,7 +17,7 @@ const WINDOWS = DASHBOARD_WINDOWS.map(String);
 
 export const SUPPORTERS_LIST = defineStaffList({
   name: "supporters",
-  path: "/staff/supporters/people",
+  path: staffHref.supporters,
   params: {
     q: "one",
     activity: "many",

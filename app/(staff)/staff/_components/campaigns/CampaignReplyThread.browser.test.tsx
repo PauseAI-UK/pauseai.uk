@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -19,7 +20,7 @@ const politician = { ...examplePolitician, statuses: {} };
 
 // The page's address, which the place a page says things at its top reads; and a router, for the thread's links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/campaigns/letters/1",
+  usePathname: () => staffHref.supporterLetter(1),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

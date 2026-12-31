@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { sessionEmail } from "./auth.server";
@@ -57,7 +58,7 @@ describe("where a login goes", () => {
 
 describe("the login under way", () => {
   it("is kept in a cookie only the login's routes see, for 15 minutes", () => {
-    const cookie = startedCookie({ state: "st", remember: true, next: "/staff/supporters/campaigns/letters" });
+    const cookie = startedCookie({ state: "st", remember: true, next: staffHref.campaign("letters") });
     expect(cookie).toMatchObject({
       name: "staff_google_login",
       httpOnly: true,
@@ -69,7 +70,7 @@ describe("the login under way", () => {
       preview: undefined,
       nonce: undefined,
       remember: true,
-      next: "/staff/supporters/campaigns/letters",
+      next: staffHref.campaign("letters"),
     });
   });
 
@@ -123,10 +124,10 @@ describeWithDatabase("logging in", () => {
     const request = new NextRequest("https://pauseai.uk/staff/api/google/callback", {
       headers: { "user-agent": "Firefox" },
     });
-    const to = new URL("https://pauseai.uk/staff/supporters/campaigns/letters");
-    const res = await loggedIn(request, JO, { remember: false, next: "/staff/supporters/campaigns/letters" }, to);
+    const to = new URL(`https://pauseai.uk${staffHref.campaign("letters")}`);
+    const res = await loggedIn(request, JO, { remember: false, next: staffHref.campaign("letters") }, to);
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/supporters/campaigns/letters");
+    expect(res.headers.get("location")).toBe(`https://pauseai.uk${staffHref.campaign("letters")}`);
     expect(await sessionEmail(res.cookies.get("staff_session")!.value)).toBe("jo@pauseai.uk");
     expect(res.cookies.get("staff_session")?.maxAge).toBeUndefined();
     expect(res.cookies.get("staff_keep")).toBeUndefined();

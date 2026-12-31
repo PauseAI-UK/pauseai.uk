@@ -1,9 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { broadcastsPage } from "@/lib/broadcasts/pages.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { staffNameOf } from "@/lib/organisation-names";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { BROADCAST_KINDS } from "@/lib/broadcasts/broadcast-notifications.server";
 import BroadcastsOverview from "../../../_components/broadcasts/BroadcastsOverview";
@@ -31,7 +32,7 @@ export default async function BroadcastsPage() {
         <PageHead
           intro={broadcastsCopy.broadcastPages.intro(staffNameOf(organisation))}
           action={
-            <ButtonLink variant="primary" fit href="/staff/supporters/broadcasts/new">
+            <ButtonLink variant="primary" fit href={staffHref.newBroadcast}>
               {broadcastsCopy.broadcastPages.newBroadcast}
             </ButtonLink>
           }

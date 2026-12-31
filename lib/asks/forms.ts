@@ -1,6 +1,7 @@
 // Reads the forms about asks (lib/staff-forms.ts has the readers every form
 // uses): an ask's own form and its page's URL, and an answer set on a
 // politician's page.
+import { staffHref } from "@/lib/staff-links";
 import { refused, type FormResult } from "@/lib/form-result";
 import { firstOf, type ParamValue } from "@/lib/list-params";
 import { staffBack } from "@/lib/staff-back";
@@ -18,7 +19,7 @@ export type AskNotice = (typeof ASK_NOTICES)[number];
  */
 export function askFormSearch(params: Record<string, ParamValue>): { back: string; notice: AskNotice | null } {
   const notice = ASK_NOTICES.find((one) => one === firstOf(params.notice)) ?? null;
-  return { back: staffBack(firstOf(params.back), "/staff/politicians/asks"), notice };
+  return { back: staffBack(firstOf(params.back), staffHref.asks), notice };
 }
 
 export type AskForm = {

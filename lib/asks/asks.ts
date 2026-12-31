@@ -5,6 +5,8 @@
 // as the table ask_kind_statuses does, so a new status needs a migration.
 // Someone asked who hasn't answered is invited (INVITED).
 
+import { staffHref } from "@/lib/staff-links";
+
 /** What a kind of ask is: the answers it allows, which of them agrees, and what its date is. */
 type AskKindFacts = {
   /**
@@ -126,16 +128,13 @@ export function asksAgreed(statuses: Record<string, { status: RecordedStatus }>)
     .length;
 }
 
-/** Where an ask's name leads: its own page. */
-export const askHref = (slug: string) => `/staff/politicians/asks/${slug}`;
-
 /**
  * The politicians list of those who stand on an ask as `answer` says, an
  * answer or INVITED: those in office, as the list is unless told otherwise,
  * or with `anyStatus`, those out of office too.
  */
 export const askAnswersHref = (slug: string, answer: string, anyStatus: boolean) =>
-  `/staff/politicians/people?ask=${slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
+  `${staffHref.politicians}?ask=${slug}&answer=${answer}${anyStatus ? "&status=any" : ""}`;
 
 /** PauseAI's frontier AI letter to the Prime Minister. */
 export const FRONTIER_AI_LETTER_ASK = "frontier-ai-letter";

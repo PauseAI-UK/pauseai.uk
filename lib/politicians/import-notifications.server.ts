@@ -3,7 +3,7 @@ import { importPath } from "@/lib/import-runs";
 import { jobTitle } from "@/lib/import-runs-copy";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/notifications/records.server";
 import { importChangeCount, type ImportChanges } from "./import-changes";
 import { politiciansCopy } from "./copy";
 

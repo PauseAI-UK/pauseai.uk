@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -18,7 +18,6 @@ describe("SentEmails", () => {
   it("sorts by each column but its links, keeping the filters, newest first unless another is chosen", async () => {
     const list = (search: Partial<typeof NO_SEARCH>) => (
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={exampleSentEmails}
         total={4}
         pages={1}
@@ -30,30 +29,22 @@ describe("SentEmails", () => {
     const words = oversightCopy.sentEmails.columns;
     const heading = (name: string) => page.getByRole("link", { name, exact: false });
     const { rerender } = await render(list({ q: "x" }));
-    await expect.element(heading(words.when)).toHaveAttribute("href", "/staff/admin/sent-emails?q=x&sort=when&dir=asc");
+    await expect.element(heading(words.when)).toHaveAttribute("href", `${staffHref.sentEmails}?q=x&sort=when&dir=asc`);
     await expect
       .element(heading(words.subject))
-      .toHaveAttribute("href", "/staff/admin/sent-emails?q=x&sort=subject&dir=asc");
+      .toHaveAttribute("href", `${staffHref.sentEmails}?q=x&sort=subject&dir=asc`);
     expect(page.getByRole("link", { name: words.links }).query()).toBeNull();
     expect(heading(words.when).element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
     await rerender(list({ sort: "subject", dir: "asc" }));
     await expect
       .element(heading(words.subject))
-      .toHaveAttribute("href", "/staff/admin/sent-emails?sort=subject&dir=desc");
+      .toHaveAttribute("href", `${staffHref.sentEmails}?sort=subject&dir=desc`);
     expect(heading(words.subject).element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
   });
 
   it("has a heading, each person linked if they can be, imported tagged, and links through its letter", async () => {
     await render(
-      <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
-        emails={exampleSentEmails}
-        total={150}
-        pages={2}
-        page={1}
-        pageSize={100}
-        search={NO_SEARCH}
-      />,
+      <SentEmails emails={exampleSentEmails} total={150} pages={2} page={1} pageSize={100} search={NO_SEARCH} />,
     );
     await expect
       .element(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/sent-emails"] }))
@@ -63,18 +54,18 @@ describe("SentEmails", () => {
       Object.values(words.columns),
     );
     await says(words.backends.postmark);
-    await expect.element(link("Jane Smith").first()).toHaveAttribute("href", "/staff/supporters/people/5");
+    await expect.element(link("Jane Smith").first()).toHaveAttribute("href", staffHref.supporter(5));
     expect(document.body.textContent).toContain("Sam Brown");
     expect(page.getByRole("link", { name: "Sam Brown" }).query()).toBeNull();
     await says(words.imported);
     await says(words.outcomes.bounced);
-    await expect.element(link(words.mailingLink)).toHaveAttribute("href", "/staff/politicians/mailings/3");
+    await expect.element(link(words.mailingLink)).toHaveAttribute("href", staffHref.mailing(3));
     await expect
       .element(link(words.campaignLink).first())
-      .toHaveAttribute("href", "/staff/supporters/campaigns/support-sobel-bill");
+      .toHaveAttribute("href", staffHref.campaign("support-sobel-bill"));
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/admin/sent-emails?page=2");
+      .toHaveAttribute("href", `${staffHref.sentEmails}?page=2`);
   });
 
   it("cuts a long subject short at a word, with … to unfold the whole of it; one a word or two over is whole", async () => {
@@ -82,7 +73,6 @@ describe("SentEmails", () => {
     const nearly = "Request to co-sign letter on frontier AI risks";
     await render(
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={[
           { ...exampleSentEmails[3], id: 91, subject: long },
           { ...exampleSentEmails[3], id: 92, subject: "Confirm sign in" },
@@ -107,7 +97,6 @@ describe("SentEmails", () => {
   it("shows a blank From", async () => {
     await render(
       <SentEmails
-        organisation={PAUSEAI_UK_ORGANISATION}
         emails={[{ ...exampleSentEmails[3], fromAddress: null, subject: null }]}
         total={1}
         pages={1}

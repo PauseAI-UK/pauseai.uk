@@ -41,6 +41,9 @@ export const ALLIANCE_HOST_PATTERN = `(${[
 /** March to Freeze AI's own address, for its links and where its browsers report. */
 export const ALLIANCE_ORIGIN = ALLIANCE_ORGANISATION.origin;
 
+/** The same without https://, as a request to it, its emails' addresses and its words name it. */
+export const ALLIANCE_HOST = ALLIANCE_HOSTS[0];
+
 /**
  * Where an organisation's pages are in the app, and its files: the path of
  * its folder, named by its slug. Its pages are app/(sites)/<slug>/, its

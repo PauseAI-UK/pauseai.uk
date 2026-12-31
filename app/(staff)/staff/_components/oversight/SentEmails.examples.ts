@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { SentEmail } from "@/lib/oversight/sent-emails.server";
 
 // Fake rows of the sent emails page, for its tests and the gallery.
@@ -14,11 +15,11 @@ const SENT_ROW: SentEmail = {
   fromAddress: "write.to+jane.smith@pauseai.uk",
   subject: "Request to support the bill",
   letterId: 7,
-  letterHref: "/staff/supporters/campaigns/letters/7",
-  campaignHref: "/staff/supporters/campaigns/support-sobel-bill",
+  letterHref: staffHref.supporterLetter(7),
+  campaignHref: staffHref.campaign("support-sobel-bill"),
   mailingHref: null,
-  to: { name: "Polly Placeholder", href: "/staff/politicians/people/1" },
-  from: { name: "Jane Smith", href: "/staff/supporters/people/5" },
+  to: { name: "Polly Placeholder", href: staffHref.politician(1) },
+  from: { name: "Jane Smith", href: staffHref.supporter(5) },
 };
 
 /** Each kind of row: a letter; one bounced, with a supporter's name but no link; an imported mailing's; a sign-in. */
@@ -39,9 +40,9 @@ export const exampleSentEmails: SentEmail[] = [
     purpose: "mailing",
     imported: true,
     fromAddress: "joseph@pauseai.info",
-    letterHref: "/staff/politicians/mailings/3/letters/9",
+    letterHref: staffHref.mailingLetter(3, 9),
     campaignHref: null,
-    mailingHref: "/staff/politicians/mailings/3",
+    mailingHref: staffHref.mailing(3),
     from: null,
   },
   {

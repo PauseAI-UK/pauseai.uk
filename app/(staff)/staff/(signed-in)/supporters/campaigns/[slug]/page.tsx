@@ -4,7 +4,7 @@ import { campaignVersions, getCampaignSummary } from "@/lib/campaigns/campaigns.
 import { listLetters } from "@/lib/letters/records.server";
 import { unpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
 import { discardCampaignLetter, watchCampaignNow } from "../../../../_components/campaigns/actions";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { listAsks } from "@/lib/asks/records.server";
 import { answerLabels } from "@/lib/mailings/fields";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Pick<Params, "params">): Prom
  * for a campaign in the code, and its letters, searched and filtered.
  */
 export default async function CampaignPage({ params, searchParams }: Params) {
-  const { email, organisation } = await requireStaff("supporters/campaigns");
+  const { email } = await requireStaff("supporters/campaigns");
   const { slug } = await params;
   const campaign = found(await getCampaignSummary(slug));
   const { filter, ...search } = lettersSearch({ ...(await searchParams), campaign: slug });
@@ -42,7 +42,6 @@ export default async function CampaignPage({ params, searchParams }: Params) {
   return (
     <Page kind="record" under="supporters/campaigns" here={campaign.title}>
       <CampaignView
-        organisation={organisation}
         watch={{ watchers, you: email, name: "slug", value: slug, action: watchCampaignNow }}
         campaign={campaign}
         versions={versions}

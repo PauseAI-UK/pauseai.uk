@@ -1,3 +1,5 @@
+import { staffHref } from "@/lib/staff-links";
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { whileBuiltAhead } from "@/tests/built-ahead";
@@ -74,10 +76,10 @@ const open = () =>
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0";
 
 /** What Next hands onRequestError besides the error. */
-const REQUEST = { path: "/staff/politicians/people/4127", method: "GET", headers: {} };
+const REQUEST = { path: staffHref.politician(4127), method: "GET", headers: {} };
 const where = (routeType: "render" | "route" | "action" | "proxy", routePath: string) =>
   ({ routerKind: "App Router", routePath, routeType, revalidateReason: undefined }) as const;
-const PAGE = where("render", "/staff/politicians/people/[id]");
+const PAGE = where("render", `${staffHref.politicians}/[id]`);
 
 const thrown = (error: unknown, context = PAGE) => keepRequestError(error, REQUEST, context);
 
@@ -124,7 +126,7 @@ describeWithDatabase("errors the server throws", () => {
     expect(await rows()).toEqual([
       {
         kind: "render",
-        route: "/staff/politicians/people/[id]",
+        route: `${staffHref.politicians}/[id]`,
         name: "TypeError",
         code: null,
         words: "No politician <n>",
@@ -141,7 +143,7 @@ describeWithDatabase("errors the server throws", () => {
   it("keeps apart errors that differ by where they were, what ran, their class or their words", async () => {
     await thrown(new Error("It broke"));
     await thrown(new Error("It broke"), where("render", "/staff/supporters/campaigns/letters/[id]"));
-    await thrown(new Error("It broke"), where("action", "/staff/politicians/people/[id]"));
+    await thrown(new Error("It broke"), where("action", `${staffHref.politicians}/[id]`));
     await thrown(new RangeError("It broke"));
     await thrown(new Error("It broke another way"));
     expect((await rows()).map((row) => row.count)).toEqual([1, 1, 1, 1, 1]);
@@ -208,7 +210,7 @@ describeWithDatabase("errors the server throws", () => {
     await thrown(new Error("No politician 4127"));
     await thrown(new Error("No politician 4128"));
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen");
-    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
+    const link = `https://pauseai.uk${staffHref.error(id)}`;
     const place = `${copy.kinds.render} /staff/politicians/people/[id]`;
     expect(sent).toEqual([
       expect.objectContaining({
@@ -235,7 +237,7 @@ describeWithDatabase("errors the server throws", () => {
       body(
         notice.server.again(SITE, 2, 3),
         [`${copy.kinds.render} /staff/politicians/people/[id]`, "It broke"],
-        `https://pauseai.uk/staff/admin/errors/${id}`,
+        `https://pauseai.uk${staffHref.error(id)}`,
       ),
     ]);
     // The one notification, emailed again.
@@ -356,11 +358,7 @@ describeWithDatabase("whose an error is", () => {
 
   it("is the organisation's whose address it happened at, when it has an errors page", async () => {
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "www.pauseai.uk" } }, PAGE);
-    await keepRequestError(
-      new Error("At marchtofreeze.ai"),
-      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
-      PAGE,
-    );
+    await keepRequestError(new Error(`At ${ALLIANCE_HOST}`), { ...REQUEST, headers: { host: ALLIANCE_HOST } }, PAGE);
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
     // An address that serves both sites, as a deploy preview's does: the march's page is March to Freeze AI's.
@@ -368,7 +366,7 @@ describeWithDatabase("whose an error is", () => {
     await keepBrowserError(browser("/safeai-us"), null);
     expect(await filed()).toEqual([
       { words: "At pauseai.uk", org: PAUSEAI_UK_ORGANISATION.id },
-      { words: "At marchtofreeze.ai", org: ALLIANCE_ORGANISATION.id },
+      { words: `At ${ALLIANCE_HOST}`, org: ALLIANCE_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
       { words: "On /safeai-us", org: ALLIANCE_ORGANISATION.id },
     ]);
@@ -376,9 +374,9 @@ describeWithDatabase("whose an error is", () => {
 
   it("is the organisation's whose address a build on fixture data was asked as", async () => {
     build.onFixtures = true;
-    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: "marchtofreeze.ai" };
-    await keepRequestError(new Error("Asked as marchtofreeze.ai"), { ...REQUEST, headers }, PAGE);
-    expect(await filed()).toEqual([{ words: "Asked as marchtofreeze.ai", org: ALLIANCE_ORGANISATION.id }]);
+    const headers = { host: "localhost:4470", [FIXTURE_HOST_HEADER]: ALLIANCE_HOST };
+    await keepRequestError(new Error(`Asked as ${ALLIANCE_HOST}`), { ...REQUEST, headers }, PAGE);
+    expect(await filed()).toEqual([{ words: `Asked as ${ALLIANCE_HOST}`, org: ALLIANCE_ORGANISATION.id }]);
   });
 
   it("is the one a problem's work was given on a page built ahead of time, else none, and the page is still built", async () => {
@@ -405,21 +403,17 @@ describeWithDatabase("whose an error is", () => {
   it("is no organisation's when its own has no errors page, and each organisation with one is told", async () => {
     noErrorsPage.at.add(ALLIANCE_ORGANISATION);
     const sent = await notifications();
-    await keepRequestError(
-      new Error("At marchtofreeze.ai"),
-      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
-      PAGE,
-    );
+    await keepRequestError(new Error(`At ${ALLIANCE_HOST}`), { ...REQUEST, headers: { host: ALLIANCE_HOST } }, PAGE);
     request.host = "pauseai.uk";
     await keepBrowserError(browser("/donate"), null);
     expect(await filed()).toEqual([
-      { words: "At marchtofreeze.ai", org: null },
+      { words: `At ${ALLIANCE_HOST}`, org: null },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
     // PauseAI UK has an errors page, so its staff are told of each.
     expect(sent).toHaveLength(2);
     expect(await told()).toEqual([
-      { words: "At marchtofreeze.ai", org: PAUSEAI_UK_ORGANISATION.id },
+      { words: `At ${ALLIANCE_HOST}`, org: PAUSEAI_UK_ORGANISATION.id },
       { words: "On /donate", org: PAUSEAI_UK_ORGANISATION.id },
     ]);
   });
@@ -439,11 +433,7 @@ describeWithDatabase("whose an error is", () => {
   });
 
   it("is seen by its own organisation's staff alone, and one that's no organisation's by every organisation's", async () => {
-    await keepRequestError(
-      new Error("At marchtofreeze.ai"),
-      { ...REQUEST, headers: { host: "marchtofreeze.ai" } },
-      PAGE,
-    );
+    await keepRequestError(new Error(`At ${ALLIANCE_HOST}`), { ...REQUEST, headers: { host: ALLIANCE_HOST } }, PAGE);
     await keepRequestError(new Error("At pauseai.uk"), { ...REQUEST, headers: { host: "pauseai.uk" } }, PAGE);
     held.outside = true;
     keepProblem({ code: "server.turnstileDown", what: "Turnstile couldn't be reached" });
@@ -451,7 +441,7 @@ describeWithDatabase("whose an error is", () => {
     const seen = () => query<{ words: string }>("SELECT words FROM errors_seen ORDER BY id");
     expect(await seen()).toEqual([{ words: "At pauseai.uk" }, { words: "Turnstile couldn't be reached" }]);
     expect(await inOrganisation(ALLIANCE_ORGANISATION, seen)).toEqual([
-      { words: "At marchtofreeze.ai" },
+      { words: `At ${ALLIANCE_HOST}` },
       { words: "Turnstile couldn't be reached" },
     ]);
   });
@@ -465,7 +455,7 @@ describeWithDatabase("errors from browsers", () => {
     name: "TypeError",
     words,
     stack: "TypeError: x is undefined\n    at a (https://pauseai.uk/_next/static/chunks/4f2a.js:1:2345)",
-    path: "/staff/politicians/people/4127?tab=letters",
+    path: `${staffHref.politician(4127)}?tab=letters`,
   });
 
   it("keeps one by its page's steady path, with the browser's name and version", async () => {
@@ -474,7 +464,7 @@ describeWithDatabase("errors from browsers", () => {
     expect(await rows()).toEqual([
       {
         kind: "browser-page",
-        route: "/staff/politicians/people/<n>",
+        route: `${staffHref.politicians}/<n>`,
         name: "TypeError",
         code: null,
         words: "can't access property <n> of x",
@@ -496,10 +486,10 @@ describeWithDatabase("errors from browsers", () => {
     await keepBrowserError(report("ResizeObserver loop", "browser-other"), FIREFOX);
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM errors_seen ORDER BY id");
     const place = `${copy.kinds["browser-page"]} /staff/politicians/people/<n>`;
-    const link = `https://pauseai.uk/staff/admin/errors/${id}`;
+    const link = `https://pauseai.uk${staffHref.error(id)}`;
     expect(sent).toEqual([
       expect.objectContaining({
-        Subject: notice.browser.title(SITE, "/staff/politicians/people/<n>"),
+        Subject: notice.browser.title(SITE, `${staffHref.politicians}/<n>`),
         TextBody: body(notice.browser.first, [place], link),
       }),
     ]);

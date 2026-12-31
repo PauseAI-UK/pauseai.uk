@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import { byChannel } from "@/lib/providers";
 import type { MailingGroup } from "@/lib/mailings/groups";
@@ -40,7 +41,7 @@ function sentence(b: BroadcastSummary): Sentence | undefined {
 }
 
 const LOOK = (organisation: Organisation): OverviewLook<BroadcastSummary> => ({
-  base: "/staff/supporters/broadcasts",
+  base: staffHref.broadcasts,
   counts: broadcastCounts,
   sentence,
   // Waiting for WhatsApp's approval, its sentence says so, as it does before its time.

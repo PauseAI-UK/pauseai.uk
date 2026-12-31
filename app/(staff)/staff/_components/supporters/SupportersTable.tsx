@@ -32,6 +32,7 @@ import SortHeading from "../ui/SortHeading";
 import SubscriptionBadges, { subscriptionWords } from "./SubscriptionBadges";
 import SupporterBadges, { supporterBadgeWords } from "./SupporterBadges";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
+import When from "../ui/When";
 import type { Contact } from "@/lib/vcard";
 import styles from "./SupportersTable.module.css";
 import { Tip } from "@/components/ui/Bubble";
@@ -291,7 +292,7 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
       short: true,
       day: true,
       text: (s) => s.wroteAt ?? null,
-      cell: (s) => s.wroteAt && staffDate(s.wroteAt, organisation),
+      cell: (s) => s.wroteAt && <When at={s.wroteAt} show="day" />,
     },
     {
       key: "first",
@@ -300,7 +301,7 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
       short: true,
       day: true,
       text: (s) => s.firstSeenAt,
-      cell: (s) => s.firstSeenAt && staffDate(s.firstSeenAt, organisation),
+      cell: (s) => s.firstSeenAt && <When at={s.firstSeenAt} show="day" />,
     },
     {
       key: "active",
@@ -309,7 +310,7 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
       short: true,
       day: true,
       text: (s) => s.lastActiveAt,
-      cell: (s) => s.lastActiveAt && staffDate(s.lastActiveAt, organisation),
+      cell: (s) => s.lastActiveAt && <When at={s.lastActiveAt} show="day" />,
     },
   ];
   return columns.filter((column) => column !== false);

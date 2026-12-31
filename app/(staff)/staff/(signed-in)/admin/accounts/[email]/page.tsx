@@ -42,7 +42,7 @@ export default async function AccountPage({ params }: Params) {
   ]);
   return (
     <Page kind="board" under="admin/accounts" here={account.email}>
-      <AccountHead organisation={organisation} account={account} />
+      <AccountHead account={account} />
       <Grid>
         <NotificationsCard {...choices} of={account.email} save={setNotificationsNow} />
         <Column span={2}>

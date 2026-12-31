@@ -2,7 +2,7 @@
 
 // NotificationStrips' example, whose Dismiss is logged (NotificationStrips.gallery.tsx).
 import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
-import type { NotificationStrip } from "@/lib/email/notify.server";
+import type { NotificationStrip } from "@/lib/notifications/records.server";
 import NotificationStrips from "./NotificationStrips";
 import { exampleStrips } from "./NotificationStrips.examples";
 

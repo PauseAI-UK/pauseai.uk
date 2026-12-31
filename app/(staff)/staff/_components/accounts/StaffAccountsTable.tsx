@@ -116,7 +116,6 @@ export default function StaffAccountsTable({
   accounts: StaffAccount[];
   sort: SortSpec<AccountSort>;
 }) {
-  const organisation = useOrganisation();
   const copy = accountsCopy.accounts;
   const { staffDomains } = useOrganisation();
   const columns = copy.columns;
@@ -159,7 +158,7 @@ export default function StaffAccountsTable({
             <td>{account.name ?? <Muted>–</Muted>}</td>
             <td>{tags(account.permissions)}</td>
             <td>{tags(account.dealsWith, "blue")}</td>
-            <td>{account.lastSeenAt ? <When organisation={organisation} at={account.lastSeenAt} /> : copy.never}</td>
+            <td>{account.lastSeenAt ? <When at={account.lastSeenAt} /> : copy.never}</td>
           </tr>
         ))}
       </tbody>

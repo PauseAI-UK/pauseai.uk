@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { ChoosingBroadcast } from "@/lib/broadcasts/supporter-pages.server";
@@ -88,7 +89,7 @@ export function ChoosingBroadcastFrame({
   children: ReactNode;
 }) {
   if (!choosing) return children;
-  const draft = `/staff/supporters/broadcasts/${choosing.id}`;
+  const draft = staffHref.broadcast(choosing.id);
   return (
     <div>
       <div className={list.held}>

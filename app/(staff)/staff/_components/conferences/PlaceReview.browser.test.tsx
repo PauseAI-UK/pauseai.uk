@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -38,13 +39,13 @@ describe("PlaceReview", () => {
       a.textContent,
     ]);
     const queued = [
-      ["/staff/outreach/conferences/1/review?who=f1", "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
+      [`${staffHref.reviewConference(1)}?who=f1`, "page", `Jane Smith${copy.queueLine(1, true, "28 Dec 2026")}`],
       [
-        "/staff/outreach/conferences/1/review?who=uusr-priya",
+        `${staffHref.reviewConference(1)}?who=uusr-priya`,
         null,
         `Priya Patel${copy.queueLine(1, false, "30 Dec 2026")}`,
       ],
-      ["/staff/outreach/conferences/1/review?who=f3", null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
+      [`${staffHref.reviewConference(1)}?who=f3`, null, `Tom Brown${copy.queueLine(0, true, "2 Jan 2027")}`],
     ];
     expect(links).toEqual([...queued, ...queued]);
     expect(nav.textContent).toContain(copy.position(1, 3));
@@ -62,10 +63,10 @@ describe("PlaceReview", () => {
     );
     await expect
       .element(page.getByRole("heading", { level: 1, name: "Jane Smith" }).getByRole("link"))
-      .toHaveAttribute("href", "/staff/supporters/people/1");
+      .toHaveAttribute("href", staffHref.supporter(1));
     await expect
       .element(page.getByRole("link", { name: copy.previous("Tom Brown") }))
-      .toHaveAttribute("href", "/staff/outreach/conferences/1/review?who=f3");
+      .toHaveAttribute("href", `${staffHref.reviewConference(1)}?who=f3`);
     await expect.element(page.getByRole("link", { name: copy.next("Priya Patel") })).toBeVisible();
     expect(fact(conferencesCopy.conference.signups.email)).toBe("jane.smith@example.com");
     expect(fact(copy.applied)).toBe("28 Dec 2026");
@@ -107,7 +108,7 @@ describe("PlaceReview", () => {
     const big = page.getByRole("list", { name: copy.bigEventsTitle });
     await expect
       .element(big.getByRole("link", { name: "March Against AI Extinction" }))
-      .toHaveAttribute("href", "/staff/outreach/events/evt-march");
+      .toHaveAttribute("href", staffHref.event("evt-march"));
     await expect.element(big.getByText("10 Apr 2027, 13:00")).toBeVisible();
     await expect.element(big.getByText(eventsCopy.event.statuses.approved)).toBeVisible();
   });

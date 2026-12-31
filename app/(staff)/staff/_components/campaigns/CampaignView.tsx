@@ -1,16 +1,14 @@
-import type { Organisation } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import { cornerActionClass } from "../ui/CornerActions";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import { ButtonLink } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import { kindHas } from "@/lib/campaign-kinds";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import type { CampaignSummary, CampaignVersion } from "@/lib/campaigns/campaigns.server";
 import type { LetterSummary } from "@/lib/letters/records.server";
 import { LETTER_TABS, type LettersSearch } from "@/lib/letters/list-search";
 import { among, filtersPath, pageParam } from "@/lib/list-params";
-import { staffDate } from "@/lib/staff-time";
 import CampaignLetter from "./CampaignLetter";
 import { DeleteDraft } from "../mailings/MailingButtons";
 import type { UnpublishedDraft } from "@/lib/campaigns/campaign-letters.server";
@@ -39,14 +37,14 @@ const copy = campaignsCopy.campaigns;
 const words = lettersCopy.letters;
 
 /** A campaign's letters' columns: the politician, with their seat, party and answer; who wrote it and when; how much was their own; how it went, leading to it. */
-const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
+const campaignLetterColumns: ListColumn<LetterSummary>[] = [
   {
     key: "politician",
     label: copy.columns.politician,
     cell: (l) => (
       <span className={styles.who}>
         <span>
-          <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
+          <StaffLink href={staffHref.politician(l.politicianId)}>{l.mpName}</StaffLink>
           <TestTag isTest={l.isTest} />
         </span>
         <Muted>{[l.constituency, l.party].filter(Boolean).join(" · ")}</Muted>
@@ -66,10 +64,10 @@ const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSum
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={staffHref.supporter(l.supporterId)}>{l.senderName}</StaffLink>
         )}
         <Muted>
-          <When organisation={organisation} at={l.createdAt} day />
+          <When at={l.createdAt} show="day" />
         </Muted>
       </span>
     ),
@@ -94,7 +92,7 @@ const campaignLetterColumns = (organisation: Organisation): ListColumn<LetterSum
           autoReplied={Boolean(l.autoRepliedAt)}
           sentBy={l.backend === "airtable" ? null : l.backend}
         />
-        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        <StaffLink href={staffHref.supporterLetter(l.id)}>{staffVocabulary.theLetter}</StaffLink>
       </span>
     ),
   },
@@ -118,7 +116,6 @@ export type CampaignPageProps = {
   search: LettersSearch;
   /** Who's watching, at its top right, then Edit, one group of buttons (Watching). */
   watch?: Watch;
-  organisation: Organisation;
 };
 
 /**
@@ -147,9 +144,8 @@ export default function CampaignView({
   letters,
   search,
   watch,
-  organisation,
 }: CampaignPageProps) {
-  const path = `/staff/supporters/campaigns/${campaign.slug}`;
+  const path = staffHref.campaign(campaign.slug);
   const { page, ...filters } = search;
   void page;
   // The tab the URL chooses, if it's one there is.
@@ -185,13 +181,13 @@ export default function CampaignView({
         <BandFact label={copy.to}>{staffVocabulary.politicians(campaign.politicians)}</BandFact>
         <BandFact label={campaign.ask ? asksCopy.asks.askTo[campaign.askKind!] : mailingsCopy.mailings.fields.ask}>
           {campaign.ask ? (
-            <StaffLink href={askHref(campaign.ask)}>{campaign.askTitle}</StaffLink>
+            <StaffLink href={staffHref.ask(campaign.ask)}>{campaign.askTitle}</StaffLink>
           ) : (
             <CampaignAsk campaign={campaign} />
           )}
         </BandFact>
-        <BandFact label={copy.started}>{campaign.firstAt && staffDate(campaign.firstAt, organisation)}</BandFact>
-        <BandFact label={copy.last}>{campaign.lastAt && staffDate(campaign.lastAt, organisation)}</BandFact>
+        <BandFact label={copy.started}>{campaign.firstAt && <When at={campaign.firstAt} show="day" />}</BandFact>
+        <BandFact label={copy.last}>{campaign.lastAt && <When at={campaign.lastAt} show="day" />}</BandFact>
         <BandFact label={copy.publicPage}>
           <PublicPage campaign={campaign} />
         </BandFact>
@@ -261,7 +257,7 @@ export default function CampaignView({
             pages={letters.pages}
             pageSize={letters.pageSize}
             href={(n) => filtersPath(path, { ...filters, page: "" }, pageParam(n))}
-            columns={campaignLetterColumns(organisation)}
+            columns={campaignLetterColumns}
             rows={letters.letters}
             rowKey={(l) => l.id}
             empty={words.none}

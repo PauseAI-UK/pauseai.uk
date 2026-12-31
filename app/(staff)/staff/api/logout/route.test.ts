@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession, sessionEmail, sessionId } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
@@ -60,10 +61,10 @@ describeWithDatabase("POST /staff/api/logout", () => {
     };
 
     // Someone else's is left alone.
-    expect((await post(sessionId(sam))).headers.get("location")).toBe("https://pauseai.uk/staff/me#sessions");
+    expect((await post(sessionId(sam))).headers.get("location")).toBe(`https://pauseai.uk${staffHref.me}#sessions`);
     expect(await sessionEmail(sam)).toBe("samuel.whitlock@pauseai.uk");
     const res = await post(sessionId(other));
-    expect(res.headers.get("location")).toBe("https://pauseai.uk/staff/me#sessions");
+    expect(res.headers.get("location")).toBe(`https://pauseai.uk${staffHref.me}#sessions`);
     expect(res.headers.getSetCookie()).toEqual([]);
     expect(await sessionEmail(other)).toBeUndefined();
     expect(await sessionEmail(token)).toBe("jo@pauseai.uk");

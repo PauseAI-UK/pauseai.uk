@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { expect, it } from "vitest";
 import { expectRedirect } from "@/tests/next-headers";
 import {
@@ -58,7 +59,7 @@ it("names a supporter's page after them, or the stand-in when they have no name"
 it("gives the supporter at their own ID, and redirects a merged one's old ID to it", async () => {
   const supporter = { summary: { id: 12 } } as SupporterDetails;
   expect(canonicalSupporter(12, supporter)).toBe(supporter);
-  expect(await expectRedirect(async () => canonicalSupporter(1035, supporter))).toBe("/staff/supporters/people/12");
+  expect(await expectRedirect(async () => canonicalSupporter(1035, supporter))).toBe(staffHref.supporter(12));
 });
 
 it("shows of an organisation's other parts only those it has", () => {

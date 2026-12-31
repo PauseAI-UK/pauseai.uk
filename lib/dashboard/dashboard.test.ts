@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { SUPPORTER_SOURCES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -39,9 +40,9 @@ it("knows which metrics have a bar by campaign, and which a sparkline", () => {
 
 describe("the politicians agreed tile", () => {
   it("leads to the one politician who agreed, or to the list of those who did in the window", () => {
-    expect(TILES.politiciansAgreed.href({ agreedMp: 7, days: 7 })).toBe("/staff/politicians/people/7");
+    expect(TILES.politiciansAgreed.href({ agreedMp: 7, days: 7 })).toBe(staffHref.politician(7));
     expect(TILES.politiciansAgreed.href({ agreedMp: null, days: 30 })).toBe(
-      "/staff/politicians/people?agreed=30&status=any&sort=asks",
+      `${staffHref.politicians}?agreed=30&status=any&sort=asks`,
     );
   });
 });

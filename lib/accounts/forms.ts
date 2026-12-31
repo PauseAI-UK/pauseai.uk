@@ -3,7 +3,7 @@
 import { typedText } from "@/lib/staff-forms";
 import type { Permission } from "./permissions";
 import { DEALS_WITH, type DealsWith } from "./deals-with";
-import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS, type NotificationPartId } from "@/lib/notifications/kinds";
 import { EVERY_PERMISSION } from "@/lib/staff-sections";
 
 /** The sections and parts ticked on a Permissions card, each a checkbox named "permission:<id>". */

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { query, queryAsOwner, transaction } from "@/lib/server/db.server";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -365,7 +366,7 @@ describeWithDatabase("linkSupporters", () => {
         kind: "letter",
         title: "regulate-letter-pm",
         detail: "Testy McTestface MP",
-        href: `/staff/politicians/people/${mp}`,
+        href: staffHref.politician(mp),
         status: "sent",
       },
       {
@@ -373,7 +374,7 @@ describeWithDatabase("linkSupporters", () => {
         kind: "letter-replied",
         title: "regulate-letter-pm",
         detail: "Testy McTestface MP",
-        href: `/staff/politicians/people/${mp}`,
+        href: staffHref.politician(mp),
         status: null,
       },
       {

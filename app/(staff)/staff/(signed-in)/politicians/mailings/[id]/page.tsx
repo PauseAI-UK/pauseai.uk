@@ -19,10 +19,10 @@ import {
   watchMailingNow,
 } from "../../../../_components/mailings/actions";
 import { deleteMailingDraft, leaveOutOfMailing } from "../../../../_components/mailings/pick-actions";
-import { type Watch } from "../../../../_components/email/Watching";
-import { trailWatching } from "../../../../_components/email/trail-watching";
-import { watchersOf } from "@/lib/email/watchers.server";
-import { watchPlace } from "@/lib/email/watchers";
+import { type Watch } from "../../../../_components/notifications/Watching";
+import { trailWatching } from "../../../../_components/notifications/trail-watching";
+import { watchersOf } from "@/lib/notifications/watchers.server";
+import { watchPlace } from "@/lib/notifications/watchers";
 
 type Params = {
   params: Promise<{ id: string }>;

@@ -1,5 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
-import type { Watch } from "../email/Watching";
+import type { Watch } from "../notifications/Watching";
 import type { MailingPageData } from "@/lib/mailings/pages.server";
 import { FilterPills } from "./MailingParts";
 import MailingView, { type MailingViewActions } from "./MailingView";

@@ -1,5 +1,5 @@
 import type { Organisation } from "@/lib/organisations";
-import type { Watch } from "../email/Watching";
+import type { Watch } from "../notifications/Watching";
 import type { BroadcastPageData } from "@/lib/broadcasts/pages.server";
 import type { SupporterChoices } from "@/lib/supporters/records.server";
 import { type Params } from "@/lib/list-params";

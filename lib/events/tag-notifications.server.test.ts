@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { notifications } from "@/tests/notifications";
-import { stripsOf, sweepNotifications } from "@/lib/email/notify.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf } from "@/lib/notifications/records.server";
 import { query } from "@/lib/server/db.server";
 import { eventUntagged, notifyUntagged } from "./tag-notifications.server";
 import { eventsCopy } from "./copy";

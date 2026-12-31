@@ -6,6 +6,7 @@
 // (tests/checks/staff-auth.test.ts), and asks for the supporters permission.
 // Apart from the rest of the broadcast pages' actions (./actions.ts), which
 // send and answer, so that the list doesn't reach what sends.
+import { staffHref } from "@/lib/staff-links";
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -47,7 +48,7 @@ export async function newBroadcast(form: FormData): Promise<never> {
   const { email } = await requireStaff("supporters/broadcasts");
   const params = whoFrom(form);
   const id = await createBroadcastDraft(email, params, goingFrom(form));
-  if (!id) redirect(filtersPath("/staff/supporters/people", params));
+  if (!id) redirect(filtersPath(staffHref.supporters, params));
   refreshStaff();
   redirect(pageOf(id));
 }

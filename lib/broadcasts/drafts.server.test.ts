@@ -1,9 +1,11 @@
+import { staffHref } from "@/lib/staff-links";
+import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { inOrganisation } from "@/lib/server/organisation.server";
 import { onLiveSiteAt } from "@/tests/site";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { addAdmin, footed } from "@/tests/notifications";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { forgetNumbers, NUMBER_KEPT_MS } from "./providers.server";
@@ -285,7 +287,7 @@ describeWithDatabase("broadcasts to supporters", () => {
   it("makes March to Freeze AI's email from its own name and hello@, and no text, as it has no text sender", async () => {
     const at = <T>(work: () => Promise<T>) => inOrganisation(ALLIANCE_ORGANISATION, work);
     const email = (await at(async () => getWrittenBroadcast((await createBroadcastDraft(JO, EMAIL_FILTER))!)))!;
-    expect(email).toMatchObject({ sentFrom: "hello@marchtofreeze.ai", fromName: "March to Freeze AI" });
+    expect(email).toMatchObject({ sentFrom: `hello@${ALLIANCE_HOST}`, fromName: "March to Freeze AI" });
     expect(await at(() => createBroadcastDraft(JO, TEXT_FILTER))).toBeUndefined();
   });
 
@@ -542,7 +544,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       expect.objectContaining({
         To: `${JO}, ${SAM}`,
         Subject: words.title("See you there."),
-        TextBody: emailText(words.detail(SAM), [SAID], words.action, `/staff/supporters/broadcasts/${id}`),
+        TextBody: emailText(words.detail(SAM), [SAID], words.action, staffHref.broadcast(id)),
       }),
     ]);
     // Once only, and the words stay as sent.
@@ -1154,7 +1156,7 @@ describeWithDatabase("broadcasts to supporters", () => {
         textVersion: { variant: { id: theirs, status: "rejected" } },
       });
       const words = broadcastsCopy.notifications;
-      const link = `/staff/supporters/broadcasts/${id}`;
+      const link = staffHref.broadcast(id);
       expect(sent()[0].TextBody).toBe(
         emailText(
           words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
@@ -1661,7 +1663,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await submitTemplate(id, JO);
     const template = (await getWrittenBroadcast(id))!.variant!.id;
     const sent = outbox();
-    const link = `/staff/supporters/broadcasts/${id}`;
+    const link = staffHref.broadcast(id);
     const words = broadcastsCopy.notifications;
     expect(await reviewTemplate(template, { approved: true })).toBe(true);
     expect(sent()).toEqual([
@@ -1705,7 +1707,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     expect(await reviewTemplate(template, { approved: false, reason: "SCAM" })).toBe(true);
     expect(await getWrittenBroadcast(id)).toMatchObject({ state: "draft", waitingSince: null, waitReason: null });
     const words = broadcastsCopy.notifications;
-    const link = `/staff/supporters/broadcasts/${id}`;
+    const link = staffHref.broadcast(id);
     expect(sent()[0].TextBody).toBe(
       emailText(
         words.templateRejected.detail(words.templateRejectedWhy.reasons.SCAM!),
@@ -2098,7 +2100,7 @@ describeWithDatabase("broadcasts to supporters", () => {
     await expect(sendBroadcastTest(email, fakeRecipient([], "email", []), "me@example.com")).resolves.toMatchObject({
       sent: true,
     });
-    expect(sent()[0].TextBody).toContain(" https://marchtofreeze.ai/contact-preferences\n");
+    expect(sent()[0].TextBody).toContain(` ${ALLIANCE_ORIGIN}/contact-preferences\n`);
   });
 
   it("tests an email by what the broadcast goes by, with an unsubscribe link and headers that change nothing", async () => {

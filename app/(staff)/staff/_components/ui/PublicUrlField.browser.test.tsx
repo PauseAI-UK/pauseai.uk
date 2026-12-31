@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -13,5 +14,5 @@ it("fixes the organisation's address and the path before the slug's box", async 
       <PublicUrlFieldExample />
     </OrganisationProvider>,
   );
-  await expect.element(page.getByText("marchtofreeze.ai/campaigns/")).toBeVisible();
+  await expect.element(page.getByText(`${ALLIANCE_HOST}/campaigns/`)).toBeVisible();
 });

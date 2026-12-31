@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Organisation } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -151,18 +152,18 @@ describe("StaffDashboard", () => {
     // The whole tile is the link, to the page that lists what it counts.
     const tileLink = (text: string) => page.getByText(text).element().closest("a");
     const lands = (text: string) => tileLink(text)?.getAttribute("href");
-    expect(lands(copy.metrics.lettersSent(12))).toBe("/staff/politicians/correspondence?type=campaign&sent=7");
+    expect(lands(copy.metrics.lettersSent(12))).toBe(`${staffHref.correspondence}?type=campaign&sent=7`);
     expect(lands(copy.metrics.lettersReplied(3))).toBe(
-      "/staff/politicians/correspondence?type=campaign&type=mailing&replied=7",
+      `${staffHref.correspondence}?type=campaign&type=mailing&replied=7`,
     );
-    expect(lands(copy.metrics.supportersAdded(176))).toBe("/staff/supporters/people?first=7&sort=first&dir=desc");
-    expect(lands(copy.metrics.eventRegistrations(277))).toBe("/staff/supporters/people?registered=7");
-    expect(lands(copy.metrics.unsubscribes(1))).toBe("/staff/supporters/people?unsubscribed=7");
-    expect(lands(copy.metrics.eventsHeld(9))).toBe("/staff/outreach/events?when=past&held=7");
+    expect(lands(copy.metrics.supportersAdded(176))).toBe(`${staffHref.supporters}?first=7&sort=first&dir=desc`);
+    expect(lands(copy.metrics.eventRegistrations(277))).toBe(`${staffHref.supporters}?registered=7`);
+    expect(lands(copy.metrics.unsubscribes(1))).toBe(`${staffHref.supporters}?unsubscribed=7`);
+    expect(lands(copy.metrics.eventsHeld(9))).toBe(`${staffHref.events}?when=past&held=7`);
 
     // Several signed: those who signed in the window, newest first.
     expect(tileLink(copy.metrics.politiciansAgreed(5))?.getAttribute("href")).toBe(
-      "/staff/politicians/people?agreed=7&status=any&sort=asks",
+      `${staffHref.politicians}?agreed=7&status=any&sort=asks`,
     );
     // One signed: their page.
     await rerender(
@@ -179,7 +180,7 @@ describe("StaffDashboard", () => {
         }}
       />,
     );
-    expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe("/staff/politicians/people/7");
+    expect(tileLink(copy.metrics.politiciansAgreed(1))?.getAttribute("href")).toBe(staffHref.politician(7));
 
     // A quiet month: nothing reads "No", with no test letters and no bar; the change is over 30 days.
     await rerender(<StaffDashboard organisation={PAUSEAI_UK_ORGANISATION} dashboard={exampleQuietDashboard} />);
@@ -207,7 +208,7 @@ describe("StaffDashboard", () => {
     expect(quiet[0].element().querySelectorAll("[data-campaign]")).toHaveLength(0);
     // With no signature in the window: its list, empty, as the tile says none.
     expect(tileLink(copy.metrics.politiciansAgreed(0))?.getAttribute("href")).toBe(
-      "/staff/politicians/people?agreed=30&status=any&sort=asks",
+      `${staffHref.politicians}?agreed=30&status=any&sort=asks`,
     );
     // With no bar the letters tile takes a sixth like the rest; a line of nothing but zeros isn't drawn.
     expect(quiet[0].element().className).toBe(spanClass(1));

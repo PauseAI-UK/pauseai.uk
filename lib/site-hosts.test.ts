@@ -1,3 +1,5 @@
+import { staffHref } from "@/lib/staff-links";
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { describe, expect, it, vi } from "vitest";
 import {
   folderOf,
@@ -16,13 +18,13 @@ const at = (host?: string) => new Headers(host === undefined ? {} : { host });
 
 describe("requestHost", () => {
   it("is the address asked for, without its case or port", () => {
-    expect(requestHost(at("MarchToFreeze.AI:443"))).toBe("marchtofreeze.ai");
+    expect(requestHost(at(`${ALLIANCE_HOST.toUpperCase()}:443`))).toBe(ALLIANCE_HOST);
     expect(requestHost(at("localhost:3000"))).toBe("localhost");
     expect(requestHost(at())).toBe("");
   });
 
   it("goes by the Host alone, never a forwarded host someone could send", () => {
-    expect(requestHost(new Headers({ host: "pauseai.uk", "x-forwarded-host": "marchtofreeze.ai" }))).toBe("pauseai.uk");
+    expect(requestHost(new Headers({ host: "pauseai.uk", "x-forwarded-host": ALLIANCE_HOST }))).toBe("pauseai.uk");
     expect(requestHost(at("Localhost:3000"))).toBe("localhost");
   });
 
@@ -32,8 +34,8 @@ describe("requestHost", () => {
   });
 
   it("goes by the header that names an organisation's address in a build on fixture data, and in no other", () => {
-    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": "marchtofreeze.ai" });
-    expect(requestHost(asked, true)).toBe("marchtofreeze.ai");
+    const asked = new Headers({ host: "localhost:4278", "x-fixture-host": ALLIANCE_HOST });
+    expect(requestHost(asked, true)).toBe(ALLIANCE_HOST);
     expect(requestHost(asked)).toBe("localhost");
     expect(requestHost(at("localhost:4278"), true)).toBe("localhost");
   });
@@ -41,19 +43,19 @@ describe("requestHost", () => {
   it("takes a request to the address a fixture build serves an organisation at as one to that organisation's", () => {
     // As the storyboard's server is told: March to Freeze AI at a loopback address of its own, on the build's port.
     const served = loopbackOrigins("http://localhost:4278");
-    expect(served).toEqual({ "marchtofreeze.ai": "http://127.0.0.2:4278" });
-    expect(requestHost(at("127.0.0.2:4278"), true, served)).toBe("marchtofreeze.ai");
+    expect(served).toEqual({ [ALLIANCE_HOST]: "http://127.0.0.2:4278" });
+    expect(requestHost(at("127.0.0.2:4278"), true, served)).toBe(ALLIANCE_HOST);
     // The build's own address is no organisation's, nor the same address at another port, nor any on another build.
     expect(requestHost(at("localhost:4278"), true, served)).toBe("localhost");
     expect(requestHost(at("127.0.0.2:9999"), true, served)).toBe("127.0.0.2");
     expect(requestHost(at("127.0.0.2:4278"), false, served)).toBe("127.0.0.2");
     // Next asking itself, at localhost, for the page an action redirects to, passes on the address the browser asked.
     const forwarded = new Headers({ host: "localhost:4278", "x-forwarded-host": "127.0.0.2:4278" });
-    expect(requestHost(forwarded, true, served)).toBe("marchtofreeze.ai");
+    expect(requestHost(forwarded, true, served)).toBe(ALLIANCE_HOST);
     expect(requestHost(forwarded, false, served)).toBe("localhost");
     // The header, where `npm run serve`'s proxy sends it, says whatever the Host.
-    const proxied = new Headers({ host: "localhost:4278", "x-fixture-host": "marchtofreeze.ai" });
-    expect(requestHost(proxied, true, served)).toBe("marchtofreeze.ai");
+    const proxied = new Headers({ host: "localhost:4278", "x-fixture-host": ALLIANCE_HOST });
+    expect(requestHost(proxied, true, served)).toBe(ALLIANCE_HOST);
   });
 
   it("has a fixture build that was told March to Freeze AI's address give it the same headers there", async () => {
@@ -65,7 +67,7 @@ describe("requestHost", () => {
     const pattern = new RegExp(`^${fresh.ALLIANCE_HOST_PATTERN}$`);
     // Next matches a host without its port.
     expect(pattern.test("127.0.0.2")).toBe(true);
-    expect(pattern.test("marchtofreeze.ai")).toBe(true);
+    expect(pattern.test(ALLIANCE_HOST)).toBe(true);
     expect(pattern.test("127.0.0.1")).toBe(false);
     // Any other build has no such address.
     expect(new RegExp(`^${ALLIANCE_HOST_PATTERN}$`).test("127.0.0.2")).toBe(false);
@@ -74,15 +76,15 @@ describe("requestHost", () => {
   it("gives next.config.ts a pattern that matches each of March to Freeze AI's hosts and nothing around them", () => {
     const pattern = new RegExp(`^${ALLIANCE_HOST_PATTERN}$`);
     for (const host of ALLIANCE_HOSTS) expect(pattern.test(host)).toBe(true);
-    expect(pattern.test("notmarchtofreeze.ai")).toBe(false);
-    expect(pattern.test("marchtofreeze.ai.example.com")).toBe(false);
+    expect(pattern.test(`not${ALLIANCE_HOST}`)).toBe(false);
+    expect(pattern.test(`${ALLIANCE_HOST}.example.com`)).toBe(false);
   });
 });
 
 describe("organisationFor", () => {
   it("is the organisation whose address it is, whatever the page", () => {
-    expect(organisationFor("marchtofreeze.ai", "/donate")).toBe(ALLIANCE_ORGANISATION);
-    expect(organisationFor("www.marchtofreeze.ai")).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor(ALLIANCE_HOST, "/donate")).toBe(ALLIANCE_ORGANISATION);
+    expect(organisationFor(`www.${ALLIANCE_HOST}`)).toBe(ALLIANCE_ORGANISATION);
     expect(organisationFor("aitreaty.now")).toBe(ALLIANCE_ORGANISATION);
     expect(organisationFor("www.pauseai.uk", folderOf(ALLIANCE_ORGANISATION))).toBe(PAUSEAI_UK_ORGANISATION);
   });
@@ -118,8 +120,8 @@ describe("pathOnAnyAddress", () => {
 
 describe("pathInApp", () => {
   it("serves the staff pages as they are where an organisation has any, and from its folder, its 404, where it has none", () => {
-    expect(pathInApp(ALLIANCE_ORGANISATION, "/staff/supporters/people", true)).toBe("/staff/supporters/people");
+    expect(pathInApp(ALLIANCE_ORGANISATION, staffHref.supporters, true)).toBe(staffHref.supporters);
     const none = { ...ALLIANCE_ORGANISATION, parts: [] };
-    expect(pathInApp(none, "/staff/supporters/people", true)).toBe("/safeai-us/staff/supporters/people");
+    expect(pathInApp(none, staffHref.supporters, true)).toBe("/safeai-us/staff/supporters/people");
   });
 });

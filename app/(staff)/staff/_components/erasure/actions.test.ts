@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "@/lib/accounts/auth.server";
 import { query } from "@/lib/server/db.server";
@@ -41,7 +42,7 @@ describeWithDatabase("erasing's Server Action", () => {
     await expectForbidden(erase);
     await addStaff("jo@pauseai.uk", ALL_BUT_ADMIN);
     await runJob("import-luma", "jo@pauseai.uk");
-    expect(await expectRedirect(erase)).toBe("/staff/supporters/people?erased=1");
+    expect(await expectRedirect(erase)).toBe(`${staffHref.supporters}?erased=1`);
     expect(await query("SELECT 1 FROM supporters WHERE id = 1")).toEqual([]);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });

@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { describe, expect, it } from "vitest";
 import {
   comesOf,
@@ -39,10 +40,10 @@ describe("the keys an organisation keeps", () => {
 
   it("send Luma's webhook to the organisation's own address", () => {
     expect(lumaWebhookAddress(PAUSEAI_UK_ORGANISATION)).toBe("https://pauseai.uk/api/luma/webhook");
-    expect(lumaWebhookAddress(ALLIANCE_ORGANISATION)).toBe("https://marchtofreeze.ai/api/luma/webhook");
+    expect(lumaWebhookAddress(ALLIANCE_ORGANISATION)).toBe(`${ALLIANCE_ORIGIN}/api/luma/webhook`);
   });
 
   it("send Postmark's webhooks to the organisation's own address", () => {
-    expect(postmarkWebhookAddress(ALLIANCE_ORGANISATION)).toBe("https://marchtofreeze.ai/api/postmark/bounce");
+    expect(postmarkWebhookAddress(ALLIANCE_ORGANISATION)).toBe(`${ALLIANCE_ORIGIN}/api/postmark/bounce`);
   });
 });

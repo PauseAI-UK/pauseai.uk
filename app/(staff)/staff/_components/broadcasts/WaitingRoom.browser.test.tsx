@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -28,7 +29,7 @@ import {
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace).
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/waiting-room",
+  usePathname: () => staffHref.waitingRoom,
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));
@@ -65,7 +66,7 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByRole("link", { name: `${copy.tabs.held} 2` })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: copy.tabs["let-in"], exact: true }))
-      .toHaveAttribute("href", "/staff/supporters/waiting-room?show=let-in");
+      .toHaveAttribute("href", `${staffHref.waitingRoom}?show=let-in`);
     await expect.element(page.getByRole("listitem", { name: "Sam" })).toBeVisible();
     await expect.element(page.getByText(`07700 900456 · ${cameFromWords("footer")}`, { exact: false })).toBeVisible();
     await expect.element(page.getByText(exampleHeld.heldWhy!, { exact: false })).toBeVisible();
@@ -441,9 +442,7 @@ describe("WaitingRoom", () => {
     await expect.element(page.getByText(copy.linkNotSent)).toBeVisible();
     await expect.element(page.getByRole("listitem", { name: "06 12 34 56 78" })).not.toBeInTheDocument();
     await expect.element(page.getByRole("listitem", { name: "+33612345678" })).toBeVisible();
-    await expect
-      .element(page.getByRole("link", { name: "Jane" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+    await expect.element(page.getByRole("link", { name: "Jane" })).toHaveAttribute("href", staffHref.supporter(7));
     expect(page.getByRole("button", { name: copy.letIn }).elements()).toHaveLength(0);
   });
 

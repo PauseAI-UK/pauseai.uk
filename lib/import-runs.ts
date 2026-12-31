@@ -2,6 +2,7 @@
 // and the staff components that show a run (app/(staff)/staff/_components/jobs/Run.tsx):
 // each job's declaration, and how a run's ending reads. The runs' types are
 // in ./import-run-types.ts.
+import { staffHref } from "@/lib/staff-links";
 import { nextCronRun } from "./cron";
 import {
   hasParliament,
@@ -436,7 +437,7 @@ export function nextRun(job: ImportJob, now: Date): Date {
 
 /** Where a job's page is. */
 export function importPath(job: ImportJob): string {
-  return `/staff/admin/scheduled-jobs/${JOBS[job].slug}`;
+  return staffHref.scheduledJob(JOBS[job].slug);
 }
 
 /** The job a page's slug names, if any. */

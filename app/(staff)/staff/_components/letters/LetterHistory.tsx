@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import { Fragment } from "react";
@@ -8,6 +9,7 @@ import { Muted } from "@/components/ui/Text";
 import { LoggedJson } from "../ui/Logged";
 import { statusOf } from "./LetterStatus";
 import Empty from "../ui/Empty";
+import When from "../ui/When";
 import styles from "../ui/Details.module.css";
 import { lettersCopy } from "./copy";
 
@@ -157,7 +159,7 @@ function EventValue({ name, value }: { name: string; value: unknown }) {
     return <>{copy.detail.notices[value]}</>;
   if (name === "uncertain") return <>{copy.detail.uncertainLetter}</>;
   if (name === "email" && typeof value === "string")
-    return <StaffLink href={`/staff/politicians/addresses-to-fix?q=${encodeURIComponent(value)}`}>{value}</StaffLink>;
+    return <StaffLink href={`${staffHref.addressesToFix}?q=${encodeURIComponent(value)}`}>{value}</StaffLink>;
   return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
 
@@ -235,7 +237,9 @@ function Entry({
       <p className={styles.eventHead}>
         <strong>{event.label ?? statusOf(event.status)}</strong>
         {event.tag && <Tag>{event.tag}</Tag>}
-        <span className={styles.eventWhen}>{staffTime(event.at, organisation)}</span>
+        <span className={styles.eventWhen}>
+          <When at={event.at} />
+        </span>
       </p>
       <span>{logged && Object.keys(event.details).length > 0 && <LoggedJson id={id} details={event.details} />}</span>
       <EventFields event={event} />

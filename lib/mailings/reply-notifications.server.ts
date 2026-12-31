@@ -1,7 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { mailingOf } from "@/lib/email/notification-lookups.server";
-import { countedReplies, defineKind } from "@/lib/email/notify.server";
+import { mailingOf } from "@/lib/notifications/lookups.server";
+import { countedReplies } from "@/lib/email/notify.server";
+import { defineKind } from "@/lib/notifications/records.server";
 import { MAILING_LETTER_STATE } from "@/lib/letters/copy-states";
 import { mailingsCopy } from "./copy";
 
@@ -22,7 +24,7 @@ export const mailingReplies = defineKind({
     title: words.title(mailing.title),
     detail: words.detail,
     action: words.action,
-    href: `/staff/politicians/mailings/${mailing.id}?tab=look`,
+    href: `${staffHref.mailing(mailing.id)}?tab=look`,
   }),
   sweep: () => countMailingReplies(),
 });

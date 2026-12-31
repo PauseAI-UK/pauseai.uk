@@ -1,5 +1,6 @@
 // Supporters, as the staff pages show them: the shapes the server
 // (lib/supporters/records.server.ts) gives the components.
+import { staffHref } from "@/lib/staff-links";
 import type { SupporterSort } from "./list-search";
 import { permanentRedirect } from "next/navigation";
 import type { ContactPermission, ContactState } from "./contact-permissions";
@@ -331,6 +332,6 @@ export function supporterTitle(summary: Pick<SupporterSummary, "name">): string 
  * two supporters one, and an old link goes on to the one kept.
  */
 export function canonicalSupporter(given: number, supporter: SupporterDetails): SupporterDetails {
-  if (supporter.summary.id !== given) permanentRedirect(`/staff/supporters/people/${supporter.summary.id}`);
+  if (supporter.summary.id !== given) permanentRedirect(staffHref.supporter(supporter.summary.id));
   return supporter;
 }

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
 import { createSavedFilter } from "@/lib/server/saved-filters.server";
@@ -53,12 +54,12 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   it("needs Supporters for that list, but not the others", async () => {
     const id = await createSavedFilter(SAVED.supporters, "Theirs", {}, JO);
     await query("UPDATE staff_permissions SET permissions = '{politicians,outreach}' WHERE email = $1", [JO]);
-    const attempt = { list: "supporters", id: String(id), name: "New", back: "/staff/supporters/people?q=x" };
+    const attempt = { list: "supporters", id: String(id), name: "New", back: `${staffHref.supporters}?q=x` };
     for (const action of [saveFilter, updateFilter, renameFilter, deleteFilter]) {
       await expectForbidden(() => action(form(attempt)));
     }
     expect(await filters()).toMatchObject([{ id, name: "Theirs" }]);
-    await expectRedirect(() => saveFilter(form({ list: "events", name: "Mine", back: "/staff/outreach/events?q=x" })));
+    await expectRedirect(() => saveFilter(form({ list: "events", name: "Mine", back: `${staffHref.events}?q=x` })));
     expect(await filters()).toHaveLength(2);
   });
 
@@ -87,7 +88,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
     const id = String(await createSavedFilter(SAVED.events, "One", {}, JO));
     await query("DELETE FROM saved_filters");
     expect(await renameFilter(form({ list: "events", id, name: "Two" }))).toEqual({ ok: false, reason: "gone" });
-    expect(await updateFilter(form({ list: "events", id, back: "/staff/outreach/events?tag=Stall" }))).toEqual({
+    expect(await updateFilter(form({ list: "events", id, back: `${staffHref.events}?tag=Stall` }))).toEqual({
       ok: false,
       reason: "gone",
     });
@@ -98,11 +99,11 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   it("take deleting a filter that's gone already as done", async () => {
     const id = String(await createSavedFilter(SAVED.events, "One", {}, JO));
     await query("DELETE FROM saved_filters");
-    expect(await expectRedirect(() => deleteFilter(form({ list: "events", id })))).toBe("/staff/outreach/events");
+    expect(await expectRedirect(() => deleteFilter(form({ list: "events", id })))).toBe(staffHref.events);
   });
 
   it("save what the page has on, loaded, keeping who a mailing's for, not its page", async () => {
-    const back = "/staff/politicians/people?party=Labour&party=Green&sort=name&page=3&mailing=12&pasted=Jo";
+    const back = `${staffHref.politicians}?party=Labour&party=Green&sort=name&page=3&mailing=12&pasted=Jo`;
     const to = await expectRedirect(() => saveFilter(form({ list: "politicians", name: "Labour\n  or Green", back })));
     const [saved] = await filters();
     expect(saved).toMatchObject({
@@ -112,13 +113,13 @@ describeWithDatabase("the saved filters' Server Actions", () => {
       created_by: JO,
     });
     expect(to).toBe(
-      `/staff/politicians/people?party=Labour&party=Green&sort=name&mailing=12&pasted=Jo&saved=${saved.id}`,
+      `${staffHref.politicians}?party=Labour&party=Green&sort=name&mailing=12&pasted=Jo&saved=${saved.id}`,
     );
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
   });
 
   it("go back only to the list's own page", async () => {
-    for (const back of ["https://example.com/", "/staff/supporters/people?q=secret", "/staff/events-more"]) {
+    for (const back of ["https://example.com/", `${staffHref.supporters}?q=secret`, "/staff/events-more"]) {
       const to = await expectRedirect(() => saveFilter(form({ list: "events", name: "One", back })));
       expect(to).toMatch(/^\/staff\/outreach\/events\?saved=\d+$/);
     }
@@ -130,17 +131,15 @@ describeWithDatabase("the saved filters' Server Actions", () => {
   it("update a filter with what the page has on, staying loaded", async () => {
     const id = await createSavedFilter(SAVED.events, "One", { tag: "Talk" }, JO);
     const to = await expectRedirect(() =>
-      updateFilter(form({ list: "events", id: String(id), back: `/staff/outreach/events?tag=Stall&saved=${id}` })),
+      updateFilter(form({ list: "events", id: String(id), back: `${staffHref.events}?tag=Stall&saved=${id}` })),
     );
-    expect(to).toBe(`/staff/outreach/events?tag=Stall&saved=${id}`);
+    expect(to).toBe(`${staffHref.events}?tag=Stall&saved=${id}`);
     expect((await savedOf(eventsSavedList, { saved: String(id), tag: "Stall" })).loaded?.edited).toBe(false);
   });
 
   it("update nothing that isn't that list's", async () => {
     const id = await createSavedFilter(SAVED.supporters, "One", { q: "x" }, JO);
-    const result = await updateFilter(
-      form({ list: "events", id: String(id), back: "/staff/outreach/events?tag=Stall" }),
-    );
+    const result = await updateFilter(form({ list: "events", id: String(id), back: `${staffHref.events}?tag=Stall` }));
     expect(result).toEqual({ ok: false, reason: "gone" });
     expect(await filters()).toMatchObject([{ params: { q: "x" } }]);
   });
@@ -154,7 +153,7 @@ describeWithDatabase("the saved filters' Server Actions", () => {
 
   it("delete a filter and go back to the page", async () => {
     const id = await createSavedFilter(SAVED.events, "One", {}, JO);
-    const back = `/staff/outreach/events?tag=Talk&page=2&saved=${id}`;
+    const back = `${staffHref.events}?tag=Talk&page=2&saved=${id}`;
     expect(await expectRedirect(() => deleteFilter(form({ list: "events", id: String(id), back })))).toBe(back);
     expect(await filters()).toEqual([]);
   });

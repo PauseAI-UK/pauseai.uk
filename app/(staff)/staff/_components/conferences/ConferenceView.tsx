@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import { codeOf } from "@/lib/conferences/conference-code";
@@ -14,9 +15,8 @@ import { reviewHref } from "@/lib/conferences/waiting";
 import { buttonClass } from "@/components/ui/Button";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref, type SortSpec } from "@/lib/staff-sort";
-import { staffDate } from "@/lib/staff-time";
 import { cornerActionClass } from "../ui/CornerActions";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import Actions from "@/components/ui/Actions";
 import Band, { BandFact } from "../ui/Band";
 import DownloadMenu from "../ui/DownloadMenu";
@@ -40,6 +40,7 @@ import {
   signupEventColumns,
   SignupNights,
 } from "./SupporterSignups";
+import When from "../ui/When";
 
 const copy = conferencesCopy.conference;
 
@@ -88,7 +89,7 @@ function signupColumns(
         signup.supporter === null ? (
           signup.name
         ) : (
-          <StaffLink href={`/staff/supporters/people/${signup.supporter}`}>{signup.name}</StaffLink>
+          <StaffLink href={staffHref.supporter(signup.supporter)}>{signup.name}</StaffLink>
         ),
     },
     ...signupEventColumns<ConferenceSignup>(events, organisation),
@@ -119,7 +120,7 @@ function signupColumns(
       label: copy.signups.at,
       heading: sorts("at", copy.signups.at),
       short: true,
-      cell: (signup) => staffDate(signup.at, organisation),
+      cell: (signup) => <When at={signup.at} show="day" />,
     },
     {
       key: "review",

@@ -2,6 +2,7 @@
 // each one's page, every parameter its URL takes and its sortable columns
 // (defineStaffList, lib/staff-lists.ts), and what its URL's filters mean and
 // find. The correspondence page's filter bar is ./list-filters.ts.
+import { staffHref } from "@/lib/staff-links";
 import { among, anyAndNone, notOf, pageNumber, rowId, type GivenParams } from "@/lib/list-params";
 import { POLITICIAN_FLAGS, type PoliticianFlag } from "@/lib/politician-flags";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
@@ -12,7 +13,7 @@ import { SUPPORTER_LETTER_STATUSES } from "./status";
 
 /** A campaign's letters, on the campaign's page. It's newest written first unless another sort is chosen. */
 export const LETTERS_LIST = defineStaffList({
-  path: "/staff/supporters/campaigns/[slug]",
+  path: `${staffHref.campaigns}/[slug]`,
   params: {
     tab: "one",
     status: "one",
@@ -129,7 +130,7 @@ export type EmailType = (typeof EMAIL_TYPES)[number];
 
 /** Every email with a politician. It's newest sent first unless another sort is chosen. */
 export const ALL_EMAILS_LIST = defineStaffList({
-  path: "/staff/politicians/correspondence",
+  path: staffHref.correspondence,
   params: {
     q: "one",
     /** Senders, as EMAIL_SENDERS, those marked ! left out. */

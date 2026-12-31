@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { notFound } from "next/dist/client/components/not-found";
 import { getRedirectError } from "next/dist/client/components/redirect";
 import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
@@ -146,7 +147,7 @@ describe("ErrorReporter", () => {
     const report = reports();
     const on = new EventTarget();
     await render(<ErrorReporter report={report} on={on} />);
-    for (const signal of [getRedirectError("/staff/supporters/broadcasts/1", "push"), lost!].map(ourStack)) {
+    for (const signal of [getRedirectError(staffHref.broadcast(1), "push"), lost!].map(ourStack)) {
       const failed = Promise.reject(signal);
       failed.catch(() => {});
       on.dispatchEvent(new PromiseRejectionEvent("unhandledrejection", { promise: failed, reason: signal }));

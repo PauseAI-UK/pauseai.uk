@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
@@ -74,8 +75,8 @@ describeWithDatabase("the import log", () => {
     const words = importRunsCopy.notifications.importFailed;
     const luma = importRunsCopy.jobTitles["import-luma"];
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
-      [words.title(luma), failedBody("Luma is down", "https://pauseai.uk/staff/admin/scheduled-jobs/luma")],
-      [words.title(luma), failedBody("Luma is down again", "https://pauseai.uk/staff/admin/scheduled-jobs/luma")],
+      [words.title(luma), failedBody("Luma is down", `https://pauseai.uk${staffHref.scheduledJob("luma")}`)],
+      [words.title(luma), failedBody("Luma is down again", `https://pauseai.uk${staffHref.scheduledJob("luma")}`)],
     ]);
   });
 
@@ -115,7 +116,7 @@ describeWithDatabase("the import log", () => {
     });
     const words = importRunsCopy.notifications.importProblems;
     const luma = importRunsCopy.jobTitles["import-luma"];
-    const link = "https://pauseai.uk/staff/admin/scheduled-jobs/luma";
+    const link = `https://pauseai.uk${staffHref.scheduledJob("luma")}`;
     expect(sent.map((email) => [email.Subject, email.TextBody])).toEqual([
       [words.title(luma), problemsBody(["- An event wouldn't load 503", "- Postcodes.io failed"], link)],
       [words.title(luma), problemsBody(["- An event wouldn't load 503", "- A host wouldn't load 503"], link)],
@@ -200,14 +201,14 @@ describeWithDatabase("the import log", () => {
     expect(sent.map((email) => email.TextBody)).toEqual([
       problemsBody(
         ["- Letter 4127 couldn't be sent Gmail answered 503"],
-        "https://pauseai.uk/staff/admin/scheduled-jobs/sending",
+        `https://pauseai.uk${staffHref.scheduledJob("sending")}`,
       ),
       problemsBody(
         [
           "- Letter 4128 couldn't be sent Gmail answered 503",
           "- The copy of letter 4128 couldn't be sent Gmail answered 503",
         ],
-        "https://pauseai.uk/staff/admin/scheduled-jobs/sending",
+        `https://pauseai.uk${staffHref.scheduledJob("sending")}`,
       ),
     ]);
     expect(await latestRun("send-mailings")).toMatchObject({
@@ -262,7 +263,7 @@ describeWithDatabase("the import log", () => {
       return ended(exampleImportResult);
     });
     expect(sent.map((email) => email.TextBody)).toEqual([
-      problemsBody(["- Parliament was slow"], "https://pauseai.uk/staff/admin/scheduled-jobs/parliament"),
+      problemsBody(["- Parliament was slow"], `https://pauseai.uk${staffHref.scheduledJob("parliament")}`),
     ]);
     // Still on the run, for its page.
     expect(await latestRun("import-parliament")).toMatchObject({

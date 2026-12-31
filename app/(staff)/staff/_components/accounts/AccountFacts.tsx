@@ -39,8 +39,7 @@ export default function AccountFacts({
           )}
         </li>
         <li>
-          {copy.lastLogin}{" "}
-          {account.lastLoginAt ? <When organisation={organisation} at={account.lastLoginAt} /> : words.never}
+          {copy.lastLogin} {account.lastLoginAt ? <When at={account.lastLoginAt} /> : words.never}
         </li>
         {account.gmailConnectedAt && <li>{copy.gmail(staffDate(account.gmailConnectedAt, organisation))}</li>}
       </ul>

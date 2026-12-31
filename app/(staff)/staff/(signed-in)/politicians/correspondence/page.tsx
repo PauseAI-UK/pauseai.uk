@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { emailPeople, listAllLetters } from "@/lib/letters/all-letters.server";
 import { oneOffInbox } from "@/lib/letters/one-off-emails.server";
 import { requireStaff } from "@/lib/accounts/auth.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { lettersNotUnderstood } from "@/lib/jobs/inbox-notifications.server";
 import { unmatchedMail } from "@/lib/letters/unmatched-notifications.server";
 import { allLettersSearch, type AllLettersSearch } from "@/lib/letters/list-search";

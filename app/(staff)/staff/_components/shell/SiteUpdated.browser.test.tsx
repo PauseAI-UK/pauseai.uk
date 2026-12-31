@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -29,7 +30,7 @@ describe("SiteUpdated", () => {
     const view = await render(<SiteUpdated />);
     const dialog = page.getByRole("dialog", { name: copy.title });
     // What the site has answers as ever, and nothing shows.
-    expect(await (await fetch("/staff/supporters/broadcasts/4")).text()).toBe("ok");
+    expect(await (await fetch(staffHref.broadcast(4))).text()).toBe("ok");
     await expect.element(dialog).not.toBeInTheDocument();
     const answer = await fetch("/staff/gone");
     expect(answer.status).toBe(404);

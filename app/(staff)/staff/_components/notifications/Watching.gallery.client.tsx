@@ -1,6 +1,7 @@
 "use client";
 
 // Watching's examples, whose forms are logged (Watching.gallery.tsx).
+import { staffHref } from "@/lib/staff-links";
 import { Logged, type Log } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import StaffLink from "../ui/StaffLink";
 import { cornerActionClass } from "../ui/CornerActions";
@@ -21,7 +22,7 @@ const logged = (log: Log) => (form: FormData) => {
 
 /** Edit, after who's watching, as a campaign's page has it. */
 const edit = (
-  <StaffLink className={cornerActionClass} href="/staff/supporters/campaigns/back-the-bill/edit">
+  <StaffLink className={cornerActionClass} href={staffHref.editCampaign("back-the-bill")}>
     Edit
   </StaffLink>
 );

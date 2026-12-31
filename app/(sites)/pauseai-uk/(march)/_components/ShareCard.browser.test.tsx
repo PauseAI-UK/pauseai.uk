@@ -99,8 +99,8 @@ describe("ShareCard", () => {
     const link = page.getByRole("link", { name: "18% chance" });
     await expect.element(link).toHaveAttribute("href", AI_IMPACTS_SURVEY_URL);
     expect(link.element().querySelector("strong")).not.toBeNull();
-    await expect.element(page.getByText(copy.plea.bold)).toBeVisible();
-    expect(page.getByText(copy.plea.bold).element().tagName).toBe("STRONG");
+    await expect.element(page.getByText("as many people and groups as you can think of")).toBeVisible();
+    expect(page.getByText("as many people and groups as you can think of").element().tagName).toBe("STRONG");
   });
 
   it("links to each place to post the message, with the link to the sign-up in it", async () => {

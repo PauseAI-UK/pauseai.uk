@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import NotificationStrips from "../email/NotificationStrips";
-import { exampleStrips } from "../email/NotificationStrips.examples";
+import NotificationStrips from "../notifications/NotificationStrips";
+import { exampleStrips } from "../notifications/NotificationStrips.examples";
 import PageStrips from "./PageStrips";
 
 const { staffViewing, stripsOf, dismissNotificationNow } = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const { staffViewing, stripsOf, dismissNotificationNow } = vi.hoisted(() => ({
   dismissNotificationNow: vi.fn(),
 }));
 vi.mock("@/lib/accounts/auth.server", () => ({ staffViewing }));
-vi.mock("@/lib/email/notify.server", () => ({ stripsOf }));
+vi.mock("@/lib/notifications/records.server", () => ({ stripsOf }));
 vi.mock("./actions", () => ({ dismissNotificationNow }));
 
 describe("PageStrips", () => {

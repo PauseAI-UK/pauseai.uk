@@ -1,4 +1,5 @@
 // CornerActions in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff interface: its kit (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-kit.tsx).
+import { staffHref } from "@/lib/staff-links";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import CornerActions, { cornerActionClass } from "./CornerActions";
 import ExternalLink from "./ExternalLink";
@@ -18,7 +19,7 @@ export const cornerActionsGallery: Example[] = [
               <ExternalLink href="https://luma.com/event/manage/evt-example" className={cornerActionClass}>
                 Edit on Luma
               </ExternalLink>
-              <StaffLink href="/staff/politicians/asks/example/edit" className={cornerActionClass}>
+              <StaffLink href={staffHref.editAsk("example")} className={cornerActionClass}>
                 Edit
               </StaffLink>
               <button type="button" className={cornerActionClass}>
@@ -33,7 +34,7 @@ export const cornerActionsGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <CornerActions>
-              <StaffLink href="/staff/politicians/asks/example/edit" className={cornerActionClass}>
+              <StaffLink href={staffHref.editAsk("example")} className={cornerActionClass}>
                 Edit
               </StaffLink>
             </CornerActions>

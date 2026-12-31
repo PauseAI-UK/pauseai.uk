@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { askFormSearch, askFrom, statusFrom } from "./forms";
 
@@ -9,11 +10,11 @@ function form(fields: Record<string, string | Blob>) {
 
 describe("askFormSearch", () => {
   it("goes back to a staff page given, else the asks page, and says how the last save went", () => {
-    expect(askFormSearch({ back: "/staff/politicians/mailings/4", notice: "added" })).toEqual({
-      back: "/staff/politicians/mailings/4",
+    expect(askFormSearch({ back: staffHref.mailing(4), notice: "added" })).toEqual({
+      back: staffHref.mailing(4),
       notice: "added",
     });
-    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: "/staff/politicians/asks", notice: null });
+    expect(askFormSearch({ back: "https://evil.example" })).toEqual({ back: staffHref.asks, notice: null });
     expect(askFormSearch({ notice: "nonsense" }).notice).toBeNull();
   });
 });

@@ -86,7 +86,6 @@ export default function MailingReplyThread({
   deal: (form: FormData) => Promise<FormResult<"gone">>;
   answer: AnswerAction;
 }) {
-  const organisation = useOrganisation();
   const reply = waiting && thread.messages.find((message) => message.id === waiting.id);
   const theirs = latest && thread.messages.find((message) => message.id === latest.id);
   const last = thread.messages.at(-1);
@@ -120,13 +119,7 @@ export default function MailingReplyThread({
     };
 
   const shown = (write?: () => void) => (
-    <LetterThread
-      organisation={organisation}
-      thread={thread}
-      link={link}
-      showLetter={(doc) => <MailingLetter doc={doc} />}
-      foot={foot(write)}
-    />
+    <LetterThread thread={thread} link={link} showLetter={(doc) => <MailingLetter doc={doc} />} foot={foot(write)} />
   );
 
   if (!theirs || !canAnswer) return shown();

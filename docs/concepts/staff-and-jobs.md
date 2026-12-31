@@ -68,7 +68,7 @@ went live (`added`) is new to a new account for its first days too.
 
 Staff watch the broadcasts, mailings, campaigns and conferences they work on,
 and an email to staff about a broadcast, mailing or campaign is copied to
-everyone watching it (`lib/email/watchers.server.ts`). Making one, sending a
+everyone watching it (`lib/notifications/watchers.server.ts`). Making one, sending a
 text's words for approval, scheduling or resuming it, answering a reply to it
 on the site, and publishing a campaign's letter each start someone watching
 (`watchers`, one row per person and thing watched, with what started it),
@@ -91,7 +91,7 @@ The words, as the pages say them and as the code names them:
 | On the pages               | In the code                                  | What it is                                                                                                                                                                     |
 | -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A notification             | `notifications`, a row                       | Something that needs staff, open till it's no longer true                                                                                                                      |
-| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/email/notification-kinds.ts`                                                           |
+| A kind                     | `NotificationKindName`                       | What sort of notification: replies on a mailing, a failed job. Each is declared in `lib/notifications/kinds.ts`                                                                |
 | A part of the site         | a part, `NotificationPartId`                 | A part of the staff site's tree (`lib/staff-sections.ts`), such as Broadcasts or Scheduled jobs. Each kind belongs to one. The "i" beside each on Your account lists its kinds |
 | Watching, Watch            | `watchers`                                   | Following one mailing, campaign, broadcast or conference, by pressing Watch or by making, sending or answering it. Its notifications are then the watcher's                    |
 | Notified about All, on All | deals with, `deals_with`                     | Taking on a whole part of the site: every notification in it is yours. "Deals with" is the code's name for being on All                                                        |
@@ -106,7 +106,7 @@ with a foreign key. What no table holds, such as a job's name and counts,
 is in `facts`, whose type takes no one's name or address.
 
 Each kind is declared in `NOTIFICATION_KINDS`
-(`lib/email/notification-kinds.ts`), with a comment saying what it is and
+(`lib/notifications/kinds.ts`), with a comment saying what it is and
 when it ends. The feature that opens it says when it's still true, and
 gives its words (`OpenKind`), one set that's the same on the strip and in
 the email. One of the organisation's jobs ends those no longer true.

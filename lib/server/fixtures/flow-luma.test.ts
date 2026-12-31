@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -233,10 +234,10 @@ describe("a test's part of the Luma calendar", () => {
         withKey(key, { url, event_types: ["calendar.person.subscribed"] }),
         undefined,
       )!.json();
-    const made = await make("key-for-the-alliance", "https://marchtofreeze.ai/api/luma/webhook");
+    const made = await make("key-for-the-alliance", `${ALLIANCE_ORIGIN}/api/luma/webhook`);
     expect(made).toMatchObject({
       id: "wh-made-alliance-1",
-      url: "https://marchtofreeze.ai/api/luma/webhook",
+      url: `${ALLIANCE_ORIGIN}/api/luma/webhook`,
       event_types: ["calendar.person.subscribed"],
       status: "active",
       secret: "whsec-made-alliance-1",

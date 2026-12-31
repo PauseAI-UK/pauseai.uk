@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import type { ReactNode } from "react";
 import { useOrganisation } from "@/components/layout/Organisation";
 import { ButtonAnchor } from "@/components/ui/Button";
@@ -48,7 +49,7 @@ export default function WriterWho({
 }) {
   const organisation = useOrganisation();
   const { atOnce, rolling, eventMessage, events } = audience;
-  const path = filtersPath("/staff/supporters/people", { ...data.filter.params, broadcast: String(draft.id) });
+  const path = filtersPath(staffHref.supporters, { ...data.filter.params, broadcast: String(draft.id) });
   const [choosing, choose, stayChoosing] = useLeaving();
   // To the list, to change who: what's typed is saved first, so going there loses none of it; stays while it won't save.
   const [toList] = useSave(async () => {

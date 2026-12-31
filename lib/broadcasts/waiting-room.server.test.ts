@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -690,7 +691,7 @@ describeWithDatabase("staff in the waiting room", () => {
       title: notified.title,
       detail: notified.detail(3),
       action: notified.action,
-      href: "/staff/supporters/waiting-room",
+      href: staffHref.waitingRoom,
     });
     expect(await waitingRoomWaits.look({} as never)).toBeNull();
   });

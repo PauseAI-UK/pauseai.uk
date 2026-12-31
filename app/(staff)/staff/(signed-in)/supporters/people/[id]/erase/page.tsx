@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -25,7 +26,7 @@ export default async function EraseSupporterPage({ params }: Params) {
     <Page
       kind="form"
       under="supporters/people"
-      via={[{ href: `/staff/supporters/people/${supporter.summary.id}`, label: supporterTitle(supporter.summary) }]}
+      via={[{ href: staffHref.supporter(supporter.summary.id), label: supporterTitle(supporter.summary) }]}
       here={erasureCopy.erase.crumb}
     >
       <EraseForm supporter={supporter.summary} action={eraseSupporterNow} />

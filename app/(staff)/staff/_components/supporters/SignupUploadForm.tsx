@@ -30,6 +30,7 @@ import ExternalLink from "../ui/ExternalLink";
 import Grid, { Card } from "../ui/Grid";
 import Numbered from "@/components/ui/Numbered";
 import Strip from "../ui/Strip";
+import When from "../ui/When";
 import styles from "./SignupUpload.module.css";
 import { supportersCopy } from "./copy";
 
@@ -319,7 +320,7 @@ function SignupSteps({
                     <strong>
                       <ExternalLink href={chosenEvent.url}>{chosenEvent.name}</ExternalLink>
                     </strong>{" "}
-                    {staffDate(chosenEvent.startAt, organisation)}
+                    <When at={chosenEvent.startAt} show="day" />
                   </span>
                   <LinkButton onClick={() => setEventId("")}>{copy.form.removeEvent}</LinkButton>
                 </p>

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -51,7 +52,7 @@ describe("LetterView", () => {
     await expect.element(page.getByText(lettersCopy.letters.personalised, { exact: false })).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: letter.mpName }))
-      .toHaveAttribute("href", `/staff/politicians/people/${letter.politicianId}`);
+      .toHaveAttribute("href", staffHref.politician(letter.politicianId));
   });
 
   it("not answered, with no ask: how it went, as a mailing's list says it", async () => {

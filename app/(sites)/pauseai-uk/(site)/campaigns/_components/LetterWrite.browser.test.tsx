@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import { CONTROLAI_LETTER_ASK } from "@/lib/asks/asks";
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -74,9 +75,9 @@ describe("LetterWrite", () => {
     const meets = [`${CONTROLAI_LETTER_ASK}:signed`];
     saveLookup({ ...LOOKUP, campaign: bill.slug, statuses: { [CONTROLAI_LETTER_ASK]: "signed" }, meets });
     const signed = await render(<LetterWrite campaign={bill} letter={toBill} />);
-    await expect.element(page.getByText(copy.sobelBill.signedNote.after, { exact: false })).toBeVisible();
+    await expect.element(page.getByText(unmarked(copy.sobelBill.signedNote))).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: copy.sobelBill.signedNote.link }))
+      .element(page.getByRole("link", { name: partWords(copy.sobelBill.signedNote, "letter") }))
       .toHaveAttribute("href", "https://controlai.org/uk-pm-letter");
     await expect.element(editor().getByText("Thank you for signing.")).toBeVisible();
     await signed.unmount();
@@ -84,14 +85,14 @@ describe("LetterWrite", () => {
     saveLookup({ ...LOOKUP, campaign: bill.slug });
     const unsigned = await render(<LetterWrite campaign={bill} letter={toBill} />);
     await expect.element(editor()).toBeVisible();
-    await expect.element(page.getByText(copy.sobelBill.signedNote.after, { exact: false })).not.toBeInTheDocument();
+    await expect.element(page.getByText(unmarked(copy.sobelBill.signedNote))).not.toBeInTheDocument();
     await expect.element(editor().getByText("Thank you for signing.")).not.toBeInTheDocument();
     await unsigned.unmount();
 
     saveLookup({ ...LOOKUP, statuses: { [CONTROLAI_LETTER_ASK]: "signed" } });
     await render(<LetterWrite campaign={letterToPm} letter={toPm} />);
     await expect.element(editor()).toBeVisible();
-    await expect.element(page.getByText(copy.sobelBill.signedNote.after, { exact: false })).not.toBeInTheDocument();
+    await expect.element(page.getByText(unmarked(copy.sobelBill.signedNote))).not.toBeInTheDocument();
   });
 
   it("carries on with the draft, coming back from the preview", async () => {

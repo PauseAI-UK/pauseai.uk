@@ -1,9 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { isChat, PROVIDERS } from "@/lib/providers";
 import { letterFor } from "@/lib/mailings/doc";
 import { staffMemberText } from "@/lib/staff-member";
 import { named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import type { MessageCopy } from "@/lib/broadcasts/pages.server";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import { phoneWords } from "@/lib/phone";
@@ -86,7 +87,6 @@ function Message({ one, name, organisation }: { one: MessageCopy; name: string; 
   }
   return (
     <ThreadEmail
-      organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
       to={one.address ? named(name, one.address) : name}
       at={one.sentAt}
@@ -298,7 +298,7 @@ export default function MessageCopyView({
       <PageHead
         tags={<CopyStatus copyOf={one} />}
         facts={[
-          one.supporterId ? <StaffLink href={`/staff/supporters/people/${one.supporterId}`}>{name}</StaffLink> : name,
+          one.supporterId ? <StaffLink href={staffHref.supporter(one.supporterId)}>{name}</StaffLink> : name,
           one.place,
         ]}
       >

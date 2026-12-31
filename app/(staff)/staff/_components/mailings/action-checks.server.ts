@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { notFound } from "next/navigation";
 import { mailingAudience } from "@/lib/mailings/records.server";
@@ -13,4 +14,4 @@ export async function toPoliticians(id: number): Promise<void> {
 }
 
 /** A mailing's own page. */
-export const pageOf = (id: number) => `/staff/politicians/mailings/${id}`;
+export const pageOf = (id: number) => staffHref.mailing(id);

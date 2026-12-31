@@ -3,6 +3,7 @@
 // Staff accounts' Server Actions: the accounts page's, and your own page's.
 // Each is a public endpoint, so each calls requireStaff() before anything
 // else (tests/checks/staff-auth.test.ts).
+import { staffHref } from "@/lib/staff-links";
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/accounts/auth.server";
@@ -23,7 +24,7 @@ import { accountHref } from "@/lib/accounts/list-search";
 /** Where an admin goes once an account is removed: the accounts page, saying what that leaves them. */
 function afterRemoval(): never {
   refreshStaff();
-  redirect("/staff/admin/accounts?notice=removed");
+  redirect(`${staffHref.accounts}?notice=removed`);
 }
 
 /** Where an admin goes once an account is changed: its page. */
@@ -110,5 +111,5 @@ export async function disconnectMyGmail(): Promise<never> {
   const { email } = await requireStaff("me");
   await disconnectGmail(email, email);
   refreshStaff();
-  redirect("/staff/me?gmail=disconnected");
+  redirect(`${staffHref.me}?gmail=disconnected`);
 }

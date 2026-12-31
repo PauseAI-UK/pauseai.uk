@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import {
@@ -10,8 +11,9 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
-import { watch } from "@/lib/email/watchers.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf, waitingByPart } from "@/lib/notifications/records.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { countMailingReplies } from "@/lib/mailings/reply-notifications.server";
 import { query } from "@/lib/server/db.server";
 import { campaignReplies, countCampaignReplies } from "./reply-notifications.server";
@@ -104,12 +106,12 @@ describeWithDatabase("campaign replies", () => {
         strip.href,
       ]),
     ).toEqual([
-      [words.title("Regulate AI developers now"), 1, true, "/staff/supporters/campaigns/regulate-letter-pm?tab=look"],
+      [words.title("Regulate AI developers now"), 1, true, `${staffHref.campaign("regulate-letter-pm")}?tab=look`],
       [
         words.title("Support the Artificial Superintelligence Bill"),
         2,
         false,
-        "/staff/supporters/campaigns/support-sobel-bill?tab=look",
+        `${staffHref.campaign("support-sobel-bill")}?tab=look`,
       ],
     ]);
     // Counting a mailing's replies leaves a campaign's alone.

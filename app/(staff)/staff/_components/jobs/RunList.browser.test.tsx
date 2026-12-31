@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -37,7 +38,7 @@ import { staffAccount } from "@/lib/problems";
 
 // The page's address, which the place a page says things at its top reads; and the router its links use.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/admin/scheduled-jobs/parliament",
+  usePathname: () => staffHref.scheduledJob("parliament"),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));

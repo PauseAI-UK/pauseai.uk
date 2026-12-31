@@ -1,6 +1,6 @@
 import { staffViewing } from "@/lib/accounts/auth.server";
-import { stripsOf, type StripsShown } from "@/lib/email/notify.server";
-import NotificationStrips, { type ReadAgainButton, type StripWatch } from "../email/NotificationStrips";
+import { stripsOf, type StripsShown } from "@/lib/notifications/records.server";
+import NotificationStrips, { type ReadAgainButton, type StripWatch } from "../notifications/NotificationStrips";
 import { dismissNotificationNow } from "./actions";
 
 /**

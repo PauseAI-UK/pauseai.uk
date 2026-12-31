@@ -4,7 +4,7 @@
 import { Logged, loggedDone } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/wiring";
 import Grid from "../ui/Grid";
 import NotificationsCard from "./NotificationsCard";
-import { NOTIFICATION_PARTS } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_PARTS } from "@/lib/notifications/kinds";
 
 const OTHERS = {
   "supporters/campaigns": ["samuel.whitlock@pauseai.uk"],

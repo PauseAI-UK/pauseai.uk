@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Page } from "@playwright/test";
 import { ROUTES } from "../routes";
 import { stayOnPage } from "./loading-steps";
@@ -71,7 +72,7 @@ test("Logged out, nothing changes", async ({ request }) => {
   expect(logout.status()).toBe(401);
 
   // A Server Action is a POST to the page, naming the action in a header.
-  const action = await request.post(`${BASE}/staff/politicians/people`, {
+  const action = await request.post(`${BASE}${staffHref.politicians}`, {
     headers: { "Next-Action": "0000000000000000000000000000000000000000" },
     multipart: { politicianId: "1", ask: "frontier-ai-letter", status: "signed" },
     maxRedirects: 0,
@@ -139,14 +140,14 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await expect(page.getByText(dashboardCopy.home.dashboard.change.same(30)).first()).toBeVisible();
   await frame(page, "The dashboard, over 30 days");
   story("Staff accounts isn't ticked for them, so its page says they can't open it, and who can tick it.");
-  await page.goto(`${BASE}/staff/admin/accounts`);
+  await page.goto(`${BASE}${staffHref.accounts}`);
   await expectClosed(page, "admin/accounts");
   await frame(page, "Staff accounts, which they can't open");
 
   // As an admin: the accounts page, where a colleague is added, given a part, and removed.
   story("With Admin ticked, they can open the staff accounts page.");
   addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
-  await page.goto(`${BASE}/staff/admin/accounts`);
+  await page.goto(`${BASE}${staffHref.accounts}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.accounts.title);
   await frame(page, "The staff accounts page");
   story("Their name is beside their address, as Google gave it when they logged in.");
@@ -195,7 +196,7 @@ test("Staff accounts", async ({ page, flowDatabase }) => {
   await frame(page, "The colleague, removed");
   story("The audit log shows the account the first login made, then the colleague added and removed.");
 
-  await page.goto(`${BASE}/staff/admin/audit-log`);
+  await page.goto(`${BASE}${staffHref.auditLog}`);
   await expect(page.getByRole("cell", { name: "add staff account" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "remove staff account" })).toBeVisible();
   // The first login's account, added by the login itself.
@@ -213,7 +214,7 @@ test("Connecting your Gmail", async ({ page, flowDatabase }) => {
   await page.goto(`${BASE}/staff`);
   // Your address in the navigation leads to your page (on a phone, inside the menu).
   await expect(page.locator('nav a[href="/staff/me"]').first()).toHaveText(staffEmail());
-  await page.goto(`${BASE}/staff/me`);
+  await page.goto(`${BASE}${staffHref.me}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(accountsCopy.me.title);
   await expect(page.getByRole("link", { name: emailCopy.gmail.connect })).toBeVisible();
   await frame(page, "Your account");
@@ -243,7 +244,7 @@ test("Connecting your Gmail", async ({ page, flowDatabase }) => {
   story("If they choose a Google account other than their staff address, the page says which to choose.");
 
   // Google sending you back having chosen another account, as the callback does.
-  await page.goto(`${BASE}/staff/me?gmail=other-account`);
+  await page.goto(`${BASE}${staffHref.me}?gmail=other-account`);
   await expect(page.getByText(emailCopy.gmail.otherAccount(staffEmail(), "PauseAI UK"))).toBeVisible();
   await frame(page, "The wrong Google account");
 });

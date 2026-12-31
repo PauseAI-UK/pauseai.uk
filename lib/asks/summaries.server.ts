@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { ASK_STATUSES, INVITED, type AskStatus, type RecordedStatus } from "./asks";
 import { answerSql, askingLetters, standings } from "./invited";
@@ -112,11 +113,11 @@ const howAsked = (zone: string) => `
        ORDER BY w.kind, w.last DESC NULLS LAST, w.title),
      '[]')
    FROM (
-     SELECT 'campaign' AS kind, '/staff/supporters/campaigns/' || c.slug AS href, c.title, max(l.created_at) AS last, count(l.id)::int AS letters
+     SELECT 'campaign' AS kind, '${staffHref.campaigns}/' || c.slug AS href, c.title, max(l.created_at) AS last, count(l.id)::int AS letters
      FROM campaigns c LEFT JOIN letters_from_supporters s ON s.campaign = c.slug LEFT JOIN letters l ON l.id = s.id
      WHERE c.ask = a.slug GROUP BY c.org_id, c.slug
      UNION ALL
-     SELECT 'mailing', '/staff/politicians/mailings/' || m.id, m.title, max(coalesce(l.sent_at, l.created_at)), count(l.id)::int
+     SELECT 'mailing', '${staffHref.mailings}/' || m.id, m.title, max(coalesce(l.sent_at, l.created_at)), count(l.id)::int
      FROM mailings m LEFT JOIN letters_from_pauseai p ON p.mailing_id = m.id LEFT JOIN letters l ON l.id = p.id
      WHERE m.ask = a.slug AND m.state <> 'draft' GROUP BY m.id
    ) w) AS ways`;

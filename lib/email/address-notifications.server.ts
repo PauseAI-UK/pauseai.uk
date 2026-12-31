@@ -1,8 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
 import type { SendHooks } from "./email.server";
-import { gmailMessageLink } from "./gmail-links";
-import { defineKind, ended, notify, type OpenNotification } from "./notify.server";
+import { gmailMessageLink } from "@/lib/gmail-links";
+import { notify } from "./notify.server";
+import { defineKind, ended, type OpenNotification } from "@/lib/notifications/records.server";
 import { emailCopy } from "./copy";
 
 // A politician in office whose address is blocked, as a notification: open
@@ -50,7 +52,7 @@ export const addressBlocked = defineKind({
     title: words.title(blocked.name),
     detail: words.detail,
     action: words.action,
-    href: `/staff/politicians/people/${blocked.id}`,
+    href: staffHref.politician(blocked.id),
     extra: [
       words.address(blocked.address),
       words.said(blocked.reason),

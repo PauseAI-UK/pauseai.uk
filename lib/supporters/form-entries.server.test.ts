@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import {
@@ -208,7 +209,7 @@ describeWithDatabase("migration 0043_form_entries", () => {
     const inTree = (rows: Row[]) =>
       rows.map((row) =>
         typeof row.href === "string"
-          ? { ...row, href: row.href.replace(/^\/staff\/politicians\//, "/staff/politicians/people/") }
+          ? { ...row, href: row.href.replace(/^\/staff\/politicians\//, `${staffHref.politicians}/`) }
           : row,
       );
     expect(after.activity).toEqual(inTree(renamed(before.activity)));

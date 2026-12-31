@@ -64,19 +64,10 @@ export const marchSignupCopy = {
     /** Then, in bold, when and where `march`, the march as it stands, is. */
     seeYou: (march: MarchSaid) => `See you on ${march.dateLong} in ${march.city}!`,
     title: "Double your impact",
-    /** "The average AI researcher puts an [18% chance] on …", the link to the survey that found it. */
-    impact: {
-      before: "The average AI researcher puts an ",
-      link: "18% chance",
-      after:
-        " on AI causing human extinction or severe disempowerment. Most people do not realise how extreme AI's impacts will be.",
-    },
-    /** "Please share this with [as many people and groups as you can think of]. …", the middle in bold. */
-    plea: {
-      before: "Please share this with ",
-      bold: "as many people and groups as you can think of",
-      after: ". Our entire future is at stake.",
-    },
+    /** With a link to the survey that found it. */
+    impact:
+      "The average AI researcher puts an [18% chance](survey) on AI causing human extinction or severe disempowerment. Most people do not realise how extreme AI's impacts will be.",
+    plea: "Please share this with **as many people and groups as you can think of**. Our entire future is at stake.",
     /** The message every share option sends, but X, Bluesky and Threads. */
     message:
       `📣 March with me against AI extinction!\n\n` +

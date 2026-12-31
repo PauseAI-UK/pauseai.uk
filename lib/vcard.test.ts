@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { vcardCode, vcardFile } from "./vcard";
 
@@ -27,7 +28,7 @@ describe("vcardFile", () => {
           org: "House of Commons",
           title: "Labour; Co-op",
           note: ["Activities: Member, Luma events", "Letters to MP: 2"],
-          url: "/staff/supporters/people/7",
+          url: staffHref.supporter(7),
         },
         {
           name: null,

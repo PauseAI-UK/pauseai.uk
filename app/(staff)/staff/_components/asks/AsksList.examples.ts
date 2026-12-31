@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Ask } from "@/lib/asks/records.server";
 import type { AskPageData, AskWay, AskWithCounts } from "@/lib/asks/summaries.server";
 import type { EditableAsk } from "./AskForm";
@@ -46,13 +47,13 @@ export const exampleAsks: Ask[] = [
 
 const campaignWay: AskWay = {
   kind: "campaign",
-  href: "/staff/supporters/campaigns/open-letter",
+  href: staffHref.campaign("open-letter"),
   title: "Sign the open letter",
   letters: 12,
 };
 const mailingWay: AskWay = {
   kind: "mailing",
-  href: "/staff/politicians/mailings/3",
+  href: staffHref.mailing(3),
   title: "First mailing about the letter",
   letters: 40,
 };
@@ -108,7 +109,7 @@ export const exampleAsksWithCounts: AskWithCounts[] = [
     ways: [
       campaignWay,
       mailingWay,
-      { ...mailingWay, href: "/staff/politicians/mailings/4", title: "Second mailing about the letter" },
+      { ...mailingWay, href: staffHref.mailing(4), title: "Second mailing about the letter" },
     ],
   },
 ];
@@ -131,13 +132,13 @@ export const exampleAskPage: AskPageData = {
   ways: [
     {
       kind: "campaign",
-      href: "/staff/supporters/campaigns/pauseai-info-deepmind",
+      href: staffHref.campaign("pauseai-info-deepmind"),
       title: "Call DeepMind to honour AI Safety Summit pledges",
       letters: 19,
     },
     {
       kind: "mailing",
-      href: "/staff/politicians/mailings/3",
+      href: staffHref.mailing(3),
       title: "DeepMind: ten of your colleagues",
       letters: 21,
     },

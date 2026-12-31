@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { dueIn } from "@/lib/staff-time";
@@ -71,9 +72,7 @@ describe("MailingsOverview", () => {
     // Each says where it stands after a dot. A draft: when it was saved, and how many it's to; one untitled, said so.
     await expect.element(row("Meet us in Westminster").first()).toMatchTextContent(copy.savedAt("28 Oct 2026"));
     await expect.element(row("Meet us in Westminster").first()).toMatchTextContent(copy.standing.draft(412));
-    await expect
-      .element(page.getByRole("link", { name: copy.untitled }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/7");
+    await expect.element(page.getByRole("link", { name: copy.untitled })).toHaveAttribute("href", staffHref.mailing(7));
     // Scheduled: how long till it goes, over when, and how many it's to, its dot blue.
     await expect.element(row("Edinburgh: one week to go")).toMatchTextContent("Fri 30 Oct, 09:03");
     await expect
@@ -91,10 +90,10 @@ describe("MailingsOverview", () => {
     // this year. One with no letters has no counts.
     await expect
       .element(row("AI safety conference").getByRole("link", { name: `2 ${states.counts.unreached}` }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4?tab=unreached");
+      .toHaveAttribute("href", `${staffHref.mailing(4)}?tab=unreached`);
     await expect
       .element(row("AI safety conference").getByRole("link", { name: `2 ${states.counts.replied}` }))
-      .toHaveAttribute("href", "/staff/politicians/mailings/4?tab=replied");
+      .toHaveAttribute("href", `${staffHref.mailing(4)}?tab=replied`);
     await expect
       .element(row("AI safety conference").getByRole("link", { name: `3 ${states.counts.answered}` }))
       .toBeVisible();
@@ -121,7 +120,7 @@ describe("MailingsOverview", () => {
       .not.toBeInTheDocument();
     await expect
       .element(page.getByRole("link", { name: "Edinburgh conference" }).first())
-      .toHaveAttribute("href", "/staff/politicians/asks/edinburgh-conference-2026");
+      .toHaveAttribute("href", staffHref.ask("edinburgh-conference-2026"));
     // Nothing on it changes a mailing: it has no buttons.
     expect(page.getByRole("button").all()).toEqual([]);
   });

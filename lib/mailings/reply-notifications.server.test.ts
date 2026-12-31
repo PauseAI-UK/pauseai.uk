@@ -1,9 +1,11 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { sql } from "@/tests/build";
 import { addRow, addStaff, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
-import { watch } from "@/lib/email/watchers.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf, waitingByPart } from "@/lib/notifications/records.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { countMailingReplies, mailingReplies } from "./reply-notifications.server";
 import { mailingsCopy } from "./copy";
@@ -114,8 +116,8 @@ describeWithDatabase("mailing replies", () => {
         strip.href,
       ]),
     ).toEqual([
-      [words.title("Edinburgh"), 1, true, `/staff/politicians/mailings/${edinburgh.mailing}?tab=look`],
-      [words.title("Debate"), 2, true, `/staff/politicians/mailings/${debate.mailing}?tab=look`],
+      [words.title("Edinburgh"), 1, true, `${staffHref.mailing(edinburgh.mailing)}?tab=look`],
+      [words.title("Debate"), 2, true, `${staffHref.mailing(debate.mailing)}?tab=look`],
     ]);
     // Answering Edinburgh's ends it, at the sweep.
     await reply(edinburgh.letter, "g6", "0 hours", true);

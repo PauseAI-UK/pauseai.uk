@@ -30,7 +30,7 @@ import { politicianAudience } from "./recipients.server";
 import { addTemplate } from "@/tests/broadcast-fixtures";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { mailingsCopy } from "./copy";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 
 const STAFF = "jo@pauseai.uk";
 const SAM = "sam@pauseai.uk";

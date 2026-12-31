@@ -194,9 +194,9 @@ export const politiciansCopy = {
     // Under the history: edits to their record and their address blocked or unblocked, with who.
     recordTitle: "Changes to their record",
     historyTitle: "History",
-    // A status set or cleared, in the history: around the ask's name.
-    statusSet: (status: string) => ({ before: `${status} '`, after: "'" }),
-    statusCleared: { before: "Answer cleared for '", after: "'" },
+    // A status set or cleared, in the history.
+    statusSet: "{answer} '{ask}'",
+    statusCleared: "Answer cleared for '{ask}'",
     noHistory: "Nothing yet.",
     // What each line of the history was: a letter, a reply, or an entry of the audit log about them. Partial, as
     // the history has whatever the audit log holds about their address too, and an action not here is said by its
@@ -274,18 +274,13 @@ export const politiciansCopy = {
     // Under their name, when their address is blocked: what's happened, what to check, and the form.
     blocked: {
       title: "Letters to this MP aren't being sent",
-      // Around the address, which is in bold. Postmark's reason sometimes ends in a full stop and sometimes doesn't.
-      why: {
-        before: "Email to ",
-        after: (reason: string, since: string) => ` bounced on ${since} with the error: ${reason.replace(/\.+$/, "")}.`,
-      },
+      // The address is in bold. The reason is Postmark's.
+      why: "Email to {address} bounced on {since} with the error: {reason}.",
       // Under it, two things to do, side by side. If the address is wrong: correct it
       // from their email in the band, which opens its bubble. A new address isn't blocked.
       wrong: {
         title: "Address wrong?",
-        before: "Correct it from ",
-        link: "their email",
-        after: ", above. The new address isn't blocked.",
+        text: "Correct it from [their email](email), above. The new address isn't blocked.",
       },
       // If the address is right: unblock it, with the note of why.
       right: {
@@ -302,28 +297,12 @@ export const politiciansCopy = {
       "import-senedd": importRunsCopy.jobTitles["import-senedd"],
       "import-ni-assembly": importRunsCopy.jobTitles["import-ni-assembly"],
     },
-    // Each with a link to the body's list in the middle.
+    // Each links the body's list.
     intros: {
-      "import-parliament": {
-        before: "Imports MPs and Lords from ",
-        link: "Parliament's list",
-        after: ".",
-      },
-      "import-scottish-parliament": {
-        before: "Imports MSPs from ",
-        link: "the Scottish Parliament's list",
-        after: ".",
-      },
-      "import-senedd": {
-        before: "Imports MSs from ",
-        link: "the Senedd's list",
-        after: ".",
-      },
-      "import-ni-assembly": {
-        before: "Imports MLAs from ",
-        link: "the Northern Ireland Assembly's list",
-        after: ".",
-      },
+      "import-parliament": "Imports MPs and Lords from [Parliament's list](source).",
+      "import-scottish-parliament": "Imports MSPs from [the Scottish Parliament's list](source).",
+      "import-senedd": "Imports MSs from [the Senedd's list](source).",
+      "import-ni-assembly": "Imports MLAs from [the Northern Ireland Assembly's list](source).",
     },
     // After the description: when a run waits for staff to check it.
     held: "If there are more than 20 changes, or a rename, the changes are held until applied.",

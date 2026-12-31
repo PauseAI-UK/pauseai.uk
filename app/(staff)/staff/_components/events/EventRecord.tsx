@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { postalCodeNameOf, type Organisation } from "@/lib/organisations";
 import { postalCodeWords } from "@/lib/postal-codes";
 import type { ReactNode } from "react";
@@ -8,7 +9,6 @@ import type { GuestStatus } from "@/lib/events/guests";
 import { ownerNeeded } from "@/lib/events/list";
 import type { StaffEvent } from "@/lib/events/staff-events-list.server";
 import { phoneWords } from "@/lib/phone";
-import { staffDate, staffTime } from "@/lib/staff-time";
 import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import Band, { BandFact } from "../ui/Band";
 import Counts from "../ui/Counts";
@@ -19,6 +19,7 @@ import Grid, { Card } from "../ui/Grid";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import StaffLink from "../ui/StaffLink";
 import { Doc, EventMarks, Hosts, Owner, Tags, Venue } from "./EventsTable";
+import When from "../ui/When";
 import { lumaEditHref } from "@/lib/events/luma-links";
 import { eventsCopy } from "./copy";
 
@@ -83,7 +84,9 @@ function EventBand({
       }
       aside={aside}
     >
-      <BandFact label={copy.columns.when}>{staffTime(event.startAt, organisation, event.timeZone)}</BandFact>
+      <BandFact label={copy.columns.when}>
+        <When at={event.startAt} timeZone={event.timeZone} />
+      </BandFact>
       <BandFact label={copy.columns.venue}>
         <Venue event={event} />
       </BandFact>
@@ -107,11 +110,7 @@ function EventBand({
 /** A guest's name, leading to their supporter's page once linked; their Luma email where Luma has no name. */
 function GuestName({ guest }: { guest: Guest }) {
   const name = guest.name || guest.email;
-  return guest.supporterId ? (
-    <StaffLink href={`/staff/supporters/people/${guest.supporterId}`}>{name}</StaffLink>
-  ) : (
-    name
-  );
+  return guest.supporterId ? <StaffLink href={staffHref.supporter(guest.supporterId)}>{name}</StaffLink> : name;
 }
 
 /**
@@ -156,8 +155,12 @@ function GuestsTable({ guests, organisation }: { guests: Guest[]; organisation: 
             <td>
               <Tag tone={GUEST_TONES[guest.status]}>{words.statuses[guest.status]}</Tag>
             </td>
-            <td>{staffDate(guest.registeredAt, organisation)}</td>
-            <td>{staffDate(guest.changedAt, organisation)}</td>
+            <td>
+              <When at={guest.registeredAt} show="day" />
+            </td>
+            <td>
+              <When at={guest.changedAt} show="day" />
+            </td>
           </tr>
         ))}
       </tbody>

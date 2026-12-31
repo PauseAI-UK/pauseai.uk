@@ -1,3 +1,5 @@
+import { staffHref } from "@/lib/staff-links";
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { inView, press } from "./settle";
 import { errorPageCopy } from "@/lib/content/error-page";
@@ -62,7 +64,7 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
   // The page's 500, and React saying a Server Component threw (#441).
   expectConsole(/500 \(Internal Server Error\)|Minified React error #441/);
-  await page.goto(`${BASE}/staff/politicians/people/1`);
+  await page.goto(`${BASE}${staffHref.politician(1)}`);
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.error.title })).toBeVisible();
   await settled(page);
   await frame(page, "The page in place of the politician's");
@@ -83,7 +85,7 @@ test("A staff page breaks", async ({ page, flowDatabase }) => {
   story(
     "An admin opens Errors. The error is first, as it's the one seen most recently, and the menu counts it beside Errors till it's marked done.",
   );
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/errors"] })).toBeVisible();
   await settled(page);
   const row = page.getByRole("row").filter({ hasText: words });
@@ -106,7 +108,7 @@ test("A staff page breaks at March to Freeze AI", async ({ page, flowDatabase })
   addSupportersAt(flowDatabase, alliance, [{ first: "Dana", last: "Treaty", email: "dana.alliance@example.com" }]);
   addStaffAccountAt(flowDatabase, alliance, staffEmail(), ["supporters", "admin"]);
   putOnAllAt(flowDatabase, alliance, staffEmail(), ["admin/errors"]);
-  await logInAsStaff(page, addressOf(alliance), staffEmail(), "/staff/supporters/people");
+  await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   const dana = await page.getByRole("link", { name: "Dana Treaty" }).getAttribute("href");
   runSql(flowDatabase, "ALTER TABLE notes RENAME TO notes_gone");
   // The page's 500, and React saying a Server Component threw (#441).
@@ -120,21 +122,21 @@ test("A staff page breaks at March to Freeze AI", async ({ page, flowDatabase })
     "They're emailed, as the error is March to Freeze AI's. The email names its address, and links to the error there.",
   );
   const words = "relation <text> does not exist";
-  const email = await notified(errors.notification.server.title("marchtofreeze.ai", words), staffEmail());
+  const email = await notified(errors.notification.server.title(ALLIANCE_HOST, words), staffEmail());
   expect(email.TextBody).toContain(`${errors.kinds.render} /staff/supporters/people/[id]`);
   await emailFrame(page, email, "The email to them");
 
   story("They open March to Freeze AI's Errors, and it's there.");
   // Counted twice, as the page's title and the page itself each read the table.
   await expect.poll(() => kept(flowDatabase, "render")).toEqual({ count: 2, alerted: true });
-  await page.goto(`${addressOf(alliance)}/staff/admin/errors`);
+  await page.goto(`${addressOf(alliance)}${staffHref.errors}`);
   await expect(page.getByRole("row").filter({ hasText: words })).toBeVisible();
   await settled(page);
   await frame(page, "March to Freeze AI's errors");
 
   story("They work at PauseAI UK too. Its Errors hasn't got it, and its admin wasn't emailed.");
   addStaffAccount(flowDatabase, staffEmail(), EVERYTHING);
-  await logInAsStaff(page, BASE, staffEmail(), "/staff/admin/errors");
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.errors);
   await expect(page.getByRole("heading", { level: 1, name: shellCopy.nav.parts["admin/errors"] })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: words })).toHaveCount(0);
   expect(newestEmail((sent) => sentTo(sent, ADMIN) && sent.Subject === email.Subject)).toBeUndefined();
@@ -168,7 +170,7 @@ test("A page breaks in someone's browser", async ({ page, flowDatabase }) => {
 
   story("An admin sees both on Errors, each with the page it was on.");
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   const lost = page.getByRole("row").filter({ hasText: "Asked to break, while rendering, on try <n>" });
   await expect(lost).toContainText(errors.kinds["browser-page"]);
   await expect(page.getByRole("row").filter({ hasText: "Asked to break, from a click, on try <n>" })).toBeVisible();
@@ -211,7 +213,7 @@ test("An error marked done", async ({ page, flowDatabase }) => {
 
   story("An admin opens Errors. The spam check's is to do; the other is under Done.");
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   await settled(page);
   const words = "Turnstile couldn't be reached";
   await frame(page, "The errors to do");
@@ -223,7 +225,7 @@ test("An error marked done", async ({ page, flowDatabase }) => {
 
   story("They mark it done, and are taken back to the errors to do, ready for the next. It's gone from there.");
   await page.getByRole("button", { name: errors.one.markDone }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/admin/errors`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.errors}`);
   await expect(page.getByRole("link", { name: words })).toHaveCount(0);
   await settled(page);
   await frame(page, "Back at the errors to do");
@@ -249,19 +251,19 @@ test("An error done happens again", async ({ page, flowDatabase }) => {
 
   story("An admin marks it done, thinking it fixed.");
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   const words = "Asked to break, from a click, on try <n>";
   await page.getByRole("link", { name: words }).click();
   await press(page.getByRole("button", { name: errors.one.markDone }));
   // Marking it done saves it, then goes back to the errors to do, so the error that follows comes after.
-  await expect(page).toHaveURL(`${BASE}/staff/admin/errors`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.errors}`);
   await expect(page.getByRole("link", { name: words })).toHaveCount(0);
 
   story("Someone clicks the button again, and it throws again. The error is back with those to do, counted twice.");
   await page.goto(`${BASE}/broken`);
   await page.getByRole("button", { name: "Break from a click" }).click();
   await expect.poll(() => kept(flowDatabase, "browser-other")).toEqual({ count: 2, alerted: false });
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   const row = page.getByRole("row").filter({ hasText: words });
   await expect(row.getByRole("cell").last()).toHaveText("2");
   await settled(page);
@@ -287,7 +289,7 @@ test("The spam check can't be reached", async ({ page, flowDatabase }) => {
 
   story("An admin opens it from Errors: what went wrong in our words, then the error behind it.");
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/admin/errors`);
+  await page.goto(`${BASE}${staffHref.errors}`);
   await page.getByRole("link", { name: words }).click();
   await expect(page.getByRole("heading", { level: 1, name: words })).toBeVisible();
   await expect(page.getByText(errors.one.noStack)).toBeVisible();

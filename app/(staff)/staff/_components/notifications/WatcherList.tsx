@@ -1,8 +1,8 @@
-import type { NotificationPart } from "@/lib/email/notification-kinds";
-import type { WatchReason } from "@/lib/email/watchers";
+import type { NotificationPart } from "@/lib/notifications/kinds";
+import type { WatchReason } from "@/lib/notifications/watchers";
 import { staffMemberText } from "@/lib/staff-member";
 import styles from "./Watching.module.css";
-import { emailCopy } from "./copy";
+import { notificationsCopy } from "./copy";
 import { shellCopy } from "../shell/copy";
 import type { StaffPartId } from "@/lib/staff-sections";
 
@@ -37,10 +37,10 @@ export default function WatcherList({
               <span>{staffMemberText(watcher.email)}</span>
               <span className={styles.why}>
                 {watcher.why === "deals with"
-                  ? emailCopy.notificationStrips.whose.dealsWith(shellCopy.nav.parts[watcher.part as StaffPartId])
+                  ? notificationsCopy.strips.whose.dealsWith(shellCopy.nav.parts[watcher.part as StaffPartId])
                   : watcher.why
-                    ? emailCopy.watching.why[watcher.why]
-                    : emailCopy.notificationStrips.whose.ownGmail}
+                    ? notificationsCopy.watching.why[watcher.why]
+                    : notificationsCopy.strips.whose.ownGmail}
               </span>
             </li>
           ))}

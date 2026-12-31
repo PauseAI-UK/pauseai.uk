@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { EMPTY_MAILING_DOC, standingConditions, type MailingDoc } from "@/lib/mailings/doc";
 import { createCampaign } from "./made-campaigns.server";
 import {

@@ -31,7 +31,6 @@ export function MailingLetterViewExample() {
           )}
         >
           <LetterThread
-            organisation={DEFAULT_ORGANISATION}
             thread={exampleThread}
             showLetter={(doc) => <MailingLetter doc={doc} />}
             link={<a href="#">Open in Gmail</a>}
@@ -63,11 +62,7 @@ export function SupporterLetterViewExample({ ask }: { ask: boolean }) {
             </AskRows>
           )}
         >
-          <SupporterLetterThread
-            organisation={DEFAULT_ORGANISATION}
-            letter={letter}
-            link={<FindInGmail find={letter.gmail} />}
-          />
+          <SupporterLetterThread letter={letter} link={<FindInGmail find={letter.gmail} />} />
         </LetterView>
       )}
     </Logged>

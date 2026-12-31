@@ -5,7 +5,7 @@
 import { refreshStaff } from "../ui/refresh-staff";
 import { redirect } from "next/navigation";
 import { refused, type FormResult } from "@/lib/form-result";
-import { dismiss } from "@/lib/email/notify.server";
+import { dismiss } from "@/lib/notifications/records.server";
 import { ownId, typedText, unblockFrom } from "@/lib/staff-forms";
 import { unblock } from "@/lib/oversight/delivery-problems.server";
 import { isPoliticianAddress } from "@/lib/email/email.server";

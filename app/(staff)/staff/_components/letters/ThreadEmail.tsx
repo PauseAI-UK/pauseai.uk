@@ -1,8 +1,7 @@
-import type { Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
-import { staffTime } from "@/lib/staff-time";
 import styles from "./ThreadEmail.module.css";
 import { lettersCopy } from "./copy";
+import When from "../ui/When";
 
 const copy = lettersCopy.letterThread;
 
@@ -21,7 +20,6 @@ export default function ThreadEmail({
   action,
   missing = false,
   children,
-  organisation,
 }: {
   from: ReactNode;
   /** Whom it was to; left out when not known, as for a message rebuilt from an "On … wrote:" line. */
@@ -35,7 +33,6 @@ export default function ThreadEmail({
   /** Its text isn't kept, so its body is a slot with a note in it, not words of the letter. */
   missing?: boolean;
   children: ReactNode;
-  organisation: Organisation;
 }) {
   return (
     <article className={styles.email} aria-label={subject}>
@@ -57,7 +54,7 @@ export default function ThreadEmail({
         {(at || sent) && (
           <>
             <dt>{copy.headers.date}</dt>
-            <dd>{at ? staffTime(at, organisation) : sent}</dd>
+            <dd>{at ? <When at={at} /> : sent}</dd>
           </>
         )}
         <dt>{copy.headers.subject}</dt>

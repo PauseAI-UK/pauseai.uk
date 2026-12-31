@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { describe, expect, it } from "vitest";
 import { checkoutPorts } from "@/tests/checkout.mjs";
 import {
@@ -121,10 +122,10 @@ describe("towardsNext", () => {
   });
 
   it("asks it to answer as an organisation's address, on that organisation's own port", () => {
-    const as = { header: "x-fixture-host", host: "marchtofreeze.ai" };
+    const as = { header: "x-fixture-host", host: ALLIANCE_HOST };
     expect(towardsNext({ host: "192.168.215.3:7200" }, "localhost:5201", as)).toEqual({
       host: "localhost:5201",
-      "x-fixture-host": "marchtofreeze.ai",
+      "x-fixture-host": ALLIANCE_HOST,
     });
     expect(organisationPort(5200, 0)).toBe(7200);
     expect(organisationPort(5200, 1)).toBe(9200);

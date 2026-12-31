@@ -1,6 +1,8 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { countedReplies, defineKind, type OpenNotification } from "@/lib/email/notify.server";
+import { countedReplies } from "@/lib/email/notify.server";
+import { defineKind, type OpenNotification } from "@/lib/notifications/records.server";
 import { CAMPAIGN_LETTER_STATE } from "@/lib/letters/copy-states";
 import { campaignsCopy } from "./copy";
 
@@ -29,7 +31,7 @@ export const campaignReplies = defineKind({
     title: words.title(campaign.title),
     detail: words.detail,
     action: words.action,
-    href: `/staff/supporters/campaigns/${campaign.slug}?tab=look`,
+    href: `${staffHref.campaign(campaign.slug)}?tab=look`,
   }),
   sweep: () => countCampaignReplies(),
 });

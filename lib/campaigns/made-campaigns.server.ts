@@ -1,5 +1,5 @@
 import "server-only";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { cache } from "react";
 import { kindHas, kindsWith, MADE_BY_STAFF, type CampaignKind } from "@/lib/campaign-kinds";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";

@@ -47,8 +47,8 @@ import { FIND_STATES } from "@/lib/press/finds";
 import { ORGS, VERDICTS } from "@/lib/press/review";
 import { WAITING_STATES } from "@/lib/broadcasts/waiting-room";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
-import type { WatchReason } from "@/lib/email/watchers";
-import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
+import type { WatchReason } from "@/lib/notifications/watchers";
+import { NOTIFICATION_KINDS } from "@/lib/notifications/kinds";
 
 // A column whose CHECK lists the values it allows lists them in TypeScript
 // too, so a value added to one and not the other fails here rather than when

@@ -3,7 +3,7 @@ import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import type { FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { sql } from "@/tests/build";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { query } from "@/lib/server/db.server";
 import {
   conferenceAt,

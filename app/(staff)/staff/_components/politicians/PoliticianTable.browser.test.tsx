@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -32,11 +33,11 @@ describe("PoliticianTable headings", () => {
       />,
     );
     const party = page.getByRole("link", { name: politiciansCopy.fields.party });
-    await expect.element(party).toHaveAttribute("href", "/staff/politicians/people?q=x&sort=party&dir=desc");
+    await expect.element(party).toHaveAttribute("href", `${staffHref.politicians}?q=x&sort=party&dir=desc`);
     expect(party.element().closest("th")!.getAttribute("aria-sort")).toBe("ascending");
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.fields.name }))
-      .toHaveAttribute("href", "/staff/politicians/people?q=x&sort=name&dir=asc");
+      .toHaveAttribute("href", `${staffHref.politicians}?q=x&sort=name&dir=asc`);
   });
 
   it.each(["letters", "replies"])("show the list by name, A to Z, for a sort it doesn't have (%s)", async (sort) => {
@@ -53,7 +54,7 @@ describe("PoliticianTable headings", () => {
     expect(document.querySelectorAll("[aria-sort]")).toHaveLength(1);
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.politicians.columns.emailsToThem }))
-      .toHaveAttribute("href", "/staff/politicians/people?sort=emailsToThem&dir=desc");
+      .toHaveAttribute("href", `${staffHref.politicians}?sort=emailsToThem&dir=desc`);
   });
 });
 
@@ -96,7 +97,7 @@ describe("PoliticianTable", () => {
     );
     await expect
       .element(page.getByRole("link", { name: "Polly Placeholder" }))
-      .toHaveAttribute("href", "/staff/politicians/people/7");
+      .toHaveAttribute("href", staffHref.politician(7));
     await expect.element(page.getByText(staffVocabulary.politicianFlags.test).first()).toBeVisible();
     await expect.element(page.getByText(politiciansCopy.politicians.emailBlocked).first()).toBeVisible();
     await expect.element(page.getByRole("cell", { name: politiciansCopy.houses.lords }).first()).toBeVisible();
@@ -153,10 +154,10 @@ describe("PoliticianTable", () => {
     ).toBe("nowrap");
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.politicians.columns.emailsToThem }))
-      .toHaveAttribute("href", "/staff/politicians/people?sort=emailsToThem&dir=desc");
+      .toHaveAttribute("href", `${staffHref.politicians}?sort=emailsToThem&dir=desc`);
     await expect
       .element(page.getByRole("link", { name: politiciansCopy.politicians.columns.emailsFromThem }))
-      .toHaveAttribute("href", "/staff/politicians/people?sort=emailsFromThem&dir=desc");
+      .toHaveAttribute("href", `${staffHref.politicians}?sort=emailsFromThem&dir=desc`);
     // A count's heading breaks only after its first word, however narrow its column: the rest stays on one line.
     for (const label of [
       politiciansCopy.politicians.columns.emailsToThem,

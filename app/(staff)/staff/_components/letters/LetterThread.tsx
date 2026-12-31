@@ -1,11 +1,11 @@
-import type { Organisation } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import type { ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { SupporterLetterDetails } from "@/lib/letters/records.server";
 import type { LetterThread as ThreadData, ThreadMessage } from "@/lib/letters/threads.server";
 import { named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import LetterChanges from "./LetterChanges";
 import MailFold from "./MailFold";
 import ThreadEmail from "./ThreadEmail";
@@ -90,14 +90,12 @@ export default function LetterThread({
   link,
   showLetter,
   foot,
-  organisation,
 }: {
   thread: ThreadData;
   link?: ReactNode;
   /** The letter as it reads, a mailing's letter (MailingLetter). */
   showLetter: (letter: LetterDoc) => ReactNode;
   foot?: (message: ThreadMessage) => ReactNode;
-  organisation: Organisation;
 }) {
   const politician = named(thread.to.name, thread.to.email);
   const ours = thread.sentFrom
@@ -111,7 +109,6 @@ export default function LetterThread({
   return (
     <Thread link={inGmail}>
       <ThreadEmail
-        organisation={organisation}
         from={ours}
         to={politician}
         at={thread.sentAt}
@@ -133,7 +130,6 @@ export default function LetterThread({
       </ThreadEmail>
       {thread.messages.map((message) => (
         <ThreadEmail
-          organisation={organisation}
           key={message.id}
           from={named(message.fromName, message.fromAddress)}
           to={message.fromUs ? politician : ours}
@@ -171,12 +167,10 @@ export function SupporterLetterThread({
   letter,
   link,
   foot,
-  organisation,
 }: {
   letter: SupporterLetterDetails;
   link?: ReactNode;
   foot?: (message: ThreadMessage) => ReactNode;
-  organisation: Organisation;
 }) {
   const sender = named(letter.senderName, letter.senderEmail);
   const mp = named(letter.mpName, letter.mpEmail);
@@ -185,7 +179,7 @@ export function SupporterLetterThread({
     letter.supporterId === null ? (
       sender
     ) : (
-      <StaffLink href={`/staff/supporters/people/${letter.supporterId}`}>{sender}</StaffLink>
+      <StaffLink href={staffHref.supporter(letter.supporterId)}>{sender}</StaffLink>
     );
   const email = { from, to: mp, at: letter.sentAt, subject: letter.subject || letter.campaignTitle };
   // One sent by Gmail opens there, at the right of the heading, as PauseAI's do.
@@ -199,13 +193,12 @@ export function SupporterLetterThread({
       {sent ? (
         <LetterChanges {...email} sent={sent.text} draft={sent.draft} />
       ) : (
-        <ThreadEmail organisation={organisation} {...email} missing>
+        <ThreadEmail {...email} missing>
           <NoText note={copy.supporterNoText} link={link} />
         </ThreadEmail>
       )}
       {letter.messages.map((message) => (
         <ThreadEmail
-          organisation={organisation}
           key={message.id}
           from={named(message.fromName, message.fromAddress)}
           to={message.fromSupporter ? mp : sender}

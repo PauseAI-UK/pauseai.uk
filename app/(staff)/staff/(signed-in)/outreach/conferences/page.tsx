@@ -1,9 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listConferences } from "@/lib/conferences/records.server";
 import { conferenceWaiting } from "@/lib/conferences/waiting.server";
-import { stripsOnPage } from "@/lib/email/notify.server";
+import { stripsOnPage } from "@/lib/notifications/records.server";
 import { now } from "@/lib/now";
 import { watchConferenceNow } from "../../../_components/conferences/actions";
 import ConferencesList from "../../../_components/conferences/ConferencesList";
@@ -31,7 +32,7 @@ export default async function ConferencesPage() {
         <PageHead
           intro={copy.intro}
           action={
-            <ButtonLink variant="primary" fit href="/staff/outreach/conferences/new">
+            <ButtonLink variant="primary" fit href={staffHref.newConference}>
               {conferencesCopy.conferenceForm.newTitle}
             </ButtonLink>
           }

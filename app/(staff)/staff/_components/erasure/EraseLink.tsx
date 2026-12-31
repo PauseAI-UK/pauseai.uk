@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { buttonClass } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
 import styles from "./EraseLink.module.css";
@@ -10,7 +11,7 @@ export default function EraseLink({ supporterId }: { supporterId: number }) {
     <p className={styles.erase}>
       <StaffLink
         className={buttonClass({ variant: "danger", size: "small" })}
-        href={`/staff/supporters/people/${supporterId}/erase`}
+        href={staffHref.eraseSupporter(supporterId)}
       >
         {erasureCopy.erase.title}
       </StaffLink>

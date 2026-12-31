@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { describeWithDatabase, useDatabaseUpTo } from "@/tests/database";
@@ -9,7 +10,7 @@ import { checkStoredFilter, unknownValues } from "./stored-filters.server";
 /** The two lists a filter can be kept of, as their features define them, in small. */
 const POLITICIANS = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians/people",
+  path: staffHref.politicians,
   params: { q: "one", house: "one", party: "many", flag: "many", sort: "one", dir: "one", page: "one" },
   choosing: {
     q: "typed",
@@ -20,7 +21,7 @@ const POLITICIANS = defineStaffList({
 });
 const SUPPORTERS = defineStaffList({
   name: "supporters",
-  path: "/staff/supporters/people",
+  path: staffHref.supporters,
   params: { q: "one", contact: "many", event: "many", sort: "one" },
   choosing: { q: "typed", contact: "loaded", event: "loaded" },
 });

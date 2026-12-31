@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -122,10 +123,10 @@ describe("the background function that runs every job", () => {
         return HttpResponse.json({ events: 1 });
       }),
       // March to Freeze AI's address serves no job's route: the proxy answers /api/cron there from its folder, a 404.
-      http.post("https://marchtofreeze.ai/api/cron/import-luma", () => new HttpResponse("Not found", { status: 404 })),
+      http.post(`${ALLIANCE_ORIGIN}/api/cron/import-luma`, () => new HttpResponse("Not found", { status: 404 })),
     );
     await runJobBackground(
-      new Request("https://marchtofreeze.ai/.netlify/functions/run-job-background", {
+      new Request(`${ALLIANCE_ORIGIN}/.netlify/functions/run-job-background`, {
         method: "POST",
         headers: { authorization: "Bearer s3cret" },
         body: JSON.stringify({ job: "import-luma", org: 2, startedBy: "jo@pauseai.uk", site: "https://pauseai.uk" }),

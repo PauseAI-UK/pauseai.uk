@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -35,7 +36,7 @@ describe("Page", () => {
     expect(steps()).toEqual([shellCopy.nav.parts["supporters/people"], "Jane Smith"]);
     await expect
       .element(page.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] }))
-      .toHaveAttribute("href", "/staff/supporters/people");
+      .toHaveAttribute("href", staffHref.supporters);
   });
 
   it("puts the pages it's reached through between the two", async () => {
@@ -43,7 +44,7 @@ describe("Page", () => {
       <Page
         kind="form"
         under="supporters/people"
-        via={[{ href: "/staff/supporters/people/7", label: "Jane Smith" }]}
+        via={[{ href: staffHref.supporter(7), label: "Jane Smith" }]}
         here="Erase"
       >
         <h1>Erase Jane Smith</h1>
@@ -52,7 +53,7 @@ describe("Page", () => {
     expect(steps()).toEqual([shellCopy.nav.parts["supporters/people"], "Jane Smith", "Erase"]);
     await expect
       .element(page.getByRole("link", { name: "Jane Smith" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
   });
 
   it("puts the strips of what waits there under its head, before the rest", async () => {

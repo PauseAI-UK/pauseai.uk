@@ -5,7 +5,7 @@ import {
   type NotificationKind,
   type NotificationKindName,
   type NotificationPartId,
-} from "@/lib/email/notification-kinds";
+} from "@/lib/notifications/kinds";
 import { canOpen, sectionOf, STAFF_SECTIONS, type StaffSectionId } from "@/lib/staff-sections";
 
 // What someone's choices of All mean. A choice is a part with

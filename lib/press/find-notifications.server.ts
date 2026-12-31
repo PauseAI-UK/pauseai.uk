@@ -1,6 +1,8 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, ended } from "@/lib/notifications/records.server";
 import { pressCopy } from "./copy";
 import { hostOf } from "./urls";
 
@@ -31,7 +33,7 @@ export const pressFinds = defineKind({
     title: words.title,
     detail: words.detail,
     action: words.action,
-    href: "/staff/outreach/press",
+    href: staffHref.press,
     extra: finds.flatMap((find) => words.find({ ...find, outlet: find.outlet || hostOf(find.url) })),
   }),
   sweep: () => countPressFinds(),

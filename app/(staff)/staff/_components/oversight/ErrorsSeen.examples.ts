@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { ErrorSeen } from "@/lib/oversight/errors-list.server";
 
 // Errors as the staff pages show them, for the gallery and the tests: a
@@ -7,7 +8,7 @@ export const exampleErrorsSeen: ErrorSeen[] = [
   {
     id: 4,
     kind: "render",
-    route: "/staff/politicians/people/[id]",
+    route: `${staffHref.politicians}/[id]`,
     name: "error",
     code: "23505 notes_pkey",
     words: "duplicate key value violates unique constraint <text>",

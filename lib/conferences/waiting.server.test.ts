@@ -1,7 +1,9 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { stripsOf, sweepNotifications, waitingByPart } from "@/lib/email/notify.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { stripsOf, waitingByPart } from "@/lib/notifications/records.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import { query } from "@/lib/server/db.server";
 import { refreshSupportersList } from "@/lib/supporters/facts.server";
 import { phoneNumber } from "@/lib/phone";
@@ -426,7 +428,7 @@ describeWithDatabase("people waiting at a conference", () => {
     expect(await stripsOf({ kinds: [conferenceWaiting], about: { conference: id } }, JO)).toEqual([
       expect.objectContaining({
         title: words.title("PauseCon"),
-        href: `/staff/outreach/conferences/${id}/review`,
+        href: staffHref.reviewConference(id),
         count: 2,
         watch: { about: { conference: id }, watching: true },
       }),

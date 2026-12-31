@@ -1,3 +1,5 @@
+import { staffHref } from "@/lib/staff-links";
+import { unmarked } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
@@ -43,7 +45,7 @@ async function logIn(page: Page, database: string, permissions: string[] = STAFF
 
 /** Opens a politician's page from the list of everyone, in office or not. */
 async function openPolitician(page: Page, name: string) {
-  await page.goto(`${BASE}/staff/politicians/people?status=any`);
+  await page.goto(`${BASE}${staffHref.politicians}?status=any`);
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
 }
@@ -57,7 +59,7 @@ async function listSortedBy(page: Page, heading: string, sorted: RegExp) {
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })
     .getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}`);
   // The heading's link, not a count at the top of the politician's page, which can have the same words.
   await page.getByRole("columnheader", { name: heading }).getByRole("link").click();
   await expect(page).toHaveURL(sorted);
@@ -261,7 +263,7 @@ test("Recording a no, then clearing it", async ({ page, request, flowDatabase })
   await row.getByLabel(copy.note).fill("Entered by mistake");
   await row.getByRole("button", { name: copy.save }).click();
   await expect(asks.getByRole("group", { name: PM_LETTER })).toHaveCount(0);
-  await expect(history).toContainText(copy.statusCleared.before);
+  await expect(history).toContainText(unmarked(copy.statusCleared, { ask: PM_LETTER }));
   await expect(history).toContainText("Entered by mistake");
   await frame(page, "The answer, cleared", { of: history });
 });
@@ -341,7 +343,7 @@ test("Invited, with no answer yet", async ({ page, request, flowDatabase }) => {
   story(
     "The conference's own page has a column of those invited, first: Polly and Morag, whom the mailing invited, and Dora. It opens them as a list, to chase.",
   );
-  await page.goto(`${BASE}/staff/politicians/asks/edinburgh-conference-2026`);
+  await page.goto(`${BASE}${staffHref.ask("edinburgh-conference-2026")}`);
   await expect(page.getByRole("link", { name: `${asksCopy.noReplyYet.event} 3`, exact: true })).toBeVisible();
   await frame(page, "The conference's page, three invited");
   await page.getByRole("link", { name: asksCopy.asks.page.asList }).first().click();
@@ -384,7 +386,7 @@ test("Filtering politicians", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   recordAnswers(flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   const filters = politiciansCopy.politicians;
   const rows = page.getByRole("row");
   // Those in office, to start; + Filter offers the rest, each applying as soon as it's chosen.
@@ -402,7 +404,7 @@ test("Filtering politicians", async ({ page, request, flowDatabase }) => {
 
   story("They take that filter off, and filter by a marker: personal connections.");
   await changeFilter(page, `${filters.status}: ${politiciansCopy.personStatuses.retired}`);
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}`);
   await addFilter(page, filters.flag, staffVocabulary.politicianFlags.connection);
   await expect(page).toHaveURL(/flag=connection/);
   await expect(rows.filter({ hasText: "Morag Example" })).toBeVisible();
@@ -425,7 +427,7 @@ test("Filtering politicians", async ({ page, request, flowDatabase }) => {
     "Next, an ask: the Edinburgh conference. Its chip has a second half, for the answer, which starts at those who gave any reply.",
   );
   await changeFilter(page, staffVocabulary.filters.notChip(filters.flag, staffVocabulary.politicianFlags.connection));
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}`);
   await addFilter(page, filters.ask, "Edinburgh conference");
   await expect(page).toHaveURL(/ask=edinburgh-conference-2026&answer=edinburgh-conference-2026\.replied$/);
   await frame(page, "The Edinburgh conference's chip, at any reply");
@@ -440,7 +442,7 @@ test("Filtering politicians", async ({ page, request, flowDatabase }) => {
   await frame(page, "Never invited to the conference");
 
   await page.getByRole("link", { name: staffVocabulary.resetFilters }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}`);
   await expect(rows.filter({ hasText: "Polly Placeholder" })).toBeVisible();
 });
 
@@ -453,7 +455,7 @@ test("Several answers to an ask", { tag: "@phone" }, async ({ page, request, flo
   markInvited(flowDatabase, "recDummy", "edinburgh-conference-2026");
   await logIn(page, flowDatabase);
   const rows = page.getByRole("row");
-  await page.goto(`${BASE}/staff/politicians/people?ask=edinburgh-conference-2026`);
+  await page.goto(`${BASE}${staffHref.politicians}?ask=edinburgh-conference-2026`);
   const menu = await openBubble(page.getByRole("button", { name: asksCopy.everyoneAsked.event }));
   await frame(page, "The answers, a row each");
 
@@ -477,7 +479,7 @@ test("Several answers to an ask", { tag: "@phone" }, async ({ page, request, flo
 
   story("A download keeps both answers, and says so in its name.");
   const download = await page.request.get(
-    `${BASE}/staff/politicians/people/download?format=json&ask=edinburgh-conference-2026&answer=invited&answer=going`,
+    `${BASE}${staffHref.politiciansDownload}?format=json&ask=edinburgh-conference-2026&answer=invited&answer=going`,
   );
   expect(download.headers()["content-disposition"]).toContain("or");
 
@@ -501,7 +503,7 @@ test("Two asks at once", async ({ page, request, flowDatabase }) => {
   markInvited(flowDatabase, "recSeedling", "edinburgh-conference-2026");
   await logIn(page, flowDatabase);
   const rows = page.getByRole("row");
-  await page.goto(`${BASE}/staff/politicians/people?ask=edinburgh-conference-2026`);
+  await page.goto(`${BASE}${staffHref.politicians}?ask=edinburgh-conference-2026`);
   await expect(rows.filter({ hasText: "Polly Placeholder" })).toBeVisible();
   await frame(page, "Everyone invited to the conference");
 
@@ -560,7 +562,7 @@ test("The house tabs", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people?status=any`);
+  await page.goto(`${BASE}${staffHref.politicians}?status=any`);
   const houses = page.getByRole("navigation", { name: politiciansCopy.fields.house });
   const rows = page.getByRole("row");
   await expect(houses.getByRole("link", { name: politiciansCopy.politicians.allHouses })).toHaveAttribute(
@@ -597,17 +599,17 @@ test("Pages of politicians, and Download", async ({ page, flowDatabase }) => {
        SELECT id, 'commons', 'Exampleton ' || id, (ARRAY['Labour', 'Conservative', 'Green'])[1 + id % 3] FROM n`,
   );
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people?status=any`);
+  await page.goto(`${BASE}${staffHref.politicians}?status=any`);
   const copy = politiciansCopy.politicians;
   await expect(page.getByText(copy.total(250))).toBeVisible();
   await frame(page, "The politicians list");
   story("Download gets every one of them, not only this page, as a spreadsheet, JSON or vCards for WhatsApp.");
   await page.getByRole("button", { name: staffVocabulary.lists.download }).click();
   const csv = page.getByRole("link", { name: staffVocabulary.lists.formats.csv });
-  await expect(csv).toHaveAttribute("href", "/staff/politicians/people/download?status=any&format=csv");
+  await expect(csv).toHaveAttribute("href", `${staffHref.politiciansDownload}?status=any&format=csv`);
   await frame(page, "Download's menu");
   // Every page of them, a line each under the headings.
-  const file = await page.request.get(`${BASE}/staff/politicians/people/download?status=any&format=csv`);
+  const file = await page.request.get(`${BASE}${staffHref.politiciansDownload}?status=any&format=csv`);
   expect((await file.text()).trim().split("\r\n")).toHaveLength(251);
   story("At the foot of the list are the links to the other pages.");
   await page.keyboard.press("Escape");
@@ -635,14 +637,14 @@ test("Pages of politicians, and Download", async ({ page, flowDatabase }) => {
     .getByRole("navigation", { name: politiciansCopy.fields.house })
     .getByRole("link", { name: politiciansCopy.houses.lords })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people?house=lords&status=any`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}?house=lords&status=any`);
 });
 
 test("Searching politicians", async ({ page, request, flowDatabase }) => {
   story('A search can mix words from a name and a constituency. "Pol Westminster" finds Polly.');
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   const copy = politiciansCopy.politicians;
   const rows = page.getByRole("row");
   const search = async (text: string) => {
@@ -666,14 +668,14 @@ test("Searching politicians", async ({ page, request, flowDatabase }) => {
   await expect(rows.filter({ hasText: "Gordon Gone" })).toBeVisible();
   await frame(page, "Independents not in office");
 
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   story("A misspelt name matches no one exactly, so the closest names are offered.");
   await search("Dorra Dumy");
   await expect(page.getByText(copy.closest)).toBeVisible();
   await expect(rows.filter({ hasText: "Ms Dora Dummy" })).toBeVisible();
   await frame(page, "Close matches");
 
-  await page.goto(`${BASE}/staff/politicians/people?house=lords`);
+  await page.goto(`${BASE}${staffHref.politicians}?house=lords`);
   story("No one in the Lords is called Morag. One politician in another house is, and one click shows her.");
   await search("Morag");
   await expect(page.getByText(copy.none)).toBeVisible();
@@ -682,7 +684,7 @@ test("Searching politicians", async ({ page, request, flowDatabase }) => {
   await expect(rows.filter({ hasText: "Morag Example" })).toBeVisible();
   await frame(page, "Morag, from another house");
 
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   story("Test politicians are left out of a search, but the page says one matches, and one click shows them.");
   await search("Testy McTestface");
   await page.getByRole("link", { name: copy.tests(1) }).click();
@@ -696,11 +698,11 @@ test("Who has been mailed", async ({ page, request, flowDatabase }) => {
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
   addPauseaiEmails(flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people?mailed=edinburgh-conference-2026`);
+  await page.goto(`${BASE}${staffHref.politicians}?mailed=edinburgh-conference-2026`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toBeVisible();
   await frame(page, "Mailed about the conference");
   story("With Except, the list is those not mailed yet: the ones to mail next.");
-  await page.goto(`${BASE}/staff/politicians/people?mailed=!edinburgh-conference-2026`);
+  await page.goto(`${BASE}${staffHref.politicians}?mailed=!edinburgh-conference-2026`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toHaveCount(0);
   await frame(page, "Not mailed about the conference");
 });
@@ -740,7 +742,7 @@ test("A politician's own address", async ({ page, request, flowDatabase }) => {
   connectPolicyMailboxes(flowDatabase);
   await logIn(page, flowDatabase, EVERYTHING);
   const [polly] = runSql(flowDatabase, "SELECT id FROM notable_people WHERE airtable_id = 'recPlaceholder'");
-  await page.goto(`${BASE}/staff/politicians/people/${polly}`);
+  await page.goto(`${BASE}${staffHref.politician(polly)}`);
   const aliases = copy.aliases;
   const bubble = await openBubble(page.getByRole("button", { name: /^\+\d+ more$/ }));
   await expect(bubble.getByRole("heading", { name: aliases.title })).toBeVisible();
@@ -764,7 +766,7 @@ test("A politician's own address", async ({ page, request, flowDatabase }) => {
   const read = jobsCopy.gmailReading.searched({ searched: 1, kept: 0, waiting: 0 }).split(",")[0];
   await expect(page.getByText(read, { exact: false }).first()).toBeVisible();
   await frame(page, "The read of Gmail, having searched for it");
-  await page.goto(`${BASE}/staff/politicians/people/${polly}`);
+  await page.goto(`${BASE}${staffHref.politician(polly)}`);
   await expect(page.getByRole("link", { name: "From my own address" })).toBeVisible();
   await frame(page, "Her email from it, under her");
 
@@ -797,7 +799,7 @@ test("A one-off thread", async ({ page, request, flowDatabase }) => {
     flowDatabase,
     "SELECT thread_id || '|' || gmail_message_id FROM one_off_messages WHERE account = 'joseph@pauseai.uk'",
   )[0].split("|");
-  await page.goto(`${BASE}/staff/politicians/correspondence/one-off/${thread}`);
+  await page.goto(`${BASE}${staffHref.oneOff(thread)}`);
   await expect(page.getByRole("heading", { level: 1, name: "Thread with Polly Placeholder" })).toBeVisible();
   await expect(page.getByRole("link", { name: lettersCopy.lettersInbox.openInGmail })).toHaveAttribute(
     "href",
@@ -942,7 +944,7 @@ test("ControlAI's statement", async ({ page, request, flowDatabase }) => {
   await frame(page, "The import's page");
 
   story("The ask's page lists who signed it.");
-  await page.goto(`${BASE}/staff/politicians/asks/controlai-statement`);
+  await page.goto(`${BASE}${staffHref.ask("controlai-statement")}`);
   await expect(page.getByText("Morag Example").first()).toBeVisible();
   await frame(page, "The statement's ask");
 });
@@ -959,7 +961,7 @@ test("The superintelligence EDM", async ({ page, request, flowDatabase }) => {
   await frame(page, "The import's page");
 
   story("The ask's page lists who signed it, and links to the motion on Parliament's site.");
-  await page.goto(`${BASE}/staff/politicians/asks/${EDM_ASK}`);
+  await page.goto(`${BASE}${staffHref.ask(EDM_ASK)}`);
   await expect(page.getByText("Mo Example").first()).toBeVisible();
   await frame(page, "The motion's ask");
 

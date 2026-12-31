@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
 import ChannelIcon from "@/components/ui/ChannelIcon";
@@ -10,7 +11,7 @@ import type { BlocksSearch } from "@/lib/email/list-search";
 import { sortHref } from "@/lib/staff-sort";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
-import { staffDate, staffTime } from "@/lib/staff-time";
+import { staffDate } from "@/lib/staff-time";
 import Reason, { problemSource, REASON_LENGTH } from "../email/BounceReason";
 import Shortened, { cutAtWord } from "../ui/Shortened";
 import { Tip } from "@/components/ui/Bubble";
@@ -20,6 +21,7 @@ import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import TestTag from "../ui/TestTag";
 import BlockHistory, { copyPath } from "./BlockHistory";
+import When from "../ui/When";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
 import { emailCopy } from "@/lib/email/copy";
 import styles from "./BlocksTable.module.css";
@@ -96,14 +98,14 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
         ...b.politicians.map((p, i) => (
           <span key={`p${p.id}`}>
             {i > 0 && ", "}
-            <StaffLink href={`/staff/politicians/people/${p.id}`}>{p.name}</StaffLink>
+            <StaffLink href={staffHref.politician(p.id)}>{p.name}</StaffLink>
             <TestTag isTest={p.isTest} />
           </span>
         )),
         ...b.supporters.map((s, i) => (
           <span key={`s${s.id}`}>
             {(i > 0 || b.politicians.length > 0) && ", "}
-            <StaffLink href={`/staff/supporters/people/${s.id}`}>{supporterName(s)}</StaffLink>
+            <StaffLink href={staffHref.supporter(s.id)}>{supporterName(s)}</StaffLink>
           </span>
         )),
       ],
@@ -137,7 +139,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
       cell: (b) => {
         const words = detailWords(b);
         if (b.copy) return <CutLink href={copyPath(b.copy)} words={b.copy.title} />;
-        if (b.letter) return <CutLink href={`/staff/supporters/campaigns/letters/${b.letter.id}`} words={words!} />;
+        if (b.letter) return <CutLink href={staffHref.supporterLetter(b.letter.id)} words={words!} />;
         return words && <Cut words={words} />;
       },
     },
@@ -147,7 +149,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
       label: copy.columns.since,
       short: true,
       text: (b) => b.since,
-      cell: (b) => staffTime(b.since, organisation),
+      cell: (b) => <When at={b.since} />,
     },
   ];
   return unblock
@@ -160,7 +162,7 @@ export function blockColumns(organisation: Organisation, unblock?: Unblock): Lis
           className: styles.ruled,
           // Its own empty heading, so its rule runs through the headings' row too.
           heading: <th key="history" className={styles.ruled} />,
-          cell: (b) => <BlockHistory organisation={organisation} block={b} />,
+          cell: (b) => <BlockHistory block={b} />,
         },
         { key: "unblock", label: "", end: true, cell: (b) => <UnblockBubble block={b} action={unblock} /> },
       ]

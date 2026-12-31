@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import CornerActions, { cornerActionClass } from "../ui/CornerActions";
 import { Muted } from "@/components/ui/Text";
@@ -69,7 +70,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
           {group.people.map((person) => (
             <li key={person.politicianId}>
               <span className={styles.person}>
-                <StaffLink href={`/staff/politicians/people/${person.politicianId}`}>{person.name}</StaffLink>
+                <StaffLink href={staffHref.politician(person.politicianId)}>{person.name}</StaffLink>
                 <Muted>
                   {[
                     person.party,
@@ -101,7 +102,7 @@ function AnswerColumn({ group, kind, slug }: { group: AskAnswerGroup; kind: AskK
  * It has no letters of its own.
  */
 export default function AskView({ ask, organisation }: { ask: AskPageData; organisation: Organisation }) {
-  const path = `/staff/politicians/asks/${ask.slug}`;
+  const path = staffHref.ask(ask.slug);
   const answered = answeredOf(ask);
   const linkText = ask.url && whereItIs(ask.url);
   return (

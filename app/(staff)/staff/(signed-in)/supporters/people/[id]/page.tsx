@@ -67,11 +67,11 @@ export default async function SupporterPage({ params }: Params) {
         signups={
           <>
             <SupporterSignups organisation={organisation} signups={signups} />
-            <SupporterSignatures organisation={organisation} signatures={signatures} />
+            <SupporterSignatures signatures={signatures} />
           </>
         }
         signupEvents={signupEventLinks(signups)}
-        oneOffs={<OneOffTable organisation={organisation} threads={oneOffs} />}
+        oneOffs={<OneOffTable threads={oneOffs} />}
         messages={<SupporterBroadcasts organisation={organisation} broadcasts={broadcasts} />}
         sentAndNoted={{ broadcasts: broadcasts.length, notes: notes.length }}
         optOut={

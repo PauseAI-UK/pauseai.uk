@@ -5,8 +5,7 @@ import type { NotRead } from "@/lib/press/finds";
 export const pressPageCopy = {
   ...pressCopy,
   title: "Press",
-  // Under the title, "/press" a link to it.
-  intro: { before: "News articles about Pause AI that show on ", after: "." },
+  intro: "News articles about Pause AI that show on [/press](press).",
   waiting: {
     title: "Waiting for you",
     add: "Add to /press",

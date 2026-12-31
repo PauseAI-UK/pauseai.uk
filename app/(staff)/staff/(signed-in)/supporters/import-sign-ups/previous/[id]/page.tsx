@@ -1,7 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { found } from "@/lib/found";
 import { getSignupUpload } from "@/lib/supporters/signup-uploads.server";
-import { SIGNUP_UPLOADS_PATH } from "@/lib/supporters/signup-csv";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { rowId } from "@/lib/list-params";
 import SignupUploadResult, { SignupUploadHead } from "../../../../../_components/supporters/SignupUploadResult";
@@ -29,7 +29,7 @@ export default async function SignupUploadResultPage(props: Params) {
     <Page
       kind="item"
       under="supporters/import-sign-ups"
-      via={[{ href: SIGNUP_UPLOADS_PATH, label: supportersCopy.signupUpload.uploads.title }]}
+      via={[{ href: staffHref.signupUploads, label: supportersCopy.signupUpload.uploads.title }]}
       here={upload.filename}
     >
       <SignupUploadHead organisation={organisation} upload={upload} />

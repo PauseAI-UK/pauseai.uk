@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { listAsks } from "@/lib/asks/records.server";
@@ -27,7 +28,7 @@ export default async function EditCampaignPage({ params }: Params) {
     <Page
       kind="form"
       under="supporters/campaigns"
-      via={[{ href: `/staff/supporters/campaigns/${campaign.slug}`, label: campaign.title }]}
+      via={[{ href: staffHref.campaign(campaign.slug), label: campaign.title }]}
       here={asksCopy.asks.edit}
     >
       <PageHead>{copy.editTitle(campaign.title)}</PageHead>

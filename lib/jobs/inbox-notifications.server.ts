@@ -1,7 +1,8 @@
 import "server-only";
 import type { GmailRead, GmailReadResult, NotUnderstoodReason } from "@/lib/import-run-types";
 import { query } from "@/lib/server/db.server";
-import { defineKind, ended, notify, type NotificationMessage } from "@/lib/email/notify.server";
+import { notify } from "@/lib/email/notify.server";
+import { defineKind, ended, type NotificationMessage } from "@/lib/notifications/records.server";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
 import { readLettersInbox } from "@/lib/letters/letters-inbox-reading.server";

@@ -1,5 +1,5 @@
 import "server-only";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import { listAsks, type Ask } from "@/lib/asks/records.server";
 import {
   unpublishable,

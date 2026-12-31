@@ -1,7 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import { lumaCalendarOf, type Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { EVENTS_LIST } from "@/lib/events/list-search";
-import { eventHref } from "@/lib/staff-sections";
 import { Fragment } from "react";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
@@ -12,11 +12,11 @@ import { EVENT_GROUPINGS, EVENT_SORTS, type EventSort, type EventTab } from "@/l
 import type { EventsSearch } from "@/lib/events/list-search";
 import { among, filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { parseSort, sortHref } from "@/lib/staff-sort";
-import { staffDate } from "@/lib/staff-time";
 import AlertIcon from "../ui/AlertIcon";
 import { EventEdit, EventsEditing, type SaveEvent } from "./EventEdit";
 import SortHeading from "../ui/SortHeading";
 import StaffMember from "../ui/StaffMember";
+import Marked from "@/components/ui/Marked";
 import { filterChipClass } from "../ui/FilterBar";
 import Choices from "../ui/Choices";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
@@ -25,6 +25,7 @@ import StaffLink from "../ui/StaffLink";
 import Tabs from "../ui/Tabs";
 import styles from "./EventsTable.module.css";
 import ExternalLink from "../ui/ExternalLink";
+import When from "../ui/When";
 import { eventsCopy } from "./copy";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
 
@@ -37,10 +38,10 @@ const copy = eventsCopy.events;
  */
 export function EventsIntro({ organisation }: { organisation: Organisation }) {
   return (
-    <>
-      {copy.intro.before}
-      <ExternalLink href={lumaCalendarOf(organisation)}>{copy.intro.link}</ExternalLink>
-    </>
+    <Marked
+      words={copy.intro}
+      parts={{ calendar: (words) => <ExternalLink href={lumaCalendarOf(organisation)}>{words}</ExternalLink> }}
+    />
   );
 }
 
@@ -126,7 +127,7 @@ export function EventMarks({
 export function EventName({ event }: { event: StaffEvent }) {
   return (
     <span className={styles.name}>
-      <StaffLink href={eventHref(event.id)}>{event.name}</StaffLink>
+      <StaffLink href={staffHref.event(event.id)}>{event.name}</StaffLink>
       <EventMarks event={event} />
     </span>
   );
@@ -170,11 +171,7 @@ export function Hosts({ hosts }: { hosts: EventHost[] }) {
           <Fragment key={i}>
             {i > 0 && ", "}
             <span>
-              {host.supporterId ? (
-                <StaffLink href={`/staff/supporters/people/${host.supporterId}`}>{name}</StaffLink>
-              ) : (
-                name
-              )}
+              {host.supporterId ? <StaffLink href={staffHref.supporter(host.supporterId)}>{name}</StaffLink> : name}
             </span>
           </Fragment>
         );
@@ -238,7 +235,7 @@ function eventColumns(
       label: copy.columns.when,
       heading: heading("start", copy.columns.when),
       short: true,
-      cell: (event) => staffDate(event.startAt, organisation, undefined, event.timeZone),
+      cell: (event) => <When at={event.startAt} show="day" timeZone={event.timeZone} />,
     },
     {
       key: "name",

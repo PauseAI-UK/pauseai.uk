@@ -6,12 +6,8 @@ export const pressCopy = {
   job: {
     title: importRunsCopy.jobTitles["import-press"],
     // Under the title: what it does, ending in a link to the Press page, where its finds wait.
-    intro: {
-      before:
-        "Searches Google News for pieces that mention PauseAI, reads each one, and asks an LLM whether it's coverage of us. Results are on the ",
-      link: "Press page",
-      after: " for staff approval.",
-    },
+    intro:
+      "Searches Google News for pieces that mention PauseAI, reads each one, and asks an LLM whether it's coverage of us. Results are on the [Press page](press) for staff approval.",
     importNow: "Search now",
     // A run's summary: what it searched, found and read, and how many are left to read.
     result: ({ found, read, waiting, left }: { found: number; read: number; waiting: number; left: number }) =>

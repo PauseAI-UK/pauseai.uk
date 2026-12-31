@@ -1,3 +1,5 @@
+import { staffHref } from "@/lib/staff-links";
+import { unmarked } from "@/lib/marked";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -34,14 +36,14 @@ describe("ChangesTable", () => {
     const copy = oversightCopy.changes;
     const heading = (name: string) =>
       [...document.querySelectorAll("th a")].find((a) => a.textContent!.includes(name))!.getAttribute("href");
-    expect(heading(copy.day)).toBe("/staff/admin/audit-log?actor=sync&sort=day&dir=desc&saved=4");
-    expect(heading(copy.actor)).toBe("/staff/admin/audit-log?actor=sync&sort=actor&dir=desc&saved=4");
-    expect(heading(copy.action)).toBe("/staff/admin/audit-log?actor=sync&sort=action&dir=asc&saved=4");
+    expect(heading(copy.day)).toBe(`${staffHref.auditLog}?actor=sync&sort=day&dir=desc&saved=4`);
+    expect(heading(copy.actor)).toBe(`${staffHref.auditLog}?actor=sync&sort=actor&dir=desc&saved=4`);
+    expect(heading(copy.action)).toBe(`${staffHref.auditLog}?actor=sync&sort=action&dir=asc&saved=4`);
     expect([...document.querySelectorAll("th a")]).toHaveLength(3);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/admin/audit-log?actor=sync&sort=actor&dir=asc&saved=4&page=3");
-    expect(await downloads()).toContain("/staff/admin/audit-log/download?format=csv&actor=sync&sort=actor&dir=asc");
+      .toHaveAttribute("href", `${staffHref.auditLog}?actor=sync&sort=actor&dir=asc&saved=4&page=3`);
+    expect(await downloads()).toContain(`${staffHref.auditLogDownload}?format=csv&actor=sync&sort=actor&dir=asc`);
   });
 
   it("links an import of sign-ups to its page, with what it imported and held back", async () => {
@@ -64,9 +66,7 @@ describe("ChangesTable", () => {
     expect(cell.element().textContent).toBe(
       `${supportersCopy.signupUpload.uploads.title} · 5 ${copy.counts.imported!(5)} · 2 ${copy.counts.heldBack!(2)}`,
     );
-    await expect
-      .element(cell.getByRole("link"))
-      .toHaveAttribute("href", "/staff/supporters/import-sign-ups/previous/3");
+    await expect.element(cell.getByRole("link")).toHaveAttribute("href", staffHref.signupUpload(3));
   });
 
   it("links a decision on a held import to its job's page", async () => {
@@ -85,7 +85,7 @@ describe("ChangesTable", () => {
       />,
     );
     const cell = page.getByRole("row").nth(1).getByRole("cell").nth(4);
-    await expect.element(cell.getByRole("link")).toHaveAttribute("href", "/staff/admin/scheduled-jobs/senedd");
+    await expect.element(cell.getByRole("link")).toHaveAttribute("href", staffHref.scheduledJob("senedd"));
   });
 
   it("says whose address was added or removed", async () => {
@@ -174,8 +174,8 @@ describe("ChangesTable", () => {
     const labels = staffVocabulary.logged.labels;
     await expect.element(page.getByText(copy.total(exampleChanges.length))).toBeVisible();
     expect(await downloads()).toEqual([
-      "/staff/admin/audit-log/download?format=csv",
-      "/staff/admin/audit-log/download?format=json",
+      `${staffHref.auditLogDownload}?format=csv`,
+      `${staffHref.auditLogDownload}?format=json`,
     ]);
     const rows = page
       .getByRole("row")
@@ -186,14 +186,12 @@ describe("ChangesTable", () => {
     expect(rows[0].element().children[1].textContent).toBe("10:59");
     expect(rows[0].element().children[2].textContent).toBe("jo@pauseai.uk");
     const details = rows.map((row) => row.element().children[4].textContent);
-    const signed = politiciansCopy.politician.statusSet(asksCopy.statuses.signed);
-    const cleared = politiciansCopy.politician.statusCleared;
-    const odd = politiciansCopy.politician.statusSet("odd");
+    const { statusSet, statusCleared } = politiciansCopy.politician;
     const thread = broadcastsCopy.broadcastPages.threadLink;
     const count = (n: number, key: string) => `${n} ${copy.counts[key]!(n)}`;
     expect(details).toEqual([
-      `Polly Placeholder · ${signed.before}${pm.title}${signed.after}, 1 Oct 2026 · ${labels.note} By email`,
-      `${copy.gone("99")} · ${cleared.before}controlai-letter${cleared.after}`,
+      `Polly Placeholder · ${unmarked(statusSet, { answer: asksCopy.statuses.signed, ask: pm.title })}, 1 Oct 2026 · ${labels.note} By email`,
+      `${copy.gone("99")} · ${unmarked(statusCleared, { ask: "controlai-letter" })}`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.party} Labour → Independent · ${fields.email} ${staffVocabulary.logged.empty} → polly@example.org`,
       `Polly Placeholder · ${labels.airtableId} recPolly · ${fields.house} ${politiciansCopy.houses.commons} · ${fields.salutation} Ms Placeholder · ${fields.constituency} Ipswich · ${fields.party} Labour`,
       "Old MP",
@@ -209,7 +207,7 @@ describe("ChangesTable", () => {
       copy.run("12"),
       `${labels.reason} a test · Ids [1,2] · ${fields.house} atlantis · ${labels.status} ${asksCopy.statuses.signed}`,
       `odd@example.org · ${labels.kind} weird`,
-      `Polly Placeholder · ${odd.before}${pm.title}${odd.after}`,
+      `Polly Placeholder · ${unmarked(statusSet, { answer: "odd", ask: pm.title })}`,
       `2 widgets · ${labels.status} maybe · ${labels.campaign} ${pm.title}`,
       `Old MP · ${fields.house} ${politiciansCopy.houses.commons} → ${politiciansCopy.houses.lords} · ${fields.party} Labour → ${staffVocabulary.logged.empty} · ${staffVocabulary.logged.labels.importantTarget} ${staffVocabulary.logged.off} → ${staffVocabulary.logged.on}`,
       copy.run("13"),
@@ -255,40 +253,40 @@ describe("ChangesTable", () => {
       [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54].map(hrefs),
     ).toEqual([
       // Priya's a supporter; an answer's Thread → goes to the message it sent.
-      ["/staff/supporters/people/9", "/staff/supporters/waiting-room?person=11#message-36"],
-      ["/staff/supporters/waiting-room?person=12"],
+      [staffHref.supporter(9), `${staffHref.waitingRoom}?person=11#message-36`],
+      [`${staffHref.waitingRoom}?person=12`],
       [],
-      ["/staff/politicians/mailings/4"],
+      [staffHref.mailing(4)],
       [],
-      ["/staff/supporters/broadcasts/6"],
-      ["/staff/supporters/people/3", "/staff/supporters/broadcasts/6/21"],
-      ["/staff/politicians/people/7", "/staff/politicians/mailings/4/letters/30"],
-      ["/staff/supporters/broadcasts/6/21"],
-      ["/staff/supporters/campaigns/pm-letter"],
+      [staffHref.broadcast(6)],
+      [staffHref.supporter(3), staffHref.broadcastCopy(6, 21)],
+      [staffHref.politician(7), staffHref.mailingLetter(4, 30)],
+      [staffHref.broadcastCopy(6, 21)],
+      [staffHref.campaign("pm-letter")],
       [],
-      ["/staff/outreach/conferences/2"],
-      ["/staff/outreach/events/evt-1"],
-      ["/staff/admin/accounts/jo%40pauseai.uk"],
-      ["/staff/supporters/broadcasts/6/22"],
+      [staffHref.conference(2)],
+      [staffHref.event("evt-1")],
+      [staffHref.account("jo@pauseai.uk")],
+      [staffHref.broadcastCopy(6, 22)],
       [],
       [],
       [],
-      ["/staff/politicians/asks/frontier-ai-letter"],
-      ["/staff/outreach/conferences/2"],
-      ["/staff/outreach/conferences/2"],
-      ["/staff/outreach/conferences/2", "/staff/supporters/people/3"],
+      [staffHref.ask("frontier-ai-letter")],
+      [staffHref.conference(2)],
+      [staffHref.conference(2)],
+      [staffHref.conference(2), staffHref.supporter(3)],
       [],
     ]);
     const href = (i: number) => hrefs(i)[0];
     expect([0, 1, 4, 7, 8, 14, 23, 24, 25].map(href)).toEqual([
-      "/staff/politicians/people/7",
+      staffHref.politician(7),
       undefined,
       undefined,
-      "/staff/supporters/people/3",
-      "/staff/supporters/people/4",
+      staffHref.supporter(3),
+      staffHref.supporter(4),
       undefined,
-      "/staff/politicians/people/7",
-      "/staff/supporters/people/3",
+      staffHref.politician(7),
+      staffHref.supporter(3),
       undefined,
     ]);
     // An Airtable ID is just text: Airtable is gone.
@@ -324,6 +322,6 @@ describe("the lists' paging", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/admin/audit-log?page=3");
+      .toHaveAttribute("href", `${staffHref.auditLog}?page=3`);
   });
 });

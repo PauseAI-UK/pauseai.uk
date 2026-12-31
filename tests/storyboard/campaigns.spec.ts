@@ -1,3 +1,4 @@
+import { partWords } from "@/lib/marked";
 import type { Page } from "@playwright/test";
 import { campaigns, copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { site } from "@/lib/content/pauseai-uk/site";
@@ -391,7 +392,7 @@ test("An MP who backs the bill (ZZ99ZB)", async ({ page }) => {
 
   await expect(page).toHaveURL(`${BASE}/campaigns/${campaigns[1].slug}/write`);
   await expect(page.getByRole("heading", { name: "Backy McTestface MP" })).toBeVisible();
-  await expect(page.getByRole("link", { name: copy.sobelBill.signedNote.link })).toBeVisible();
+  await expect(page.getByRole("link", { name: partWords(copy.sobelBill.signedNote, "letter") })).toBeVisible();
   await expect(page.getByText(BILL_THANKS)).toBeVisible();
   await frame(page, "The bill's letter, with thanks");
 });

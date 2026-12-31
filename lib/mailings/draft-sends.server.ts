@@ -9,7 +9,7 @@ import type { ChannelResult } from "@/lib/letters/channels.server";
 import { politicianAudience, type PoliticianRecipient } from "./recipients.server";
 import { politiciansFilterProblems } from "@/lib/politicians/filter-problems.server";
 import { mailingsCopy } from "./copy";
-import { watch } from "@/lib/email/watchers.server";
+import { watch } from "@/lib/notifications/watchers.server";
 import {
   attachmentsOf,
   emailFor,

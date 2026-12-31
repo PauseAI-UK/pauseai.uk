@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { DashboardWindow } from "@/lib/time-windows";
 import { hasPart, type Organisation } from "@/lib/organisations";
 import type { StaffPartId, StaffSectionId } from "@/lib/staff-sections";
@@ -48,28 +49,28 @@ export const TILES = {
   supportersAdded: {
     section: "supporters",
     part: "supporters/people",
-    href: ({ days }) => `/staff/supporters/people?first=${days}&sort=first&dir=desc`,
+    href: ({ days }) => `${staffHref.supporters}?first=${days}&sort=first&dir=desc`,
     worse: false,
     chart: "sources",
   },
   unsubscribes: {
     section: "supporters",
     part: "supporters/people",
-    href: ({ days }) => `/staff/supporters/people?unsubscribed=${days}`,
+    href: ({ days }) => `${staffHref.supporters}?unsubscribed=${days}`,
     worse: true,
     chart: null,
   },
   lettersSent: {
     section: "politicians",
     part: "politicians/correspondence",
-    href: ({ days }) => `/staff/politicians/correspondence?type=campaign&sent=${days}`,
+    href: ({ days }) => `${staffHref.correspondence}?type=campaign&sent=${days}`,
     worse: false,
     chart: "campaign",
   },
   lettersReplied: {
     section: "politicians",
     part: "politicians/correspondence",
-    href: ({ days }) => `/staff/politicians/correspondence?type=campaign&type=mailing&replied=${days}`,
+    href: ({ days }) => `${staffHref.correspondence}?type=campaign&type=mailing&replied=${days}`,
     worse: false,
     chart: null,
   },
@@ -79,22 +80,22 @@ export const TILES = {
     part: "politicians/people",
     href: ({ agreedMp, days }) =>
       agreedMp !== null
-        ? `/staff/politicians/people/${agreedMp}`
-        : `/staff/politicians/people?agreed=${days}&status=any&sort=asks`,
+        ? staffHref.politician(agreedMp)
+        : `${staffHref.politicians}?agreed=${days}&status=any&sort=asks`,
     worse: false,
     chart: "campaign",
   },
   eventRegistrations: {
     section: "outreach",
     part: "supporters/people",
-    href: ({ days }) => `/staff/supporters/people?registered=${days}`,
+    href: ({ days }) => `${staffHref.supporters}?registered=${days}`,
     worse: false,
     chart: "line",
   },
   eventsHeld: {
     section: "outreach",
     part: "outreach/events",
-    href: ({ days }) => `/staff/outreach/events?when=past&held=${days}`,
+    href: ({ days }) => `${staffHref.events}?when=past&held=${days}`,
     worse: false,
     chart: null,
   },

@@ -1,4 +1,4 @@
-import type { Organisation } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import Bubble from "@/components/ui/Bubble";
 import { buttonClass } from "@/components/ui/Button";
 import { Muted } from "@/components/ui/Text";
@@ -11,7 +11,7 @@ import styles from "./BlockHistory.module.css";
 const copy = emailCopy.emails;
 
 /** A broadcast's copy's page. */
-export const copyPath = (c: NonNullable<Block["copy"]>) => `/staff/supporters/broadcasts/${c.broadcast}/${c.id}`;
+export const copyPath = (c: NonNullable<Block["copy"]>) => staffHref.broadcastCopy(c.broadcast, c.id);
 
 /** What happened, in words, with what whoever told us said, or staff's note. */
 function Happened({ event }: { event: BlockEvent }) {
@@ -47,13 +47,7 @@ function Happened({ event }: { event: BlockEvent }) {
  * blocked it, which the row says already, or nothing, as for a number whose
  * copies have been deleted, says it has none instead.
  */
-export default function BlockHistory({
-  block,
-  organisation,
-}: {
-  block: Pick<Block, "address" | "history">;
-  organisation: Organisation;
-}) {
+export default function BlockHistory({ block }: { block: Pick<Block, "address" | "history"> }) {
   if (block.history.length <= 1) return <Muted>{copy.history.none}</Muted>;
   const id = `history-${block.address.replace(/\W/g, "-")}`;
   return (
@@ -67,7 +61,7 @@ export default function BlockHistory({
         {block.history.map((event, i) => (
           <li key={i}>
             <Muted>
-              <When organisation={organisation} at={event.at} />
+              <When at={event.at} />
             </Muted>
             <span>
               <Happened event={event} />

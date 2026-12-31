@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { NextResponse } from "next/server";
 import { deleteSession, endSession, requireStaff, sessionId } from "@/lib/accounts/auth.server";
 import { endStaffSessions } from "@/lib/accounts/staff-accounts.server";
@@ -6,7 +7,7 @@ import { currentSite } from "@/lib/site-url.server";
 import { readFormIfAny } from "@/lib/server/json.server";
 
 /** Where ending one of your other sessions goes: back to them, on your own page. */
-const SESSIONS_PATH = "/staff/me#sessions";
+const SESSIONS_PATH = `${staffHref.me}#sessions`;
 
 /**
  * Ends sessions: a POST, from Log out in the staff navigation, which ends

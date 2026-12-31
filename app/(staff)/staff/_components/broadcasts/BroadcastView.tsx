@@ -1,6 +1,7 @@
+import { staffHref } from "@/lib/staff-links";
 import { localeOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
-import Watching, { type Watch } from "../email/Watching";
+import Watching, { type Watch } from "../notifications/Watching";
 import Tag from "@/components/ui/Tag";
 import { Muted } from "@/components/ui/Text";
 import type { WrittenBroadcast } from "@/lib/broadcasts/written.server";
@@ -47,6 +48,7 @@ import Grid, { Card } from "../ui/Grid";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
 import SortHeading from "../ui/SortHeading";
 import StaffLink from "../ui/StaffLink";
+import When from "../ui/When";
 import view from "../mailings/MailingView.module.css";
 import styles from "./Broadcasts.module.css";
 import { NO_NAME } from "@/lib/supporters/shared-copy";
@@ -231,7 +233,7 @@ function recipientColumns(
       cell: (r) => (
         <span className={styles.stack}>
           {r.supporterId ? (
-            <StaffLink href={`/staff/supporters/people/${r.supporterId}`}>{r.name ?? NO_NAME}</StaffLink>
+            <StaffLink href={staffHref.supporter(r.supporterId)}>{r.name ?? NO_NAME}</StaffLink>
           ) : (
             copy.erased
           )}
@@ -250,12 +252,14 @@ function recipientColumns(
             {/* On a phone, which has no room for the last column (Broadcasts.module.css). */}
             {r.changedAt && (
               <span className={styles.changedUnder}>
-                <Muted>{staffTime(r.changedAt, organisation)}</Muted>
+                <Muted>
+                  <When at={r.changedAt} />
+                </Muted>
               </span>
             )}
             {r.heldTill && <Muted>{copy.heldTill(staffTime(sendsAt(r.heldTill), organisation))}</Muted>}
             {copyWent(r) && (
-              <StaffLink href={`/staff/supporters/broadcasts/${broadcast.id}/${r.copyId}`}>{copy.threadLink}</StaffLink>
+              <StaffLink href={staffHref.broadcastCopy(broadcast.id, r.copyId)}>{copy.threadLink}</StaffLink>
             )}
           </span>
         );
@@ -266,7 +270,7 @@ function recipientColumns(
       label: copy.columns.changed,
       short: true,
       ...sorts("changed", copy.columns.changed),
-      cell: (r) => r.changedAt && staffTime(r.changedAt, organisation),
+      cell: (r) => r.changedAt && <When at={r.changedAt} />,
     },
   ];
 }
@@ -311,7 +315,7 @@ function BroadcastWords({
         >
           <MailingLetter doc={written.body} fields={fields} conditions={parts} />
           {written.attachments.length > 0 && (
-            <MailingFiles files={written.attachments} base={`/staff/supporters/broadcasts/${written.id}/files`} />
+            <MailingFiles files={written.attachments} base={staffHref.broadcastFiles(written.id)} />
           )}
         </MailEmail>
       </Card>
@@ -356,7 +360,7 @@ export default function BroadcastView({
   // waiting, as Postmark's tries can't be stopped.
   const delayed = summary.pause?.kind === "delayed";
   const written = delayed ? { ...data.written, state: "sending" as const } : data.written;
-  const path = `/staff/supporters/broadcasts/${written.id}`;
+  const path = staffHref.broadcast(written.id);
   const scheduled = written.state === "scheduled";
   // What the recipients' links keep of the URL: the tab, and the sort where it isn't the list's own.
   const shown = tab === "all" ? "" : tab;

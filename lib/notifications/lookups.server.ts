@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "@/lib/server/db.server";
-import type { OpenNotification } from "./notify.server";
+import type { OpenNotification } from "./records.server";
 
 // What the notifications about a mailing need, by its ID: those of replies
 // to a mailing's letters and to a broadcast's copies. Each other kind looks

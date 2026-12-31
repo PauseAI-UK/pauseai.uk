@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -45,14 +46,14 @@ describe("CampaignForm", () => {
     const { unmount } = await renderForm(null);
     await expect
       .element(newAsk())
-      .toHaveAttribute("href", "/staff/politicians/asks/new?back=%2Fstaff%2Fsupporters%2Fcampaigns%2Fnew");
+      .toHaveAttribute("href", `${staffHref.newAsk}?back=%2Fstaff%2Fsupporters%2Fcampaigns%2Fnew`);
     await unmount();
     await renderForm(exampleNewCampaign);
     await expect
       .element(newAsk())
       .toHaveAttribute(
         "href",
-        `/staff/politicians/asks/new?back=%2Fstaff%2Fsupporters%2Fcampaigns%2F${exampleNewCampaign.slug}%2Fedit`,
+        `${staffHref.newAsk}?back=%2Fstaff%2Fsupporters%2Fcampaigns%2F${exampleNewCampaign.slug}%2Fedit`,
       );
   });
 

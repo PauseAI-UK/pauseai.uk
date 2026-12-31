@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import { campaignPath } from "@/lib/content/pauseai-uk/campaigns";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { useOptimistic, useState } from "react";
@@ -54,7 +55,7 @@ export default function CampaignForm({
   const [saving, setSaving] = useOptimistic(false);
   const [title, setTitle] = useState(campaign?.title ?? "");
   const slug = useSuggestedSlug(title);
-  const formPath = campaign ? `/staff/supporters/campaigns/${campaign.slug}/edit` : "/staff/supporters/campaigns/new";
+  const formPath = campaign ? staffHref.editCampaign(campaign.slug) : staffHref.newCampaign;
   return (
     <Grid>
       <Card span={3}>
@@ -112,7 +113,7 @@ export default function CampaignForm({
             ) : (
               // Comes back here once the new ask is saved, to choose it.
               <Hint>
-                <StaffLink href={`/staff/politicians/asks/new?${new URLSearchParams({ back: formPath })}`}>
+                <StaffLink href={`${staffHref.newAsk}?${new URLSearchParams({ back: formPath })}`}>
                   {mailingsCopy.mailingPages.newAsk}
                 </StaffLink>
               </Hint>

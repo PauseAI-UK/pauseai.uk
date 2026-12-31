@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { POLITICIANS_LIST } from "@/lib/politicians/list-search";
@@ -189,10 +190,7 @@ function ChoosingBar({
           {mailingCopy.writeToNone}
         </Button>
       ) : (
-        <StaffLink
-          className={buttonClass({ variant: "primary", fit: true })}
-          href={`/staff/politicians/mailings/${choosing.id}`}
-        >
+        <StaffLink className={buttonClass({ variant: "primary", fit: true })} href={staffHref.mailing(choosing.id)}>
           {choosing.blank ? mailingCopy.writeToThese(n) : n ? mailingCopy.useThese(n) : mailingCopy.backToDraft}
         </StaffLink>
       )}

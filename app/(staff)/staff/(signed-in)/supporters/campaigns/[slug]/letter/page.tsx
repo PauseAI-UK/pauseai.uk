@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/accounts/auth.server";
 import { campaignWriterData, openDraft } from "@/lib/campaigns/campaign-letters.server";
@@ -40,7 +41,7 @@ export default async function CampaignLetterPage({ params }: Params) {
     <Page
       kind="record"
       under="supporters/campaigns"
-      via={[{ href: `/staff/supporters/campaigns/${slug}`, label: campaign.title }]}
+      via={[{ href: staffHref.campaign(slug), label: campaign.title }]}
       here={copy.editLetter}
     >
       <CampaignLetterWriter

@@ -1,10 +1,10 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import { clearedPath } from "@/lib/staff-lists";
 import { AUDIT_LOG_LIST, type ChangeSort } from "@/lib/oversight/list-search";
 import type { ChangesSearch } from "@/lib/oversight/list-search";
 import { filtersPath, pageParam, type Params } from "@/lib/list-params";
 import { sortHref } from "@/lib/staff-sort";
-import { staffClock, staffDate } from "@/lib/staff-time";
 import type { ChangesPage, LoggedChange } from "@/lib/oversight/audit-log.server";
 import AuditDetail from "./AuditDetail";
 import { LoggedJson } from "../ui/Logged";
@@ -12,12 +12,13 @@ import SortHeading from "../ui/SortHeading";
 import StaffMember from "../ui/StaffMember";
 import { staffMemberText } from "@/lib/staff-member";
 import ListFrame, { type ListColumn } from "../ui/ListFrame";
+import When from "../ui/When";
 import styles from "./ChangesTable.module.css";
 import { oversightCopy } from "@/lib/oversight/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 const copy = oversightCopy.changes;
-const PATH = "/staff/admin/audit-log";
+const PATH = staffHref.auditLog;
 
 /**
  * The audit log's columns: the day and time; who; what; the details, in
@@ -26,8 +27,8 @@ const PATH = "/staff/admin/audit-log";
  */
 export function changeColumns(organisation: Organisation): ListColumn<LoggedChange>[] {
   return [
-    { key: "day", label: copy.day, short: true, text: (c) => c.at, cell: (c) => staffDate(c.at, organisation) },
-    { key: "at", label: copy.at, short: true, cell: (c) => staffClock(c.at, organisation) },
+    { key: "day", label: copy.day, short: true, text: (c) => c.at, cell: (c) => <When at={c.at} show="day" /> },
+    { key: "at", label: copy.at, short: true, cell: (c) => <When at={c.at} show="clock" /> },
     {
       key: "actor",
       label: copy.actor,

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, expect, it, vi } from "vitest";
 import { notifications } from "@/tests/notifications";
 import { addRow, addStaff, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -7,7 +8,8 @@ import { asRun } from "@/lib/server/import-runs.server";
 import { problem } from "@/lib/server/problems.server";
 import { defineProblems } from "@/lib/problems";
 import { alertStaffOfRun, jobFailed, jobProblems } from "./job-notifications.server";
-import { dismiss, notify, stripsOf, sweepNotifications } from "./notify.server";
+import { notify, sweepNotifications } from "./notify.server";
+import { dismiss, stripsOf } from "@/lib/notifications/records.server";
 import { exampleLumaResult } from "../../app/(staff)/staff/_components/jobs/RunList.examples";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -60,7 +62,7 @@ describeWithDatabase("a job's notifications", () => {
         title: words.importFailed.title(title),
         detail: words.importFailed.detail,
         action: words.see,
-        href: "/staff/admin/scheduled-jobs/luma",
+        href: staffHref.scheduledJob("luma"),
         tone: "red",
         yours: false,
         news: false,

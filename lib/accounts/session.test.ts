@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { afterLogin, keepCookie, loginPath, sessionCookie } from "./session";
 
@@ -18,8 +19,8 @@ describe("the session cookies", () => {
 
 describe("returning after login", () => {
   it("goes back to a staff page, with its query", () => {
-    expect(afterLogin("/staff/politicians/people/7")).toBe("/staff/politicians/people/7");
-    expect(afterLogin("/staff/politicians/people?house=lords")).toBe("/staff/politicians/people?house=lords");
+    expect(afterLogin(staffHref.politician(7))).toBe(staffHref.politician(7));
+    expect(afterLogin(`${staffHref.politicians}?house=lords`)).toBe(`${staffHref.politicians}?house=lords`);
     expect(afterLogin("/staff?x=1")).toBe("/staff?x=1");
   });
 
@@ -46,7 +47,7 @@ describe("returning after login", () => {
   });
 
   it("puts the page to go back to in the login page's address, if there is one", () => {
-    expect(loginPath("/staff/politicians/people?house=lords")).toBe(
+    expect(loginPath(`${staffHref.politicians}?house=lords`)).toBe(
       "/staff/login?next=%2Fstaff%2Fpoliticians%2Fpeople%3Fhouse%3Dlords",
     );
     expect(loginPath("/staff")).toBe("/staff/login");

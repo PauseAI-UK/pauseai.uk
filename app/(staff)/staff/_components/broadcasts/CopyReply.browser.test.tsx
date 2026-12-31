@@ -1,10 +1,11 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { SITE_ACTOR } from "@/lib/broadcasts/broadcasts";
 import { staffTime } from "@/lib/staff-time";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import { broadcastCounts } from "./BroadcastView";
 import { CopyStatus } from "../letters/CopyStatus";
 import {
@@ -32,7 +33,7 @@ import { staffVocabulary } from "@/lib/staff-vocabulary";
 
 // The page's address, which the place a page says things at its top reads (RefusalPlace); and a router, for its links.
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/staff/supporters/broadcasts/3/7",
+  usePathname: () => staffHref.broadcastCopy(3, 7),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
 }));

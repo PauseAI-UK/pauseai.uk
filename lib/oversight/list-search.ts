@@ -2,6 +2,7 @@
 // errors: each one's page, every parameter its URL takes and its sortable
 // columns (defineStaffList, lib/staff-lists.ts), and what its URL's filters
 // mean and find. Their filter bars are ./list-filters.ts.
+import { staffHref } from "@/lib/staff-links";
 import { among, anyAndNone, notOf, pageNumber, type GivenParams } from "@/lib/list-params";
 import { defineStaffList, type SearchOf, type SortOf } from "@/lib/staff-lists";
 import { DASHBOARD_WINDOWS, listWindow } from "@/lib/time-windows";
@@ -12,7 +13,7 @@ import type { SentEmailsFilter } from "./sent-emails.server";
 /** The audit log. It's newest first unless another sort is chosen. */
 export const AUDIT_LOG_LIST = defineStaffList({
   name: "audit-log",
-  path: "/staff/admin/audit-log",
+  path: staffHref.auditLog,
   params: {
     q: "one",
     /** Who did it: a staff email, or "sync". */
@@ -60,7 +61,7 @@ export const SENT_EMAIL_LINKS = ["letter", "campaign", "mailing"] as const;
 
 /** The send log. It's newest first unless another sort is chosen. */
 export const SENT_EMAILS_LIST = defineStaffList({
-  path: "/staff/admin/sent-emails",
+  path: staffHref.sentEmails,
   params: {
     q: "one",
     purpose: "many",
@@ -115,7 +116,7 @@ export function sentEmailsSearch(params: GivenParams): SentEmailsSearch & {
 
 /** What has gone wrong on the site (./errors-seen.server.ts). It's the one seen most recently first, with no other sort. */
 export const ERRORS_LIST = defineStaffList({
-  path: "/staff/admin/errors",
+  path: staffHref.errors,
   params: {
     /** "yes" for the Done tab; blank for those to do. */
     done: "one",

@@ -3,8 +3,9 @@ import type { Sweep } from "@/lib/server/import-runs.server";
 import { jobFailed, jobProblems } from "@/lib/email/job-notifications.server";
 import { broadcastReplies } from "@/lib/broadcasts/reply-notifications.server";
 import { waitingRoomWaits } from "@/lib/broadcasts/waiting-room-count.server";
-import { sweepNotifications, type OpenKind } from "@/lib/email/notify.server";
-import type { NotificationKindName } from "@/lib/email/notification-kinds";
+import { sweepNotifications } from "@/lib/email/notify.server";
+import { type OpenKind } from "@/lib/notifications/records.server";
+import type { NotificationKindName } from "@/lib/notifications/kinds";
 import { errorSeenKind } from "@/lib/oversight/error-notifications.server";
 import {
   broadcastGaveUp,

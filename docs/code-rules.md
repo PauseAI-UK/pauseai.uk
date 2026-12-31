@@ -84,7 +84,7 @@ named `site/…`, as in a comment that turns one off for a line
 - **Notifications' strips are the frame's.** A staff page shows the
   notifications waiting on it only through `Page`, which it gives the
   kinds it names with `stripsOnPage()`, or on a record's page
-  `stripsOnRecord()` (`lib/email/notify.server.ts`). Leaving out a kind
+  `stripsOnRecord()` (`lib/notifications/records.server.ts`). Leaving out a kind
   whose strips show on the page is a type error. Nothing else loads or
   draws a strip (`tests/checks/notification-strips.test.ts`), so what a
   notification covers is always said in its kind's words.
@@ -610,7 +610,7 @@ gets a contract first").
 - **Where a kind has both** server-only behaviour and facts the browser
   reads, it has two tables keyed by the same union, one pure and one
   server-only. The kinds of notification are `NOTIFICATION_KINDS`
-  (`lib/email/notification-kinds.ts`), which the sidebar reads, and
+  (`lib/notifications/kinds.ts`), which the sidebar reads, and
   `OPEN_KINDS` (`lib/jobs/sending.server.ts`), which has what opens each,
   by the same names, so a kind left out of it is a type error. So are the
   providers: `PROVIDERS` (`lib/providers.ts`) and `COPY_PROVIDERS`

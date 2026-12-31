@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { refused } from "@/lib/form-result";
-import type { NotificationPartId } from "@/lib/email/notification-kinds";
+import type { NotificationPartId } from "@/lib/notifications/kinds";
 import type { DealsWith } from "@/lib/accounts/deals-with";
 import { action } from "@/tests/browser/staff";
 import NotificationsCard from "./NotificationsCard";
 import { RefusalPlace } from "../ui/ResultForm";
-import { emailCopy } from "../email/copy";
+import { notificationsCopy } from "../notifications/copy";
 import { shellCopy } from "../shell/copy";
 import { accountsCopy } from "./copy";
 
@@ -197,10 +197,10 @@ describe("NotificationsCard", () => {
     await page.getByRole("button", { name: copy.kindsName(names["admin/scheduled-jobs"]) }).click();
     await expect.element(page.getByText(copy.kindsHeading(names["admin/scheduled-jobs"]))).toBeVisible();
     expect([...document.querySelectorAll("[popover]:popover-open li")].map((item) => item.textContent)).toEqual([
-      emailCopy.kinds["import-held"],
-      emailCopy.kinds["job-failed"],
-      emailCopy.kinds["job-problems"],
-      emailCopy.kinds["inbox-disconnected"],
+      notificationsCopy.kinds["import-held"],
+      notificationsCopy.kinds["job-failed"],
+      notificationsCopy.kinds["job-problems"],
+      notificationsCopy.kinds["inbox-disconnected"],
     ]);
   });
 

@@ -52,11 +52,11 @@ export default function StaffSessions({
             second={
               <>
                 <span className={styles.fact}>
-                  {copy.started} <When organisation={organisation} at={session.startedAt} />
+                  {copy.started} <When at={session.startedAt} />
                 </span>
                 {" · "}
                 <span className={styles.fact}>
-                  {copy.ends} <When organisation={organisation} at={session.expiresAt} />
+                  {copy.ends} <When at={session.expiresAt} />
                 </span>
                 {session.remember && (
                   <>

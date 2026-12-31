@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import {
   carriedParams,
@@ -14,14 +15,14 @@ import { defineStaffList } from "./staff-lists";
 /** A list that keeps its tab in a saved filter, and one that keeps only what it shows. */
 const EVENTS = defineStaffList({
   name: "events",
-  path: "/staff/outreach/events",
+  path: staffHref.events,
   params: { when: "one", q: "one", owner: "many", tag: "many", removed: "one", sort: "one", dir: "one", saved: "one" },
   choosing: { q: "typed", owner: "loaded", tag: "loaded", removed: ["yes"] },
   kept: ["when"],
 });
 const POLITICIANS = defineStaffList({
   name: "politicians",
-  path: "/staff/politicians/people",
+  path: staffHref.politicians,
   params: {
     q: "one",
     house: "one",
@@ -107,14 +108,12 @@ describe("withoutValues", () => {
 
 describe("savedFilterHref", () => {
   it("is the list's page with the filter and its ID", () => {
-    expect(savedFilterHref("/staff/outreach/events", 7, { when: "past" }, {})).toBe(
-      "/staff/outreach/events?when=past&saved=7",
-    );
+    expect(savedFilterHref(staffHref.events, 7, { when: "past" }, {})).toBe(`${staffHref.events}?when=past&saved=7`);
   });
 
   it("keeps what's carried", () => {
-    expect(savedFilterHref("/staff/politicians/people", 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
-      "/staff/politicians/people?party=a&party=b&mailing=12&saved=7",
+    expect(savedFilterHref(staffHref.politicians, 7, { party: ["a", "b"] }, { mailing: "12" })).toBe(
+      `${staffHref.politicians}?party=a&party=b&mailing=12&saved=7`,
     );
   });
 });
@@ -131,7 +130,7 @@ describe("savedFilterId", () => {
 
 describe("urlParams", () => {
   it("reads a URL's parameters, each as a list", () => {
-    expect(urlParams("/staff/politicians/people?party=a&party=b&q=x%20y")).toEqual({ party: ["a", "b"], q: ["x y"] });
-    expect(urlParams("/staff/politicians/people")).toEqual({});
+    expect(urlParams(`${staffHref.politicians}?party=a&party=b&q=x%20y`)).toEqual({ party: ["a", "b"], q: ["x y"] });
+    expect(urlParams(staffHref.politicians)).toEqual({});
   });
 });

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { WITHOUT_EVENTS } from "@/tests/organisations";
@@ -36,24 +37,22 @@ describe("SupportersTable", () => {
     // No email or phone column without the Subscriptions filter.
     expect(page.getByText(copy.columns.email, { exact: true }).all()).toHaveLength(0);
     expect(await downloads()).toEqual([
-      "/staff/supporters/people/download?q=j&format=csv",
-      "/staff/supporters/people/download?q=j&format=json",
-      "/staff/supporters/people/download?q=j&format=vcf",
+      `${staffHref.supportersDownload}?q=j&format=csv`,
+      `${staffHref.supportersDownload}?q=j&format=json`,
+      `${staffHref.supportersDownload}?q=j&format=vcf`,
     ]);
     await userEvent.keyboard("{Escape}");
     await expect
       .element(page.getByRole("link", { name: "Jane Example" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
-    await expect
-      .element(page.getByRole("link", { name: copy.noName }))
-      .toHaveAttribute("href", "/staff/supporters/people/8");
+      .toHaveAttribute("href", staffHref.supporter(7));
+    await expect.element(page.getByRole("link", { name: copy.noName })).toHaveAttribute("href", staffHref.supporter(8));
     await expect.element(page.getByRole("cell", { name: "1 Mar 2026" }).first()).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.previous }))
-      .toHaveAttribute("href", "/staff/supporters/people?q=j");
+      .toHaveAttribute("href", `${staffHref.supporters}?q=j`);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/supporters/people?q=j&page=3");
+      .toHaveAttribute("href", `${staffHref.supporters}?q=j&page=3`);
   });
 
   it("says where each is, faint when it's only from an event", async () => {
@@ -183,13 +182,11 @@ describe("SupportersTable", () => {
       />,
     );
     const events = page.getByRole("link", { name: copy.columns.events });
-    await expect
-      .element(events)
-      .toHaveAttribute("href", "/staff/supporters/people?activity=letter&sort=events&dir=asc");
+    await expect.element(events).toHaveAttribute("href", `${staffHref.supporters}?activity=letter&sort=events&dir=asc`);
     expect(events.element().closest("th")!.getAttribute("aria-sort")).toBe("descending");
     await expect
       .element(page.getByRole("link", { name: copy.columns.name }))
-      .toHaveAttribute("href", "/staff/supporters/people?activity=letter&sort=name&dir=asc");
+      .toHaveAttribute("href", `${staffHref.supporters}?activity=letter&sort=name&dir=asc`);
   });
 
   it("on the first of one page, has no paging, and says when nobody is found", async () => {
@@ -211,10 +208,10 @@ describe("SupportersTable", () => {
     );
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.previous }))
-      .toHaveAttribute("href", "/staff/supporters/people");
+      .toHaveAttribute("href", staffHref.supporters);
     await expect
       .element(page.getByRole("link", { name: staffVocabulary.paging.next }))
-      .toHaveAttribute("href", "/staff/supporters/people?page=3");
+      .toHaveAttribute("href", `${staffHref.supporters}?page=3`);
     const nobody = { supporters: [], total: 0, pages: 1 };
     await rerender(
       <SupportersTable organisation={PAUSEAI_UK_ORGANISATION} search={supportersSearch({})} page={nobody} />,
@@ -232,7 +229,7 @@ describe("SupportersTable", () => {
         page={nobody}
       />,
     );
-    await expect.element(clear()).toHaveAttribute("href", "/staff/supporters/people");
+    await expect.element(clear()).toHaveAttribute("href", staffHref.supporters);
     // Not while choosing who a broadcast goes to, which the filters are for.
     await rerender(
       <SupportersTable

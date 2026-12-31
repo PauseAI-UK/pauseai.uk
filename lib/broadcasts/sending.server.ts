@@ -49,7 +49,8 @@ import { attachmentsOf } from "@/lib/mailings/drafts.server";
 import { broadcastEmail, copyLinks, goingEvents, type GoingEvent } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { newMessageId } from "@/lib/server/mime.server";
-import { ended, notifyAfresh } from "@/lib/email/notify.server";
+import { notifyAfresh } from "@/lib/email/notify.server";
+import { ended } from "@/lib/notifications/records.server";
 import { broadcastGaveUp, broadcastWaiting } from "./broadcast-notifications.server";
 import { recordOptOut, type OptOut } from "@/lib/supporters/opt-outs.server";
 import {

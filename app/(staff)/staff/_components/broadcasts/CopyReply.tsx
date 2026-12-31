@@ -116,7 +116,6 @@ function Answer({
   const by = <p className={answerStyles.dealt}>{answer.sentAt ? sentBy : stillSending}</p>;
   return (
     <ThreadEmail
-      organisation={organisation}
       from={named(one.fromName, one.sentFrom)}
       to={sender(reply, one, organisation)}
       at={answer.sentAt}
@@ -274,13 +273,7 @@ export default function Reply({
     text ? (
       textReply(write)
     ) : (
-      <ThreadEmail
-        organisation={organisation}
-        from={sender(reply, one, organisation)}
-        to={ours}
-        at={reply.receivedAt}
-        subject={reply.subject}
-      >
+      <ThreadEmail from={sender(reply, one, organisation)} to={ours} at={reply.receivedAt} subject={reply.subject}>
         {words}
         {recorded}
         {/* The buttons, unless our answer after it has them. */}

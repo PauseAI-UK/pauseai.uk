@@ -1,5 +1,6 @@
 "use client";
 
+import { staffHref } from "@/lib/staff-links";
 import type { JSONContent } from "@tiptap/react";
 import { useId, type ComponentProps } from "react";
 import { TextInput } from "@/components/ui/Controls";
@@ -55,7 +56,7 @@ export default function EmailWriter({
       </div>
       <div>
         <p className={styles.label}>{copy.files}</p>
-        <MailingFiles {...files} base={`/staff/supporters/broadcasts/${id}/files`} />
+        <MailingFiles {...files} base={staffHref.broadcastFiles(id)} />
       </div>
     </>
   );

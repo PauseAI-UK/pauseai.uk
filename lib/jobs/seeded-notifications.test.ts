@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { addFixtureData, addTestMps } from "@/scripts/fresh-database.mjs";
 import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
-import { NOTIFICATION_KINDS } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_KINDS } from "@/lib/notifications/kinds";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { OPEN_KINDS } from "./notification-sweep.server";
 

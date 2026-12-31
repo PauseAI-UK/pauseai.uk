@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
@@ -84,10 +85,10 @@ describe("BlocksTable", () => {
     // Whose it is, linked to their page; and the letter that found it out, by whom it was to, linked to it alone.
     await expect
       .element(bounced.getByRole("link", { name: "Bouncy McTestface MP", exact: true }))
-      .toHaveAttribute("href", "/staff/politicians/people/5");
+      .toHaveAttribute("href", staffHref.politician(5));
     // Cut as a reason is, the whole in its tip.
     const letter = bounced.getByRole("link", { name: `${copy.letterTo} Bouncy…` });
-    await expect.element(letter).toHaveAttribute("href", "/staff/supporters/campaigns/letters/17");
+    await expect.element(letter).toHaveAttribute("href", staffHref.supporterLetter(17));
     await expect.element(letter).toHaveAccessibleDescription(`${copy.letterTo} Bouncy McTestface MP`);
     await expect.element(bounced.getByRole("cell", { name: "2", exact: true })).toBeVisible();
     // A complaint can't be unblocked; two politicians share its address, and a supporter, after them, linked too.
@@ -96,13 +97,13 @@ describe("BlocksTable", () => {
     await expect.element(complained.getByText("A, B, Jane Example")).toBeVisible();
     await expect
       .element(complained.getByRole("link", { name: "Jane Example" }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
     // Two supporters, one with no name.
     const two = rowOf("two@example.org");
     await expect.element(two.getByText(`${supportersCopy.supporters.noName}, Sam`)).toBeVisible();
     await expect
       .element(two.getByRole("link", { name: supportersCopy.supporters.noName }))
-      .toHaveAttribute("href", "/staff/supporters/people/8");
+      .toHaveAttribute("href", staffHref.supporter(8));
     // What was being sent, as the filter says it, and which: a letter's type of email, or nothing the site recorded.
     await expect.element(complained.getByText(copy.foundBy.letter)).toBeVisible();
     await expect.element(complained.getByText(copy.purposes["forwarded-reply"])).toBeVisible();
@@ -163,7 +164,7 @@ describe("BlocksTable", () => {
     await expect.element(row.getByText(copy.from.whatsapp)).toBeVisible();
     await expect
       .element(row.getByRole("link", { name: "Join us in Manchester" }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/9/41");
+      .toHaveAttribute("href", staffHref.broadcastCopy(9, 41));
     // A number is unblocked by its number as kept.
     await row.getByRole("button", { name: copy.unblockOpen }).click();
     await row.getByLabelText(copy.note).fill("On WhatsApp now");
@@ -205,7 +206,7 @@ describe("BlocksTable", () => {
     const texts = page.getByRole("list", { name: `${copy.history.open}: ${exampleNumber.address}` });
     await expect
       .element(texts.getByRole("link", { name: "Join us in Manchester" }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/9/41");
+      .toHaveAttribute("href", staffHref.broadcastCopy(9, 41));
     await expect.element(texts.getByText(`${copy.history.refused}: Join us in Manchester`)).toBeVisible();
     await expect
       .element(texts.getByText(`${copy.history.unblocked("jo@pauseai.uk")}: “She's on WhatsApp now”`))

@@ -1,13 +1,13 @@
-import type { Organisation } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import StaffLink from "../ui/StaffLink";
 import CampaignName from "../CampaignName";
-import { staffTime } from "@/lib/staff-time";
 import type { LetterSummary } from "@/lib/letters/records.server";
 import Empty from "../ui/Empty";
 import { ListTable, type ListColumn } from "../ui/ListFrame";
 import { Muted } from "@/components/ui/Text";
 import TestTag from "../ui/TestTag";
 import { statusOf } from "./LetterStatus";
+import When from "../ui/When";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { lettersCopy } from "./copy";
 
@@ -25,15 +25,14 @@ const copy = lettersCopy.letters;
  * automation emailed it. Each is a sort (LETTERS_LIST in lib/letters/list-search.ts), newest
  * written first unless another is chosen.
  */
-const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
+const columns: ListColumn<LetterSummary>[] = [
   {
     key: "status",
     label: copy.columns.status,
     short: true,
     cell: (l) => (
       <>
-        {statusOf(l.status)} ·{" "}
-        <StaffLink href={`/staff/supporters/campaigns/letters/${l.id}`}>{staffVocabulary.theLetter}</StaffLink>
+        {statusOf(l.status)} · <StaffLink href={staffHref.supporterLetter(l.id)}>{staffVocabulary.theLetter}</StaffLink>
       </>
     ),
   },
@@ -45,7 +44,7 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
         {l.supporterId === null ? (
           l.senderName
         ) : (
-          <StaffLink href={`/staff/supporters/people/${l.supporterId}`}>{l.senderName}</StaffLink>
+          <StaffLink href={staffHref.supporter(l.supporterId)}>{l.senderName}</StaffLink>
         )}
         <br />
         <Muted>{l.senderEmail}</Muted>
@@ -57,7 +56,7 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
     label: copy.columns.to,
     cell: (l) => (
       <>
-        <StaffLink href={`/staff/politicians/people/${l.politicianId}`}>{l.mpName}</StaffLink>
+        <StaffLink href={staffHref.politician(l.politicianId)}>{l.mpName}</StaffLink>
         <TestTag isTest={l.isTest} />
       </>
     ),
@@ -85,40 +84,36 @@ const columns = (organisation: Organisation): ListColumn<LetterSummary>[] => [
     key: "created",
     label: copy.columns.created,
     short: true,
-    cell: (l) => staffTime(l.createdAt, organisation),
+    cell: (l) => <When at={l.createdAt} />,
   },
   {
     key: "sent",
     label: copy.columns.sent,
     short: true,
-    cell: (l) => (l.sentAt ? staffTime(l.sentAt, organisation) : <Muted>–</Muted>),
+    cell: (l) => (l.sentAt ? <When at={l.sentAt} /> : <Muted>–</Muted>),
   },
   {
     key: "replied",
     label: copy.columns.replied,
     short: true,
     cell: (l) =>
-      l.repliedAt
-        ? staffTime(l.repliedAt, organisation)
-        : l.autoRepliedAt && (
-            // On a line of its own, so the column is no wider than a written reply's.
-            <Muted>
-              {copy.status.auto_reply}
-              <br />
-              {staffTime(l.autoRepliedAt, organisation)}
-            </Muted>
-          ),
+      l.repliedAt ? (
+        <When at={l.repliedAt} />
+      ) : (
+        l.autoRepliedAt && (
+          // On a line of its own, so the column is no wider than a written reply's.
+          <Muted>
+            {copy.status.auto_reply}
+            <br />
+            <When at={l.autoRepliedAt} />
+          </Muted>
+        )
+      ),
   },
 ];
 
 /** Letters, a row each, in the list's columns; or that there are none. */
-export default function LettersTable({
-  letters,
-  organisation,
-}: {
-  letters: LetterSummary[];
-  organisation: Organisation;
-}) {
+export default function LettersTable({ letters }: { letters: LetterSummary[] }) {
   if (letters.length === 0) return <Empty>{copy.none}</Empty>;
-  return <ListTable columns={columns(organisation)} rows={letters} rowKey={(l) => l.id} />;
+  return <ListTable columns={columns} rows={letters} rowKey={(l) => l.id} />;
 }

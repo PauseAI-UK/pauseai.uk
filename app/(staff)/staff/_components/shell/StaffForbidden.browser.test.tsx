@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -9,7 +10,7 @@ const copy = shellCopy.forbidden;
 const nav = shellCopy.nav;
 
 it("names the permission the address's part needs, once where it's named as its section, and has a button to email each admin", async () => {
-  navigation.pathname = "/staff/supporters/people/7";
+  navigation.pathname = staffHref.supporter(7);
   await render(<StaffForbidden admins={["jane.smith@pauseai.uk", "admin@pauseai.uk"]} />);
   await expect.element(page.getByRole("heading", { name: copy.title })).toBeVisible();
   await expect
@@ -25,7 +26,7 @@ it("names the permission the address's part needs, once where it's named as its 
 });
 
 it("names a part with its section where they differ", async () => {
-  navigation.pathname = "/staff/supporters/campaigns/letters/3";
+  navigation.pathname = staffHref.supporterLetter(3);
   await render(<StaffForbidden admins={["admin@pauseai.uk"]} />);
   const where = copy.within(nav.parts["supporters/campaigns"], nav.sections.supporters);
   await expect.element(page.getByRole("status")).toHaveTextContent(copy.words(where));

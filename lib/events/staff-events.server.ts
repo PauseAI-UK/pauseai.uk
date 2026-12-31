@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { ruleOwner } from "./owners";
@@ -42,7 +43,7 @@ async function tellOwner(
   const organisation = await currentOrganisation();
   const copy = eventEmailsCopy.ownerEmail;
   const filter = events.length === 1 ? ["q", events[0].name] : ["owner", owner];
-  const link = (await currentSite()).url(`/staff/outreach/events?${new URLSearchParams([filter])}`).href;
+  const link = (await currentSite()).url(`${staffHref.events}?${new URLSearchParams([filter])}`).href;
   const toLine = await staffAddressLine(to);
   const ccLine = cc && (await staffAddressLine(cc));
   const result = await send(

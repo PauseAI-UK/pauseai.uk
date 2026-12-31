@@ -1,3 +1,4 @@
+import { ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { onLiveSiteAt } from "@/tests/site";
 import { createHash } from "node:crypto";
@@ -159,7 +160,7 @@ describeWithDatabase("the contact preferences page", () => {
     });
     await emailSettingsLink(JANE);
     expect(sent).toHaveLength(1);
-    expect(sent[0].TextBody).toMatch(/https:\/\/marchtofreeze\.ai\/contact-preferences\/[\w-]+/);
+    expect(sent[0].TextBody).toContain(`${ALLIANCE_ORIGIN}/contact-preferences/`);
   });
 
   it("emails an address no more than five links a day, however they're asked for", async () => {

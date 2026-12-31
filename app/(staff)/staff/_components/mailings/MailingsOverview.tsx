@@ -1,7 +1,8 @@
+import { staffHref } from "@/lib/staff-links";
 import type { Organisation } from "@/lib/organisations";
 import StaffLink from "../ui/StaffLink";
+import When from "../ui/When";
 import { Muted } from "@/components/ui/Text";
-import { askHref } from "@/lib/asks/asks";
 import type { ReactNode } from "react";
 import type { MailingGroup } from "@/lib/mailings/groups";
 import { mailingWhen } from "@/lib/mailings/groups";
@@ -86,7 +87,7 @@ function mailingSentence(mailing: MailingBase): Sentence {
 
 /** How a list of mailings to politicians looks. */
 const MAILINGS_LOOK: OverviewLook<MailingSummary> = {
-  base: "/staff/politicians/mailings",
+  base: staffHref.mailings,
   counts: mailingCounts,
   untitled: copy.untitled,
   none: mailingsCopy.mailings.none,
@@ -100,7 +101,7 @@ const MAILINGS_LOOK: OverviewLook<MailingSummary> = {
  * `paused`, that, in amber, as it's waiting, over what for; the day one
  * went, with its year when that's not `year`.
  */
-function When({
+function MailingWhen({
   mailing,
   year,
   now,
@@ -145,9 +146,11 @@ function When({
   // One that went out over days, from its first to its last.
   return (
     <>
-      {mailing.endedAt
-        ? staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt, organisation, year)!
-        : staffDate(mailingWhen(mailing), organisation, year)}
+      {mailing.endedAt ? (
+        staffDateSpan(mailing.sentAt ?? mailing.dueAt, mailing.endedAt, organisation, year)!
+      ) : (
+        <When at={mailingWhen(mailing)} show="day" unsaidYear={year} />
+      )}
     </>
   );
 }
@@ -230,7 +233,7 @@ function Row<T extends MailingBase>({
   return (
     <DatedRow
       when={
-        <When
+        <MailingWhen
           organisation={organisation}
           mailing={mailing}
           year={year}
@@ -258,7 +261,7 @@ function Row<T extends MailingBase>({
           <>
             {from || by ? " · " : ""}
             {asksCopy.asks.askTo[mailing.askKind!]}{" "}
-            <StaffLink href={askHref(mailing.ask)}>{mailing.askTitle}</StaffLink>
+            <StaffLink href={staffHref.ask(mailing.ask)}>{mailing.askTitle}</StaffLink>
           </>
         )}
       </Muted>

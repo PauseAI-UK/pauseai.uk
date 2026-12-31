@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
@@ -12,7 +13,7 @@ import {
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { createSession } from "@/lib/accounts/auth.server";
-import { watchersOf } from "@/lib/email/watchers.server";
+import { watchersOf } from "@/lib/notifications/watchers.server";
 import {
   addRow,
   addStaff,
@@ -202,13 +203,13 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
   it("keeps who the names pasted found, a line each, with the draft, ticking no one; and ticks many at once", async () => {
     const polly = await addTestPolitician();
     const { id } = await draft();
-    const back = `/staff/politicians/people?q=pol&mailing=${id}`;
+    const back = `${staffHref.politicians}?q=pol&mailing=${id}`;
     // However many lines: the paste isn't in the page's address.
     const many = Array.from({ length: 300 }, (_, i) => `Nobody Number${i}`).join("\n");
     const to = await expectRedirect(() =>
       pasteNames(form({ back, names: `  Polly Placeholder MP \r\n\nNobody Atall\n${many}` })),
     );
-    expect(to).toBe(`/staff/politicians/people?q=pol&mailing=${id}&tab=pasted`);
+    expect(to).toBe(`${staffHref.politicians}?q=pol&mailing=${id}&tab=pasted`);
     expect(await pastedFor(id)).toEqual({
       lines: [
         expect.objectContaining({ line: "Polly Placeholder MP", matches: [expect.objectContaining({ id: polly })] }),
@@ -220,15 +221,15 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     // isn't a staff page is the list, with no draft; and so is one without its names.
     for (const back of [
       "https://example.org",
-      "/staff/politicians/people?mailing=0",
-      "/staff/politicians/people?mailing=x",
+      `${staffHref.politicians}?mailing=0`,
+      `${staffHref.politicians}?mailing=x`,
     ]) {
       await expect(pasteNames(form({ back, names: "x" }))).rejects.toThrow(/without the draft it's for/);
     }
     await expect(pasteNames(form({}))).rejects.toThrow(/without the names/);
     // A draft that's gone since the list loaded: refused, and the list shown afresh.
     revalidatePath.mockClear();
-    expect(await pasteNames(form({ back: "/staff/politicians/people?mailing=999999", names: "x" }))).toEqual(GONE);
+    expect(await pasteNames(form({ back: `${staffHref.politicians}?mailing=999999`, names: "x" }))).toEqual(GONE);
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     expect(await pickMany(id, [polly], true)).toEqual({ ok: true });
     expect((await getWrittenMailing(id))!.filter.picked!.ids).toEqual([polly]);
@@ -353,15 +354,11 @@ describeWithDatabase("the mailing pages' Server Actions", () => {
     const { id } = await draft({ subject: "Hi" });
     await expect(deleteMailingDraft(form({ id: "x" }))).rejects.toThrow(/isn't a row's ID/);
     expect(await getWrittenMailing(id)).toBeDefined();
-    expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe(
-      "/staff/politicians/mailings",
-    );
+    expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe(staffHref.mailings);
     expect(await getWrittenMailing(id)).toBeUndefined();
     expect(revalidatePath).toHaveBeenCalledWith("/staff", "layout");
     // Gone already, it's as deleted as was asked.
-    expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe(
-      "/staff/politicians/mailings",
-    );
+    expect(await expectRedirect(() => deleteMailingDraft(form({ id: String(id) })))).toBe(staffHref.mailings);
     // Scheduled since the page loaded, it isn't deleted, and its page and the list choosing for it are shown afresh.
     const scheduled = await draft({ subject: "Going" });
     await schedule(scheduled.id);

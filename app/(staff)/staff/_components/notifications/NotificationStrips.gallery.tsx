@@ -6,7 +6,7 @@ import { NotificationStripsExample } from "./NotificationStrips.gallery.client";
 export const notificationStripsGallery: Example[] = [
   {
     name: "NotificationStrips",
-    file: "app/(staff)/staff/_components/email/NotificationStrips.tsx",
+    file: "app/(staff)/staff/_components/notifications/NotificationStrips.tsx",
     variants: [
       {
         label: "A to do of yours, something broken of someone else's, and news, with Dismiss",

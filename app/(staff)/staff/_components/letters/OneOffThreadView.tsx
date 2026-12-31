@@ -1,8 +1,8 @@
-import type { Organisation } from "@/lib/organisations";
+import { staffHref } from "@/lib/staff-links";
 import { Fragment, type ReactNode } from "react";
 import { Muted } from "@/components/ui/Text";
 import { mailboxes, named } from "@/lib/email-parsing/addresses";
-import { gmailMessageLink } from "@/lib/email/gmail-links";
+import { gmailMessageLink } from "@/lib/gmail-links";
 import type { OneOffMessage, OneOffThread } from "@/lib/letters/one-off-emails.server";
 import { MessageText, Thread } from "./LetterThread";
 import ThreadEmail from "./ThreadEmail";
@@ -24,7 +24,7 @@ function Mailbox({ name, address, politicians }: { name: string; address: string
   if (politician === undefined) return named(name, address);
   return (
     <>
-      <StaffLink href={`/staff/politicians/people/${politician}`}>{name || address}</StaffLink>
+      <StaffLink href={staffHref.politician(politician)}>{name || address}</StaffLink>
       {name && ` <${address}>`}
     </>
   );
@@ -53,7 +53,7 @@ function ThreadPeople({ people }: { people: OneOffThread["people"] }) {
         <ul className={styles.people}>
           {people.map((person) => (
             <li key={person.id}>
-              <StaffLink href={`/staff/politicians/people/${person.id}`}>{person.name}</StaffLink>
+              <StaffLink href={staffHref.politician(person.id)}>{person.name}</StaffLink>
             </li>
           ))}
         </ul>
@@ -72,7 +72,7 @@ const gmailLinkOf = (message: OneOffMessage) => gmailMessageLink(message.account
  */
 function politicianFacts(people: OneOffThread["people"]): ReactNode[] {
   const link = (person: OneOffThread["people"][number]) => (
-    <StaffLink key={person.id} href={`/staff/politicians/people/${person.id}`}>
+    <StaffLink key={person.id} href={staffHref.politician(person.id)}>
       {person.name}
     </StaffLink>
   );
@@ -89,13 +89,7 @@ function politicianFacts(people: OneOffThread["people"]): ReactNode[] {
  * forward's carried messages rebuilt before it, oldest first, each marked as
  * rebuilt; beside them, the politicians it's linked to.
  */
-export default function OneOffThreadView({
-  thread,
-  organisation,
-}: {
-  thread: OneOffThread;
-  organisation: Organisation;
-}) {
+export default function OneOffThreadView({ thread }: { thread: OneOffThread }) {
   return (
     <>
       <PageHead facts={politicianFacts(thread.people)}>{copy.between(thread.participants)}</PageHead>
@@ -111,7 +105,6 @@ export default function OneOffThreadView({
               <Fragment key={message.id}>
                 {message.forwarded.map((rebuilt, i) => (
                   <ThreadEmail
-                    organisation={organisation}
                     key={i}
                     from={
                       <Mailbox
@@ -131,7 +124,6 @@ export default function OneOffThreadView({
                   </ThreadEmail>
                 ))}
                 <ThreadEmail
-                  organisation={organisation}
                   from={
                     <Mailbox name={message.fromName} address={message.fromAddress} politicians={message.politicians} />
                   }

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SignupPlan, SignupUploadInput } from "./signup-csv";
@@ -267,7 +268,7 @@ Bad,bad,,,,,Y`,
     );
     expect(line).toEqual({
       detail: "Camden",
-      href: `/staff/supporters/import-sign-ups/previous/${id}`,
+      href: staffHref.signupUpload(id),
       luma: [{ eventId: EVENT, event: `The ${EVENT}`, status: "added" }],
       title: "paper-signup",
     });
@@ -671,7 +672,7 @@ ${"x".repeat(101)},07700900444,`),
     expect(line).toEqual({
       kind: "whatsapp-joined",
       detail: "Oxford",
-      href: `/staff/supporters/import-sign-ups/previous/${id}`,
+      href: staffHref.signupUpload(id),
     });
   });
 

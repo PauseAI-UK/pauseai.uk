@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -56,13 +57,13 @@ describe("BroadcastsOverview", () => {
     const need = (words: string) => page.getByRole("link", { name: words, exact: true });
     await expect
       .element(need(`2 ${stateWords.counts.error}`))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=error");
+      .toHaveAttribute("href", `${staffHref.broadcast(4)}?tab=error`);
     await expect
       .element(need(`1 ${stateWords.counts["opted-out"]}`))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=opted-out");
+      .toHaveAttribute("href", `${staffHref.broadcast(4)}?tab=opted-out`);
     await expect
       .element(need(`1 ${stateWords.counts.look}`))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/4?tab=look");
+      .toHaveAttribute("href", `${staffHref.broadcast(4)}?tab=look`);
     // Nothing to look at, nothing under the bar.
     expect(page.getByRole("link", { name: new RegExp(stateWords.counts.error!) }).elements()).toHaveLength(1);
   });
@@ -249,9 +250,7 @@ describe("BroadcastsOverview", () => {
         now={now}
       />,
     );
-    await expect
-      .element(page.getByRole("link", { name: "Waiting" }))
-      .toHaveAttribute("href", "/staff/supporters/broadcasts/4");
+    await expect.element(page.getByRole("link", { name: "Waiting" })).toHaveAttribute("href", staffHref.broadcast(4));
     // Its channel's icon before its title, named.
     await expect.element(page.getByRole("img", { name: copy.channels.text }).first()).toBeVisible();
     await expect.element(page.getByRole("img", { name: copy.channels.email }).first()).toBeVisible();

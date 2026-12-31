@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { describe, expect, it } from "vitest";
 import { campaigns } from "@/lib/content/pauseai-uk/email-your-mp";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -83,8 +84,8 @@ describe("PauseAI UK's redirects", () => {
   });
 
   it("send the staff pages' folders with no page of their own to the page above", () => {
-    expect(goes("/staff/supporters/campaigns/letters")).toBe("/staff/supporters/campaigns");
-    expect(goes("/staff/politicians/correspondence/one-off")).toBe("/staff/politicians/correspondence?type=one-off");
+    expect(goes(staffHref.campaign("letters"))).toBe(staffHref.campaigns);
+    expect(goes(`${staffHref.correspondence}/one-off`)).toBe(`${staffHref.correspondence}?type=one-off`);
   });
 
   it("mend a crawled address joined onto itself, with its slashes as the crawler sent them or as one", () => {
@@ -121,7 +122,7 @@ describe("every organisation's redirects", () => {
   it("send the staff pages' pictures from their old addresses, at each organisation's address", () => {
     for (const organisation of [PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION]) {
       expect(goes("/images/staff/luma.png", organisation)).toBe(`${STAFF_IMAGES}/luma.png`);
-      expect(goes("/staff/supporters/campaigns/letters", organisation)).toBe("/staff/supporters/campaigns");
+      expect(goes(staffHref.campaign("letters"), organisation)).toBe(staffHref.campaigns);
     }
   });
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { NOTIFICATION_KINDS, NOTIFICATION_PARTS, type NotificationKind } from "@/lib/email/notification-kinds";
+import { NOTIFICATION_KINDS, NOTIFICATION_PARTS, type NotificationKind } from "@/lib/notifications/kinds";
 import { STAFF_SECTIONS } from "@/lib/staff-sections";
 import {
   counts,

@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
@@ -98,7 +99,7 @@ describe("MessageCopyView", () => {
     await expect.element(page.getByText(stateWords.tags.read!, { exact: true }).first()).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: "Jane Example", exact: true }))
-      .toHaveAttribute("href", "/staff/supporters/people/7");
+      .toHaveAttribute("href", staffHref.supporter(7));
     expect(page.getByRole("banner").element().querySelector("p")!.textContent).toBe("Jane Example · Leeds");
     await expect
       .element(

@@ -1,3 +1,4 @@
+import { ALLIANCE_HOST } from "@/lib/site-hosts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FORMS } from "@/lib/supporters/forms";
 import { render } from "vitest-browser-react";
@@ -474,7 +475,7 @@ describe("EmailSettings at March to Freeze AI", () => {
       .toBeVisible();
     await alliance(exampleBlocked);
     await expect
-      .element(page.getByRole("link", { name: "hello@marchtofreeze.ai" }))
-      .toHaveAttribute("href", "mailto:hello@marchtofreeze.ai");
+      .element(page.getByRole("link", { name: `hello@${ALLIANCE_HOST}` }))
+      .toHaveAttribute("href", `mailto:hello@${ALLIANCE_HOST}`);
   });
 });

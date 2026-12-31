@@ -1,5 +1,6 @@
+import { staffHref } from "@/lib/staff-links";
 import { startTransition, useState, useTransition } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { Checkbox, TextInput } from "@/components/ui/Controls";
@@ -11,14 +12,14 @@ import { Refusal, RefusalPlace, RefusedTextArea, RefusedTextInput, ResultForm, u
 import { FailedExample, GoneExample, TypedWrongExample } from "./ResultForm.gallery.client";
 import { takeReported } from "@/tests/browser/reported";
 
-const at = vi.hoisted(() => ({ path: "/staff/politicians/people", search: "party=Labour" }));
+const at = vi.hoisted(() => ({ path: "", search: "party=Labour" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => at.path,
   useSearchParams: () => new URLSearchParams(at.search),
 }));
 
-afterEach(() => {
-  at.path = "/staff/politicians/people";
+beforeEach(() => {
+  at.path = staffHref.politicians;
   at.search = "party=Labour";
 });
 

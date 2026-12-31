@@ -1,3 +1,4 @@
+import { partWords, unmarked } from "@/lib/marked";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -17,10 +18,8 @@ describe("FindInGmail", () => {
     await expect.element(page.getByRole("button", { name: copy.copied })).toBeVisible();
     // Bold, what to do, "paste" stressed; under it, lighter, where.
     await expect.poll(() => page.getByRole("status").element().textContent).toContain(copy.where("policy@pauseai.uk"));
-    expect(page.getByRole("status").element().querySelector("strong")!.textContent).toBe(
-      `${copy.next.before}${copy.next.stressed}${copy.next.after}`,
-    );
-    expect(page.getByRole("status").element().querySelector("em")!.textContent).toBe(copy.next.stressed);
+    expect(page.getByRole("status").element().querySelector("strong")!.textContent).toBe(unmarked(copy.next));
+    expect(page.getByRole("status").element().querySelector("em")!.textContent).toBe(partWords(copy.next, "stressed"));
     write.mockRestore();
   });
 

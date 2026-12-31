@@ -28,6 +28,7 @@ const STAYS: Record<string, string[]> = {
     "politician-flags",
     "saved-filters",
     "staff-forms",
+    "staff-links",
     "staff-list",
     "staff-list-filters",
     "staff-lists",
@@ -39,6 +40,10 @@ const STAYS: Record<string, string[]> = {
     // addresses and a name's titles, and may not use politicians, whose they'd otherwise be.
     "politician-houses",
     "politician-names",
+    // Where a message is in Gmail, which a notification's strip links to, and may not use email.
+    "gmail-links",
+    // The marks a sentence is kept whole with, round its links and bold words, which every feature's copy may have.
+    "marked",
     // What each kind of campaign is, which supporters' and the dashboard's queries ask, and may not use campaigns.
     "campaign-kinds",
     // Who sends a mailing or a broadcast, and what each provider is, with their words: broadcasts', mailings' and

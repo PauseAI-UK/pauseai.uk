@@ -10,24 +10,24 @@ type Stands = Record<
   Extract<FailureKind, "unauthorised" | "rate-limited" | "unreadable"> | "none" | "other",
   string
 > & {
-  /** Before and after what the service named, a link to its page there. */
-  works: { before: string; after: string };
+  /** With what the service named, a link to its page there. */
+  works: string;
+  /** The same, where every part of its setup is as the site needs it. */
+  allSet: string;
 };
 
 /**
  * An outside service's card: its name, as its title; what the site uses
- * its keys for, under the title, around a link to the job that does where
- * one does (`job`); where to go on the service to get its keys, in the
- * bubble the "i" beside a key's name opens, around a link there; how it
- * stands; and, where every part of its setup is as the site needs it, that
- * it's set up, after what the service named, in place of `stands.works.after`.
+ * its keys for, under the title, with the job that does linked where one
+ * does (`job`); where to go on the service to get its keys, in the bubble
+ * the "i" beside a key's name opens, with a link there (`list`); and how it
+ * stands.
  */
 type OutsideWords = {
   name: string;
-  usedBy: { before: string; job: string; after: string };
-  find: { before: string; link: string; after: string };
+  usedBy: string;
+  find: string;
   stands: Stands;
-  allSet: string;
 };
 
 export const keysCopy = {
@@ -36,49 +36,33 @@ export const keysCopy = {
   outside: {
     luma: {
       name: "Luma",
-      usedBy: {
-        before: "Imports our events, their guests and our calendar's subscribers in the ",
-        job: "Luma import",
-        after: ", and registers people who sign up on the site for events.",
-      },
-      find: {
-        before: "On Luma, open ",
-        link: "your calendars",
-        after: ", choose this organisation's, then Settings, then Developer.",
-      },
+      usedBy:
+        "Imports our events, their guests and our calendar's subscribers in the [Luma import](job), and registers people who sign up on the site for events.",
+      find: "On Luma, open [your calendars](list), choose this organisation's, then Settings, then Developer.",
       stands: {
-        // Before and after the calendar's name, a link to its page on Luma.
-        works: { before: "Connected to the calendar ", after: "" },
+        works: "Connected to the calendar {named}",
+        allSet: "Connected to the calendar {named}, and its webhook is set up",
         none: "No key yet, so can't reach Luma",
         unauthorised: "Luma refuses this key",
         "rate-limited": "Luma is too busy to say whether the key works. Try again in a minute",
         unreadable: "Luma answered, but the site couldn't understand the response",
         other: "Luma couldn't be reached to check the key",
       },
-      allSet: ", and its webhook is set up",
     },
     postmark: {
       name: "Postmark",
-      // Postmark sends every email, so no one job uses it: `job` is empty, and there's no link.
-      usedBy: {
-        before: "Sends our bulk and transactional emails",
-        job: "",
-        after: ".",
-      },
-      find: {
-        before: "On Postmark, open ",
-        link: "your servers",
-        after: ", and choose this organisation's.",
-      },
+      // Postmark sends every email, so no one job uses it, and there's no link.
+      usedBy: "Sends our bulk and transactional emails.",
+      find: "On Postmark, open [your servers](list), and choose this organisation's.",
       stands: {
-        works: { before: "Connected to the server ", after: "" },
+        works: "Connected to the server {named}",
+        allSet: "Connected to the server {named}, and its streams and webhooks are set up",
         none: "No Server API token yet, so nothing can be emailed",
         unauthorised: "Postmark refused this token",
         "rate-limited": "Postmark is too busy to say whether the token works. Try again in a minute",
         unreadable: "Postmark answered, but the site couldn't understand the response",
         other: "Postmark couldn't be reached to check the token",
       },
-      allSet: ", and its streams and webhooks are set up",
     },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**

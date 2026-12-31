@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createSession } from "@/lib/accounts/auth.server";
@@ -30,7 +31,7 @@ describeWithDatabase("GET /staff/api/gmail/connect", () => {
     const cookie = res.cookies.get("staff_gmail")!;
     expect(JSON.parse(cookie.value)).toEqual({
       state: to.searchParams.get("state"),
-      back: "/staff/politicians/mailings/4",
+      back: staffHref.mailing(4),
     });
     expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "lax", path: "/staff/api/gmail" });
   });
@@ -39,7 +40,7 @@ describeWithDatabase("GET /staff/api/gmail/connect", () => {
     const res = await GET(
       new NextRequest("https://pauseai.uk/staff/api/gmail/connect?back=https%3A%2F%2Fevil.example"),
     );
-    expect(JSON.parse(res.cookies.get("staff_gmail")!.value).back).toBe("/staff/me");
+    expect(JSON.parse(res.cookies.get("staff_gmail")!.value).back).toBe(staffHref.me);
   });
 
   it("asks the letters inbox, logged in as itself, for labelling and trashing too", async () => {

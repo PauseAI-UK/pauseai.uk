@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { runSql } from "@/scripts/fresh-database.mjs";
 import { holdNextPage, loadingLine, lockTable, settled } from "./loading-steps";
@@ -25,7 +26,7 @@ export const section: Section = { name: "Dashboard and getting around", part: "S
 test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabase }) => {
   story("The sidebar lists the staff pages, each with its icon. A round button on its edge folds it.");
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   const nav = page.getByRole("navigation", { name: staffVocabulary.siteTitle("PauseAI") });
   await expect(nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] })).toBeVisible();
   await frame(page, "The sidebar");
@@ -53,7 +54,7 @@ test("Folding the sidebar", { tag: "@desktop-only" }, async ({ page, flowDatabas
   story("The next page opens with the sidebar still folded.");
 
   await nav.getByRole("link", { name: shellCopy.nav.parts["supporters/people"] }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/supporters/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.supporters}`);
   await expect(nav.getByRole("button", { name: shellCopy.nav.unfold })).toBeVisible();
   await frame(page, "The next page");
   story("The same button unfolds it.");
@@ -67,7 +68,7 @@ test("Sorting and searching", async ({ page, flowDatabase }) => {
   // The line along the top slides while it waits; held still, so each frame of it is the same.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/politicians/people?flag=test`);
+  await page.goto(`${BASE}${staffHref.politicians}?flag=test`);
   await frame(page, "The test politicians");
   story(
     "Clicking Name again turns its arrow at once. The rows stay as they were, with a line along the top, until Z to A arrives.",
@@ -106,7 +107,7 @@ test("Following a sidebar link", async ({ page, flowDatabase }) => {
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   // In the sidebar; on a phone, behind the bar's menu.
   const asks = page
     .getByRole("navigation", { name: staffVocabulary.siteTitle("PauseAI") })
@@ -140,7 +141,7 @@ test("The dashboard's tabs and numbers", async ({ page, flowDatabase }) => {
   await frame(page, "The last 30 days");
   story("The events held tile leads to the events held in those 30 days, as many as it says.");
   await page.locator('a[href="/staff/outreach/events?when=past&held=30"]').click();
-  await expect(page).toHaveURL(`${BASE}/staff/outreach/events?when=past&held=30`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.events}?when=past&held=30`);
   await frame(page, "Past events, in those 30 days");
   story("Going back, the dashboard is still on its 30 days.");
   await page.goBack();
@@ -151,7 +152,7 @@ test("The dashboard's tabs and numbers", async ({ page, flowDatabase }) => {
   await frame(page, "Back on the 30 days");
   story("The supporter emails tile leads to those supporters sent in those days.");
   await page.locator('a[href="/staff/politicians/correspondence?type=campaign&sent=30"]').click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/correspondence?type=campaign&sent=30`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.correspondence}?type=campaign&sent=30`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(lettersCopy.allLetters.title);
   await frame(page, "Supporter emails, in those 30 days");
 });
@@ -178,7 +179,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
   );
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
   await openBubble(page.getByRole("button", { name: politiciansCopy.politician.otherAsk }));
   await openBubble(
@@ -203,7 +204,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
   );
 
   // ControlAI's letter adds several: the tile is everyone who agreed anything, the latest recorded first.
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs/controlai`);
+  await page.goto(`${BASE}${staffHref.scheduledJob("controlai")}`);
   await press(page.getByRole("button", { name: jobsCopy.controlAi.importNow }));
   await expect(page.getByText(/6 names/)).toBeVisible();
   await page.goto(`${BASE}/staff`);
@@ -211,7 +212,7 @@ test("The politicians agreed tile", async ({ page, request, flowDatabase }) => {
     .getByRole("link")
     .filter({ hasText: dashboardCopy.home.dashboard.metrics.politiciansAgreed(2) })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people?agreed=7&status=any&sort=asks`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}?agreed=7&status=any&sort=asks`);
   await expect(
     page.getByRole("button", { name: new RegExp(`^${politiciansCopy.politicians.agreedIn}`) }),
   ).toBeVisible();
@@ -224,7 +225,7 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
   story("Staff open the test MP's page. It's marked as a test MP, says what they are, and has no history yet.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase);
-  await page.goto(`${BASE}/staff/politicians/people?flag=test`);
+  await page.goto(`${BASE}${staffHref.politicians}?flag=test`);
   await page.getByRole("link", { name: "Testy McTestface MP" }).click();
   // Their name, tagged as a test MP, and what they are; nothing in their history yet.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Testy McTestface MP");
@@ -245,7 +246,7 @@ test("A test MP's page", async ({ page, request, flowDatabase }) => {
     .getByRole("navigation", { name: staffVocabulary.breadcrumb })
     .getByRole("link", { name: shellCopy.nav.parts["politicians/people"] })
     .click();
-  await expect(page).toHaveURL(`${BASE}/staff/politicians/people`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.politicians}`);
   await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
   await expect(page).toHaveURL(/sort=constituency&dir=asc/);
   await page.getByRole("link", { name: politiciansCopy.fields.constituency }).click();
@@ -294,7 +295,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   story("Polly Placeholder's page shows the asks she has answered beside her details.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
 
   // Signed on their page, in the ask's row of the panel beside their details, with a note.
   await page.getByRole("link", { name: "Polly Placeholder" }).click();
@@ -331,7 +332,7 @@ test("An MP signs", async ({ page, request, flowDatabase }) => {
   await frame(page, "/campaigns");
   story("The audit log records the change. Its {} button shows what was logged.");
 
-  await page.goto(`${BASE}/staff/admin/audit-log`);
+  await page.goto(`${BASE}${staffHref.auditLog}`);
   await expect(page.getByRole("cell", { name: "set status" }).first()).toBeVisible();
   await frame(page, "The audit log");
   await openBubble(page.getByRole("button", { name: staffVocabulary.logged.json }).first());
@@ -343,25 +344,25 @@ test("Importing politicians' signatures", async ({ page, request, flowDatabase }
   story("The Scheduled jobs page has a card for each job.");
   await importPoliticians(request, BASE, flowDatabase);
   await logIn(page, flowDatabase, EVERYTHING);
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs`);
+  await page.goto(`${BASE}${staffHref.scheduledJobs}`);
   await frame(page, "The Scheduled jobs page");
   story("ControlAI's import reads the signatures on their letter, which Polly Placeholder has signed.");
   await page.getByRole("link", { name: importRunsCopy.jobTitles["import-controlai"] }).click();
-  await expect(page).toHaveURL(`${BASE}/staff/admin/scheduled-jobs/controlai`);
+  await expect(page).toHaveURL(`${BASE}${staffHref.scheduledJob("controlai")}`);
 
   // The fixture ControlAI letter is signed by Polly Placeholder MP, so the bill's column says so.
   await press(page.getByRole("button", { name: jobsCopy.controlAi.importNow }));
   await expect(page.getByText(/6 names/)).toBeVisible();
   await frame(page, "ControlAI's letter, imported");
   story("The politicians list says she signed ControlAI's letter.");
-  await page.goto(`${BASE}/staff/politicians/people`);
+  await page.goto(`${BASE}${staffHref.politicians}`);
   await expect(page.getByRole("row").filter({ hasText: "Polly Placeholder" })).toContainText(
     "ControlAI's letter to the Prime Minister",
   );
   await frame(page, "The politicians list, with ControlAI's letter");
   story("Parliament's import runs again, and finds nothing has changed since the politicians were imported.");
 
-  await page.goto(`${BASE}/staff/admin/scheduled-jobs/parliament`);
+  await page.goto(`${BASE}${staffHref.scheduledJob("parliament")}`);
   await press(page.getByRole("button", { name: politiciansCopy.politicianImports.importNow["import-parliament"] }));
   await expect(page.getByText(jobsCopy.runs.status.unchanged, { exact: true }).first()).toBeVisible();
   await frame(page, "Parliament's import");

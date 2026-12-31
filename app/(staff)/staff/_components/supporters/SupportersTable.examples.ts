@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import type { ContactPermission } from "@/lib/supporters/contact-permissions";
 import type { SupporterDetails, SupporterRow, SupporterSummary } from "@/lib/supporters/supporters";
 
@@ -99,7 +100,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       title: "regulate-letter-pm",
       campaignTitle: "Regulate AI developers now",
       detail: "Polly Placeholder",
-      href: "/staff/politicians/people/1",
+      href: staffHref.politician(1),
       status: null,
       letterId: 99,
     },
@@ -110,7 +111,7 @@ export const exampleSupporterDetails: SupporterDetails = {
       title: "regulate-letter-pm",
       campaignTitle: "Regulate AI developers now",
       detail: "Polly Placeholder",
-      href: "/staff/politicians/people/1",
+      href: staffHref.politician(1),
       status: "sent",
       letterId: 99,
     },

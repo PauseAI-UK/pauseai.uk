@@ -1,3 +1,4 @@
+import { staffHref } from "@/lib/staff-links";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import type { NextRequest } from "next/server";
@@ -22,7 +23,7 @@ vi.mock("next/headers", () => import("@/tests/next-headers"));
 const download = (id: string, format = "csv") =>
   downloadAs(
     (request: NextRequest) => GET(request, { params: Promise.resolve({ id }) }),
-    `https://pauseai.uk/staff/outreach/conferences/${id}/download?format=${format}`,
+    `https://pauseai.uk${staffHref.conferenceDownload(id)}?format=${format}`,
   );
 
 /** Someone signing up by the form for Saturday, asking for a bed or not, answering one question: their sign-up's ID. */
