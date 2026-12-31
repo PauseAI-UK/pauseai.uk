@@ -5,7 +5,8 @@ import { SITE_ACTOR } from "./broadcasts";
 import { stopAnswer } from "./whatsapp-template";
 import { addFollower, addTemplate, variantsOf } from "@/tests/broadcast-fixtures";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
-import { sql } from "@/tests/build";
+import { sql, type Row } from "@/tests/build";
+import { copyHistory } from "./copy-events";
 import { server } from "@/tests/fixtures/msw";
 import { notifications, type Notification } from "@/tests/notifications";
 import { createBroadcastDraft } from "./new-draft.server";
@@ -77,9 +78,28 @@ async function sentCopy(wamid = "wamid.out-1", state = "sending"): Promise<numbe
     mailing_id: text,
     supporter_id: jane,
     address: "+447700900123",
-    provider_message_id: wamid,
     sent_at: sql("now()"),
   });
+  await addTextSend(wamid, { broadcast_message_id: id });
+  return id;
+}
+
+/** A text of ours sent to Jane's number as WhatsApp's message `wamid`, with the message it sent. */
+async function addTextSend(wamid: string, of: Row<"sends"> = {}): Promise<void> {
+  await addRow("sends", {
+    purpose: "broadcast",
+    provider: "whatsapp",
+    went_as: "whatsapp",
+    address: "+447700900123",
+    message_id: wamid,
+    ...of,
+  });
+}
+
+/** Our answer to a reply, sent to Jane's number as WhatsApp's message `wamid`; its ID. */
+async function addAnswer(wamid: string, row: Row<"broadcast_answers">): Promise<number> {
+  const { id } = await addRow("broadcast_answers", row);
+  await addTextSend(wamid, { purpose: "broadcast-answer", broadcast_answer_id: id });
   return id;
 }
 
@@ -90,7 +110,7 @@ const copyOf = async (id: number) => {
     [id],
   );
   const events = await query<{ kind: string; details: Record<string, unknown> }>(
-    "SELECT kind, details FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
+    `SELECT kind, details FROM ${copyHistory("$1::bigint")} h WHERE kind <> 'sent' ORDER BY tier, ord`,
     [id],
   );
   return { ...copy, events };
@@ -291,12 +311,11 @@ describeWithDatabase("WhatsApp's webhook", () => {
       provider_message_id: "wamid.in-0",
       body: "When is it?",
     });
-    await addRow("broadcast_answers", {
+    await addAnswer("wamid.answer", {
       reply_id: reply,
       draft_id: sql("gen_random_uuid()"),
       body: {},
       sent_at: sql("now()"),
-      provider_message_id: "wamid.answer",
     });
     await query("UPDATE broadcast_messages SET sent_at = now() - interval '1 day' WHERE id = $1", [copy]);
     const newest = await sentCopy("wamid.out-2");
@@ -318,12 +337,11 @@ describeWithDatabase("WhatsApp's webhook", () => {
       provider_message_id: "wamid.in-0",
       body: "When is it?",
     });
-    await addRow("broadcast_answers", {
+    await addAnswer("wamid.answer", {
       reply_id: reply,
       draft_id: sql("gen_random_uuid()"),
       body: {},
       sent_at: sql("now()"),
-      provider_message_id: "wamid.answer",
     });
     // A newer text to them, which a reply quoting our answer isn't to.
     await sentCopy("wamid.out-2");
@@ -345,15 +363,17 @@ describeWithDatabase("WhatsApp's webhook", () => {
       provider_message_id: "wamid.in-0",
       body: "When is it?",
     });
-    const { id: answer } = await addRow("broadcast_answers", {
+    const answer = await addAnswer("wamid.answer", {
       reply_id: reply,
       draft_id: sql("gen_random_uuid()"),
       body: {},
       sent_at: sql("now()"),
-      provider_message_id: "wamid.answer",
     });
     const ours = () =>
-      query("SELECT kind, details FROM broadcast_message_events WHERE answer_id = $1 ORDER BY id", [answer]);
+      query(
+        "SELECT e.kind, e.details FROM send_events e JOIN sends s ON s.id = e.send_id WHERE s.broadcast_answer_id = $1 ORDER BY e.id",
+        [answer],
+      );
     expect(await recordWhatsAppWebhook(status("wamid.answer", "sent"))).toBe(0);
     // Read before delivered, as webhooks can come out of order: read is delivered too.
     expect(await recordWhatsAppWebhook(status("wamid.answer", "read"))).toBe(1);
@@ -387,12 +407,11 @@ describeWithDatabase("WhatsApp's webhook", () => {
         dealt_at: sql("now()"),
       });
       for (const [i, interval] of ago.entries()) {
-        await addRow("broadcast_answers", {
+        await addAnswer(`${wamid}.ours-${i}`, {
           reply_id: reply,
           draft_id: sql("gen_random_uuid()"),
           body: {},
           sent_at: sql(`now() - interval '${interval}'`),
-          provider_message_id: `${wamid}.ours-${i}`,
         });
       }
       return reply;
@@ -410,6 +429,39 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await outcome(stop)).toMatchObject({ outcome: "opted-out" });
   });
 
+  it("keeps what became of a waiting-room message on its send, its link not sent if it fails, and of a text with no message kept", async () => {
+    const { id: person } = await addRow("waiting_room", {
+      number: "+447700900123",
+      profile_name: "Jane",
+      asked_at: sql("now()"),
+      state: "let-in",
+      decided_at: sql("now()"),
+    });
+    const { id: link } = await addRow("waiting_room_messages", {
+      person_id: person,
+      ours: true,
+      body: "The link",
+      at: "2026-12-01T10:00:00Z",
+    });
+    await query("UPDATE waiting_room SET link_sent_at = '2026-12-01T10:00:00Z' WHERE id = $1", [person]);
+    await addTextSend("wamid.link", { purpose: "waiting-room", waiting_room_message_id: link });
+    await addTextSend("wamid.stop-answer", { purpose: "broadcast-answer" });
+    expect(await recordWhatsAppWebhook(status("wamid.link", "delivered"))).toBe(1);
+    const failed = status("wamid.link", "failed", { errors: [{ code: 131026, title: "Message undeliverable" }] });
+    expect(await recordWhatsAppWebhook(failed)).toBe(1);
+    expect(await recordWhatsAppWebhook(status("wamid.stop-answer", "failed"))).toBe(1);
+    expect(
+      await query(
+        "SELECT s.message_id AS id, e.kind, e.details FROM send_events e JOIN sends s ON s.id = e.send_id ORDER BY e.id",
+      ),
+    ).toEqual([
+      { id: "wamid.link", kind: "delivered", details: {} },
+      { id: "wamid.link", kind: "failed", details: { code: 131026, title: "Message undeliverable" } },
+      { id: "wamid.stop-answer", kind: "failed", details: { code: null, title: null } },
+    ]);
+    expect(await query("SELECT link_sent_at FROM waiting_room")).toEqual([{ link_sent_at: null }]);
+  });
+
   it("keeps a failure of our reply with no why given", async () => {
     const copy = await sentCopy();
     const { id: reply } = await addRow("broadcast_replies", {
@@ -420,17 +472,18 @@ describeWithDatabase("WhatsApp's webhook", () => {
       provider_message_id: "wamid.in-0",
       body: "When is it?",
     });
-    await addRow("broadcast_answers", {
+    await addAnswer("wamid.answer", {
       reply_id: reply,
       draft_id: sql("gen_random_uuid()"),
       body: {},
       sent_at: sql("now()"),
-      provider_message_id: "wamid.answer",
     });
     expect(await recordWhatsAppWebhook(status("wamid.answer", "failed"))).toBe(1);
-    expect(await query("SELECT kind, details FROM broadcast_message_events WHERE answer_id IS NOT NULL")).toEqual([
-      { kind: "failed", details: { code: null, title: null } },
-    ]);
+    expect(
+      await query(
+        "SELECT e.kind, e.details FROM send_events e JOIN sends s ON s.id = e.send_id WHERE s.broadcast_answer_id IS NOT NULL",
+      ),
+    ).toEqual([{ kind: "failed", details: { code: null, title: null } }]);
   });
 
   it("takes a reply saying stop, whatever its case, as a stop of the copy it answers, kept as an opt-out", async () => {
@@ -463,8 +516,9 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(page).toMatchObject({ number: true, view: { address: "+447700900123", numbers: ["+447700900123"] } });
     // The answer, kept under the stop's reply, so the copy's thread shows it.
     expect(
-      await query(`SELECT a.sent_by AS by, a.status, a.provider_message_id AS id, a.body #>> '{content,0,content,0,text}' AS words
-                   FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id`),
+      await query(`SELECT a.sent_by AS by, a.status, s.message_id AS id, a.body #>> '{content,0,content,0,text}' AS words
+                   FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id
+                     JOIN sends s ON s.broadcast_answer_id = a.id`),
     ).toEqual([{ by: SITE_ACTOR, status: "sent", id: "wamid.answer", words: body }]);
   });
 
@@ -474,6 +528,12 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(sends).toEqual([expect.objectContaining({ to: "447700900999", type: "text" })]);
     expect(await query("SELECT 1 FROM broadcast_replies")).toEqual([]);
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);
+    // Its send is in the log, with no message of ours kept.
+    expect(
+      await query("SELECT purpose, address, message_id, broadcast_answer_id FROM sends WHERE provider = 'whatsapp'"),
+    ).toEqual([
+      { purpose: "broadcast-answer", address: "+447700900999", message_id: "wamid.answer", broadcast_answer_id: null },
+    ]);
   });
 
   it("keeps a stop whose answer doesn't go, reporting it, and answers none without WhatsApp's keys", async () => {
@@ -482,7 +542,7 @@ describeWithDatabase("WhatsApp's webhook", () => {
     await sentCopy();
     await recordWhatsAppWebhook(message({ text: { body: "stop" }, context: { id: "wamid.out-1" } }));
     expect(await stops()).toEqual(["reply"]);
-    expect(error).toHaveBeenCalledWith(broadcastProblems.stopNotAnswered().what, expect.anything());
+    expect(error).toHaveBeenCalledWith(broadcastProblems.stopNotAnswered().what);
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);
     error.mockClear();
     vi.unstubAllEnvs();

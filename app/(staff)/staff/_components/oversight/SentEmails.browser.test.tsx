@@ -12,7 +12,7 @@ const link = (name: string) => page.getByRole("link", { name, exact: true });
 /** Whether the page says `text`, whichever element it's in and however its line wraps. */
 const says = (text: string) => expect.poll(() => document.body.textContent).toContain(text);
 
-const NO_SEARCH = { q: "", purpose: [], outcome: [], backend: [], link: [], sort: "", dir: "", page: "" };
+const NO_SEARCH = { q: "", purpose: [], outcome: [], provider: [], link: [], sort: "", dir: "", page: "" };
 
 describe("SentEmails", () => {
   it("sorts by each column but its links, keeping the filters, newest first unless another is chosen", async () => {
@@ -53,7 +53,8 @@ describe("SentEmails", () => {
     expect([...document.querySelectorAll("th")].map((th) => th.textContent!.replace(/[ ▲▼]+$/, ""))).toEqual(
       Object.values(words.columns),
     );
-    await says(words.backends.postmark);
+    await says(words.providers.postmark);
+    await says(words.providers.whatsapp);
     await expect.element(link("Jane Smith").first()).toHaveAttribute("href", staffHref.supporter(5));
     expect(document.body.textContent).toContain("Sam Brown");
     expect(page.getByRole("link", { name: "Sam Brown" }).query()).toBeNull();

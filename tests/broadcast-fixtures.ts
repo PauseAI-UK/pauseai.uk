@@ -5,6 +5,9 @@ import { lumaContact, lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { flowLuma, type FlowLumaEvent, type FlowLumaGuest } from "@/lib/server/fixtures/flow-luma";
 import { getWrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { supporterAudience } from "@/lib/broadcasts/recipients.server";
+import { copyHistory } from "@/lib/broadcasts/copy-events";
+import type { SendEventKind } from "@/lib/email/send-events";
+import { wentAsOf } from "@/lib/providers";
 
 // Supporters for the tests of broadcasts: each a guest of one event on Luma,
 // evt-1 in Manchester, and a contact of the calendar, so following it says
@@ -170,4 +173,40 @@ export async function startSending(id: number, state: "sending" | "sent" = "send
     });
   }
   await query("UPDATE mailings SET state = $2 WHERE id = $1", [id, state]);
+}
+
+/**
+ * Adds to copy `copy`'s history what its provider said of it, `kind`, at
+ * `at` (now, if none) with `details`: on its newest send, or on one made for
+ * it, sent when the copy was, if it has none.
+ */
+export async function addCopyEvent(
+  copy: number,
+  kind: SendEventKind,
+  { at, details = {} }: { at?: Date | string; details?: Record<string, unknown> } = {},
+): Promise<void> {
+  await query(
+    `WITH newest AS (
+       SELECT id FROM sends WHERE broadcast_message_id = $1 ORDER BY at DESC, id DESC LIMIT 1
+     ), made AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT coalesce(c.sent_at, $3::timestamptz, now()), 'broadcast', m.provider, ${wentAsOf("m.provider")}, c.address,
+         'sent', 'fixture-copy-' || c.id, c.id
+       FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
+       WHERE c.id = $1 AND NOT EXISTS (SELECT 1 FROM newest)
+       RETURNING id
+     )
+     INSERT INTO send_events (send_id, kind, at, details)
+     SELECT id, $2, coalesce($3::timestamptz, now()), $4 FROM (SELECT id FROM newest UNION ALL SELECT id FROM made) s`,
+    [copy, kind, at ?? null, JSON.stringify(details)],
+  );
+}
+
+/** A copy's history as its provider and the person made it, oldest first, without each time it went. */
+export async function copyEvents(
+  copy: number,
+): Promise<{ kind: string; details: Record<string, unknown>; at: Date }[]> {
+  return query(`SELECT kind, details, at FROM ${copyHistory("$1::bigint")} h WHERE kind <> 'sent' ORDER BY tier, ord`, [
+    copy,
+  ]);
 }

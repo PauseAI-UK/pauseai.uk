@@ -148,9 +148,11 @@ afterEach(() => {
 /** hello@ having sent `n` emails in the last day. */
 const sentToday = (n: number) =>
   query(
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'x' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', $2
-     FROM generate_series(1, $1::int) i`,
+    `WITH s AS (
+       INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'x' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, $1::int) i RETURNING id)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, 'gmail', $2 FROM s`,
     [n, HELLO],
   );
 
@@ -206,15 +208,13 @@ describeWithDatabase("sending broadcasts", () => {
     );
     expect(jane.html).toContain(`href="https://pauseai.uk/contact-preferences/m/${token}"`);
     expect(await stateOf(id)).toEqual({ state: "sent", waiting: false, reason: null, gaveUp: false });
-    expect(await query("SELECT kind FROM broadcast_message_events ORDER BY id")).toEqual([
-      { kind: "sent" },
-      { kind: "sent" },
-    ]);
+    expect(await query("SELECT outcome FROM sends ORDER BY id")).toEqual([{ outcome: "sent" }, { outcome: "sent" }]);
     expect(
-      await query("SELECT purpose, backend, sender, broadcast_message_id IS NOT NULL AS copy FROM email_sends"),
+      await query(`SELECT s.purpose, s.provider, x.sender, s.broadcast_message_id IS NOT NULL AS copy
+                   FROM sends s JOIN email_sends x ON x.send_id = s.id ORDER BY s.id`),
     ).toEqual([
-      { purpose: "broadcast", backend: "gmail", sender: HELLO, copy: true },
-      { purpose: "broadcast", backend: "gmail", sender: HELLO, copy: true },
+      { purpose: "broadcast", provider: "gmail", sender: HELLO, copy: true },
+      { purpose: "broadcast", provider: "gmail", sender: HELLO, copy: true },
     ]);
     expect(await query("SELECT action FROM audit_log WHERE actor = 'send-mailings' ORDER BY id")).toEqual([
       { action: "start mailing" },
@@ -571,8 +571,8 @@ describeWithDatabase("sending broadcasts", () => {
         ],
       }),
     ]);
-    expect(await query("SELECT backend, broadcast_message_id IS NOT NULL AS copy FROM email_sends")).toEqual([
-      { backend: "postmark", copy: true },
+    expect(await query("SELECT provider, broadcast_message_id IS NOT NULL AS copy FROM sends")).toEqual([
+      { provider: "postmark", copy: true },
     ]);
     expect((await stateOf(id)).state).toBe("sent");
   });
@@ -803,7 +803,7 @@ describeWithDatabase("sending broadcasts", () => {
     await sendDueBroadcasts(LATER, 0);
     // Three days on, still sending, CiviCRM doesn't answer: its three days of waiting end before its seven do.
     vi.setSystemTime(new Date("2026-11-05T10:18:00Z"));
-    await query("UPDATE email_sends SET at = at - interval '1 day'");
+    await query("UPDATE sends SET at = at - interval '1 day'");
     server.use(http.post(CHECK, () => new HttpResponse("Down", { status: 503 })));
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "sending", waiting: true, reason: "civicrm", gaveUp: false });
@@ -988,9 +988,7 @@ describeWithDatabase("sending broadcasts", () => {
     await query(
       "UPDATE broadcast_messages SET sent_at = sent_at - interval '11 minutes' WHERE address <> 'gus@example.com'",
     );
-    await query(
-      "UPDATE broadcast_messages SET status = 'scheduled', sent_at = NULL, provider_message_id = NULL WHERE address = 'gus@example.com'",
-    );
+    await query("UPDATE broadcast_messages SET status = 'scheduled', sent_at = NULL WHERE address = 'gus@example.com'");
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, left: 0 });
     expect(await stateOf(id)).toEqual({ state: "sent", waiting: false, reason: null, gaveUp: false });
     expect(all.filter((email) => email.MessageStream === "broadcast")).toHaveLength(8);
@@ -1259,7 +1257,7 @@ describeWithDatabase("sending broadcasts", () => {
     expect(await sendDueBroadcasts(LATER, 0)).toMatchObject({ sent: 0, left: 1 });
     expect((await stateOf(id)).state).toBe("sending");
     // A day on, what it sent today no longer counts.
-    await query("UPDATE email_sends SET at = at - interval '1 day'");
+    await query("UPDATE sends SET at = at - interval '1 day'");
     expect(await sendDueBroadcasts(LATER, 0)).toMatchObject({ sent: 1, left: 0 });
     expect(gmail).toHaveLength(2);
     expect((await stateOf(id)).state).toBe("sent");
@@ -1345,7 +1343,7 @@ describeWithDatabase("sending broadcasts", () => {
     await sendDueBroadcasts(LATER, 0);
     // Six days on, CiviCRM goes down, a day before its seven are up.
     vi.setSystemTime(new Date("2026-11-08T09:00:00Z"));
-    await query("UPDATE email_sends SET at = at - interval '2 days'");
+    await query("UPDATE sends SET at = at - interval '2 days'");
     server.use(http.post(CHECK, () => new HttpResponse("Down", { status: 503 })));
     await inRun(() => sendDueBroadcasts(LATER, 0));
     expect(await stateOf(id)).toEqual({ state: "sending", waiting: true, reason: "civicrm", gaveUp: false });
@@ -1536,9 +1534,10 @@ describeWithDatabase("sending texts", () => {
         },
       }),
     ]);
-    expect(await query("SELECT provider_message_id AS id FROM broadcast_messages")).toEqual([
-      { id: "wamid.447700900123" },
-    ]);
+    expect(
+      await query(`SELECT s.purpose, s.from_address AS from, s.address, s.message_id AS id
+                   FROM sends s JOIN broadcast_messages c ON c.id = s.broadcast_message_id`),
+    ).toEqual([{ purpose: "broadcast", from: "+447700900000", address: "+447700900123", id: "wamid.447700900123" }]);
     expect((await stateOf(id)).state).toBe("sent");
   });
 
@@ -1830,7 +1829,7 @@ describeWithDatabase("sending texts", () => {
     expect(await copies()).toMatchObject([{ address: "+447700900123", status: "failed" }]);
     expect(problems.map((p) => p.what)).toEqual([broadcastProblems.textNotSent({ purpose: "broadcast" }).what]);
     // Kept as cut off, so Resume never sends it again.
-    expect(await query("SELECT details FROM broadcast_message_events WHERE kind = 'failed'")).toEqual([
+    expect(await query("SELECT details FROM send_events WHERE kind = 'failed'")).toEqual([
       { details: { unfinished: true } },
     ]);
   });

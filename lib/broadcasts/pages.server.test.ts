@@ -1,8 +1,16 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addRow, addRows, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql } from "@/tests/build";
-import { addFollower, addFollowers, addTemplate, EVENT_WORDS, startSending } from "@/tests/broadcast-fixtures";
+import {
+  addCopyEvent,
+  addFollower,
+  addFollowers,
+  addTemplate,
+  EVENT_WORDS,
+  startSending,
+} from "@/tests/broadcast-fixtures";
+import type { SendEventKind } from "@/lib/email/send-events";
 import { saveBroadcastDraft, scheduleBroadcast, stopBroadcast } from "./drafts.server";
 import { createBroadcastDraft } from "./new-draft.server";
 import { getWrittenBroadcast } from "./written.server";
@@ -24,9 +32,11 @@ const HELLO = "hello@pauseai.uk";
 /** hello@ having sent `n` more emails just now. */
 const sentByHello = (n: number) =>
   query(
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'x' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', $2
-     FROM generate_series(1, $1::int) i`,
+    `WITH s AS (
+       INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'x' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, $1::int) i RETURNING id)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, 'gmail', $2 FROM s`,
     [n, HELLO],
   );
 const FUTURE = new Date("2099-01-01T09:18:00.000Z");
@@ -107,7 +117,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["skipped", "blocked"],
       ["skipped", "no-permission"],
     ]);
-    await addRow("broadcast_message_events", { message_id: copies[0], kind: "read" });
+    await addCopyEvent(copies[0], "read");
     const { groups, now } = await broadcastsPage();
     expect(typeof now).toBe("string");
     expect(groups.map((group) => [group.key, group.mailings.map((m) => m.state)])).toEqual([
@@ -402,7 +412,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       "SELECT id::int AS delivered FROM broadcast_messages WHERE mailing_id = $1 AND status = 'delivered'",
       [id],
     );
-    await addRow("broadcast_message_events", { message_id: delivered, kind: "read" });
+    await addCopyEvent(delivered, "read");
     const all = await broadcastPageData(id, {}, JO);
     expect(all).toMatchObject({ kind: "written", tab: "all", recipientsTotal: 2, page: 1, pages: 1, pageSize: 100 });
     expect(all!.kind === "written" && all!.recipients[0]).toMatchObject({ name: "Jane Smith" });
@@ -439,13 +449,11 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       )[0].id;
     // Sam's arrived an hour after it went, Jane's has nothing in its history, and Pat's never went.
     const arrived = new Date("2026-10-20T09:00:00Z");
-    await addRow("broadcast_message_events", { message_id: await copyOf("Sam"), at: arrived });
-    await query("DELETE FROM broadcast_message_events WHERE message_id = $1", [await copyOf("Jane Smith")]);
+    await addCopyEvent(await copyOf("Sam"), "delivered", { at: arrived });
     await query(
       "UPDATE broadcast_messages SET status = 'skipped', skip_reason = 'blocked', sent_at = NULL WHERE id = $1",
       [await copyOf("Pat")],
     );
-    await query("DELETE FROM broadcast_message_events WHERE message_id = $1", [await copyOf("Pat")]);
     const listed = async (search: { sort?: string; dir?: string }) => {
       const data = await broadcastPageData(id, search, JO);
       if (data?.kind !== "written") throw new Error("not written");
@@ -513,12 +521,9 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     // another, then delivered it; and said the last was marked as spam, so it reached them.
     await query("UPDATE broadcast_messages SET sent_at = now() - interval '11 minutes' WHERE mailing_id = $1", [id]);
     await query("UPDATE broadcast_messages SET sent_at = now() WHERE id = $1", [copies[3]]);
-    await addRows(
-      "broadcast_message_events",
-      { message_id: copies[2], kind: "soft-bounced" },
-      { message_id: copies[4], kind: "soft-bounced" },
-      { message_id: copies[5], kind: "opted-out" },
-    );
+    await addCopyEvent(copies[2], "soft-bounced");
+    await addCopyEvent(copies[4], "soft-bounced");
+    await addRow("broadcast_message_events", { message_id: copies[5], kind: "opted-out" });
     const stands = async () => {
       const data = await broadcastPageData(id, {}, JO);
       const rows = data!.kind === "written" ? data!.recipients : [];
@@ -758,14 +763,15 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       // Its broadcast as written, for the version they got, its top and buttons.
       written: { id, channel: "text", textVersion: null },
     });
-    await addRows(
-      "broadcast_message_events",
-      { message_id: copy, at: "2026-10-20T08:01:00Z" },
-      { message_id: copy, kind: "read", at: "2026-10-20T08:02:00Z" },
-    );
+    await addCopyEvent(copy, "delivered", { at: "2026-10-20T08:01:00Z" });
+    await addCopyEvent(copy, "read", { at: "2026-10-20T08:02:00Z" });
+    await addRow("broadcast_message_events", { message_id: copy, kind: "replied", at: "2026-10-20T08:02:00Z" });
+    // Newest first, what the person did before what WhatsApp said at the same time, then when it went.
     expect((await messageCopy(id, copy))!.events).toEqual([
+      { at: new Date("2026-10-20T08:02:00Z"), kind: "replied", details: {} },
       { at: new Date("2026-10-20T08:02:00Z"), kind: "read", details: {} },
       { at: new Date("2026-10-20T08:01:00Z"), kind: "delivered", details: {} },
+      { at: new Date("2026-10-20T08:00:00Z"), kind: "sent", details: {} },
     ]);
     // Erased, it keeps only that it was sent.
     await query("UPDATE broadcast_messages SET supporter_id = NULL, address = NULL, merge_values = NULL");
@@ -853,8 +859,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["delivered", null],
       ["sent", null],
     ]);
-    const event = (copy: number, kind: string, details = {}) =>
-      addRow("broadcast_message_events", { message_id: copy, kind, details });
+    const event = (copy: number, kind: SendEventKind, details = {}) => addCopyEvent(copy, kind, { details });
     // Opted out because of it: replied stop.
     await addRow("opt_outs", {
       address: "+447700900001",

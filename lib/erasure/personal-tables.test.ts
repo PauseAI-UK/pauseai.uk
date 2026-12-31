@@ -3,6 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { docFromMarkup } from "@/lib/letters/format";
 import {
   addAuditEntry,
+  addEmailSends,
   addRow,
   addRows,
   addTestMp,
@@ -44,6 +45,10 @@ type Seeded = {
   letter: number;
   /** Her letter's own send to the MP. */
   letterSend: number;
+  /** Her copy's send. */
+  copySend: number;
+  /** The sends erasure deletes: a link we emailed her, and our answer to her reply. */
+  goneSends: number[];
   copy: number;
   reply: number;
   /** Our answer to her reply. */
@@ -82,9 +87,17 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
   letter_replies: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: [] },
   letter_relays: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: [] },
   proxies: { rows: () => `t.supporter_email = '${EMAIL}'`, except: [] },
+  sends: {
+    rows: (jane) => `t.id IN (${jane.goneSends.join(", ")})`,
+    except: [(jane) => `t.id = ${jane.letterSend}`, (jane) => `t.id = ${jane.copySend}`],
+  },
   email_sends: {
-    rows: (jane) => `t.address = '${EMAIL}' AND t.id <> ${jane.letterSend}`,
-    except: [(jane) => `t.id = ${jane.letterSend}`],
+    rows: (jane) => `t.send_id IN (${jane.goneSends.join(", ")})`,
+    except: [(jane) => `t.send_id IN (${jane.letterSend}, ${jane.copySend})`],
+  },
+  send_events: {
+    rows: (jane) => `t.send_id = ${jane.copySend}`,
+    except: [(jane) => `t.send_id IN (${jane.goneSends.join(", ")})`],
   },
   luma_people: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
   luma_guests: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
@@ -118,10 +131,7 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
   one_off_threads: { rows: (jane) => `t.id = ${jane.ownThread}`, except: [(jane) => `t.id = ${jane.sharedThread}`] },
   one_off_erased: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: [] },
   broadcast_messages: { rows: (jane) => `t.id = ${jane.copy}`, except: [] },
-  broadcast_message_events: {
-    rows: (jane) => `t.message_id = ${jane.copy}`,
-    except: [(jane) => `t.answer_id = ${jane.answer}`],
-  },
+  broadcast_message_events: { rows: (jane) => `t.message_id = ${jane.copy}`, except: [] },
   broadcast_replies: { rows: (jane) => `t.id = ${jane.reply}`, except: [] },
   broadcast_answers: { rows: (jane) => `t.reply_id = ${jane.reply}`, except: [] },
   mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: [(jane) => `t.id = ${jane.draft}`] },
@@ -216,7 +226,7 @@ async function janeEverywhere(): Promise<Seeded> {
   );
   const [{ letter, letterSend }] = await query<{ letter: number; letterSend: number }>(
     `SELECT s.id::int AS letter, e.id::int AS "letterSend" FROM letters_from_supporters s
-       JOIN email_sends e ON e.letter_id = s.id AND e.purpose = 'letter'`,
+       JOIN sends e ON e.letter_id = s.id AND e.purpose = 'letter'`,
   );
   await addRow("notes", { supporter_id: id, body: "Met her at the stall", written_by: "jo@pauseai.uk" });
   await addRow("supporter_merges", { from_id: id + 1000, into_id: id });
@@ -278,7 +288,12 @@ async function janeEverywhere(): Promise<Seeded> {
     sender: EMAIL,
     subject: "About me",
   });
-  await addRow("email_sends", { purpose: "preferences-link", address: EMAIL, message_id: "jane-link" });
+  const [linkSend] = await addEmailSends({
+    purpose: "preferences-link",
+    address: EMAIL,
+    message_id: "jane-link",
+    subject: `Your link, ${NAME}`,
+  });
 
   // One-off emails: a thread that's only hers, and one where the politician's answer doesn't quote her address.
   const ownThread = await addRow("one_off_threads", { subject: "A question", latest_at: sql("now()") });
@@ -325,10 +340,22 @@ async function janeEverywhere(): Promise<Seeded> {
     address: EMAIL,
     merge_values: { name: NAME },
   });
-  await addRow("broadcast_message_events", {
-    message_id: copy.id,
+  const [copySend] = await addEmailSends({
+    purpose: "broadcast",
+    address: EMAIL,
+    message_id: "jane-copy",
+    subject: `News for ${NAME}`,
+    broadcast_message_id: copy.id,
+  });
+  await addRow("send_events", {
+    send_id: copySend.id,
     kind: "bounced",
     details: { reason: `550 5.1.1 <${EMAIL}>: Recipient address rejected` },
+  });
+  await addRow("broadcast_message_events", {
+    message_id: copy.id,
+    kind: "opted-out",
+    details: { reason: `Complaint from ${EMAIL}` },
   });
   await saveLetterReply("hello@pauseai.uk/jane-reply.eml.gz", Buffer.from("x"));
   const reply = await addRow("broadcast_replies", {
@@ -347,7 +374,14 @@ async function janeEverywhere(): Promise<Seeded> {
     body: {},
     sent_at: sql("now()"),
   });
-  await addRow("broadcast_message_events", { answer_id: answer.id, kind: "delivered" });
+  const [answerSend] = await addEmailSends({
+    purpose: "broadcast-answer",
+    address: EMAIL,
+    message_id: "jane-answer",
+    subject: "Re: News",
+    broadcast_answer_id: answer.id,
+  });
+  await addRow("send_events", { send_id: answerSend.id, kind: "delivered" });
 
   const filter = await addRow("saved_filters", {
     list: "supporters",
@@ -367,6 +401,8 @@ async function janeEverywhere(): Promise<Seeded> {
     entry: entry.id,
     letter,
     letterSend,
+    copySend: copySend.id,
+    goneSends: [linkSend.id, answerSend.id],
     copy: copy.id,
     reply: reply.id,
     answer: answer.id,

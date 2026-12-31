@@ -1,7 +1,15 @@
 import { staffHref } from "@/lib/staff-links";
 import { expect, it, vi } from "vitest";
-import { sql, type Row } from "@/tests/build";
-import { addRow, addTestLetter, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { sql, type EmailSendRow } from "@/tests/build";
+import {
+  addEmailSends,
+  addRow,
+  addRows,
+  addTestLetter,
+  addTestPolitician,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import type { SentEmailSort } from "./list-search";
 import { query } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
@@ -9,7 +17,7 @@ import { recordProblem } from "@/lib/email/email.server";
 import { listSentEmails } from "./sent-emails.server";
 import { linkSupporters } from "@/lib/supporters/records.server";
 
-const log = (row: Row<"email_sends">) => addRow("email_sends", row);
+const log = (row: EmailSendRow) => addEmailSends(row);
 
 describeWithDatabase("the sent emails", () => {
   useTestDatabase();
@@ -21,7 +29,7 @@ describeWithDatabase("the sent emails", () => {
       "staff-alert",
     );
     const [row] = await query<{ subject: string; from: string }>(
-      'SELECT subject, from_address AS "from" FROM email_sends',
+      'SELECT x.subject, s.from_address AS "from" FROM sends s JOIN email_sends x ON x.send_id = s.id',
     );
     expect(row).toEqual({ subject: "Hello", from: "noreply@pauseai.uk" });
     vi.unstubAllEnvs();
@@ -99,7 +107,7 @@ describeWithDatabase("the sent emails", () => {
       address: "polly.placeholder.mp@parliament.uk",
       outcome: "sent",
       message_id: "g1",
-      backend: "gmail",
+      provider: "gmail",
       sender: "joseph@pauseai.uk",
       imported: true,
     });
@@ -109,7 +117,7 @@ describeWithDatabase("the sent emails", () => {
       address: "jo@pauseai.uk",
       outcome: "sent",
       message_id: "g2",
-      backend: "gmail",
+      provider: "gmail",
       sender: "jo@pauseai.uk",
     });
     const { emails } = await listSentEmails({});
@@ -202,7 +210,7 @@ describeWithDatabase("the sent emails", () => {
       address: "d@example.com",
       outcome: "sent",
       message_id: "s1",
-      backend: "gmail",
+      provider: "gmail",
       sender: "jo@pauseai.uk",
     });
     await recordProblem({ address: "a@example.com", messageId: "b1", kind: "hard", reason: "x", canReset: true });
@@ -218,8 +226,8 @@ describeWithDatabase("the sent emails", () => {
     expect(await list({ not: { purpose: ["staff-login"] } })).toEqual(["d@example.com", "a@example.com"]);
     expect(await list({ outcome: ["bounced"] })).toEqual(["a@example.com"]);
     expect(await list({ not: { outcome: ["sent", "bounced"] } })).toEqual(["b@example.com", "c@example.com"]);
-    expect(await list({ backend: ["gmail"] })).toEqual(["d@example.com"]);
-    expect(await list({ not: { backend: ["gmail"] } })).toHaveLength(3);
+    expect(await list({ provider: ["gmail"] })).toEqual(["d@example.com"]);
+    expect(await list({ not: { provider: ["gmail"] } })).toHaveLength(3);
     expect((await listSentEmails({ page: 2 })).emails).toEqual([]);
     // Sorted, those with nothing to sort by last, whichever way.
     const sorted = (key: SentEmailSort, dir: "asc" | "desc") => list({ sort: { key, dir } });
@@ -229,7 +237,48 @@ describeWithDatabase("the sent emails", () => {
     expect((await sorted("subject", "desc")).slice(-2)).toEqual(["d@example.com", "c@example.com"]);
     expect((await sorted("outcome", "asc"))[0]).toBe("a@example.com");
     expect((await sorted("what", "asc")).slice(0, 2)).toEqual(["d@example.com", "a@example.com"]);
-    expect((await sorted("backend", "asc"))[0]).toBe("d@example.com");
+    expect((await sorted("provider", "asc"))[0]).toBe("d@example.com");
     expect((await sorted("from", "asc"))[0]).toBe("d@example.com");
+  });
+
+  it("lists a text beside the emails, from our number, with no subject, and an erased copy's with no address", async () => {
+    await addRows(
+      "sends",
+      {
+        at: "2026-01-02",
+        purpose: "broadcast",
+        provider: "whatsapp",
+        went_as: "whatsapp",
+        from_address: "+447700900000",
+        address: "+447700900123",
+        outcome: "sent",
+        message_id: "wamid.1",
+      },
+      {
+        at: "2026-01-01",
+        purpose: "waiting-room",
+        provider: "whatsapp",
+        went_as: "whatsapp",
+        from_address: "+447700900000",
+        address: null,
+        outcome: "failed",
+      },
+    );
+    await log({
+      at: "2026-01-03",
+      purpose: "staff-alert",
+      address: "jo@pauseai.uk",
+      outcome: "sent",
+      message_id: "e1",
+    });
+    const { emails, total } = await listSentEmails({});
+    expect(total).toBe(3);
+    expect(emails.map((e) => [e.purpose, e.provider, e.address, e.fromAddress, e.subject, e.imported])).toEqual([
+      ["staff-alert", "postmark", "jo@pauseai.uk", null, null, false],
+      ["broadcast", "whatsapp", "+447700900123", "+447700900000", null, false],
+      ["waiting-room", "whatsapp", null, "+447700900000", null, false],
+    ]);
+    expect((await listSentEmails({ provider: ["whatsapp"] })).total).toBe(2);
+    expect((await listSentEmails({ search: "0900123" })).emails.map((e) => e.purpose)).toEqual(["broadcast"]);
   });
 });

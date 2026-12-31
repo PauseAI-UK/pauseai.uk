@@ -1,3 +1,4 @@
+import type { SendEventKind } from "@/lib/email/send-events";
 import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -22,6 +23,7 @@ import {
 import { recordGmail } from "@/tests/gmail-sends";
 import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
+  addCopyEvent,
   addFollower,
   addFollowers,
   addTemplate,
@@ -2011,12 +2013,12 @@ describeWithDatabase("broadcasts to supporters", () => {
     await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS }), JO);
     await startSending(id);
     // Jane's went; Gmail refused Sam's; Pat's send was cut off; Ann's bounced; Bo's never went.
-    const failed = async (address: string, details: object, kind = "failed") => {
-      await query(
-        `WITH c AS (UPDATE broadcast_messages SET status = 'failed' WHERE address = $1 RETURNING id)
-         INSERT INTO broadcast_message_events (message_id, kind, details) SELECT id, $3, $2 FROM c`,
-        [address, JSON.stringify(details), kind],
+    const failed = async (address: string, details: Record<string, unknown>, kind: SendEventKind = "failed") => {
+      const [{ id }] = await query<{ id: number }>(
+        "UPDATE broadcast_messages SET status = 'failed' WHERE address = $1 RETURNING id::int AS id",
+        [address],
       );
+      await addCopyEvent(id, kind, { details });
     };
     await query("UPDATE broadcast_messages SET status = 'sent' WHERE address = 'jane@example.com'");
     await failed("sam@example.com", { reason: "Gmail answered 400" });

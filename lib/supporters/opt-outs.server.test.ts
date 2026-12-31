@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
+import { addEmailSends, addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
 import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import {
@@ -227,7 +227,8 @@ describeWithDatabase("optOutOnComplaint", () => {
       body: {},
       created_by: "staff@pauseai.uk",
     });
-    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: "pm-1" });
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing });
+    await addEmailSends({ purpose: "broadcast", outcome: "sent", message_id: "pm-1", broadcast_message_id: copy });
     await recordProblem({ ...COMPLAINT, messageId: "pm-1" }, optOutOnComplaint);
     await recordProblem({ ...COMPLAINT, address: "sam@example.org", messageId: null }, optOutOnComplaint);
     expect(await query("SELECT address, list, source, message_id::int AS copy FROM opt_outs ORDER BY id")).toEqual([

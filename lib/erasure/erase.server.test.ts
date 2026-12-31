@@ -4,6 +4,7 @@ import { server } from "@/tests/fixtures/msw";
 import { query } from "@/lib/server/db.server";
 import { docFromMarkup } from "@/lib/letters/format";
 import {
+  addEmailSends,
   addRow,
   addRows,
   addTestLetter,
@@ -79,8 +80,7 @@ async function janeWithEverything(mp: number): Promise<number> {
     postmarkMailbox: "h1",
   });
   await addRow("letter_events", { letter_id: letterId, details: {} });
-  await addRows(
-    "email_sends",
+  await addEmailSends(
     { purpose: "letter", letter_id: letterId, address: "test-mp@parliament.example", message_id: "m1" },
     { purpose: "forwarded-reply", letter_id: letterId, address: "jane.fixture@example.com", message_id: "m2" },
     { purpose: "forwarded-reply", letter_id: letterId, address: "policy@example.org", message_id: "m3" },
@@ -162,7 +162,7 @@ describeWithDatabase("eraseSupporter", () => {
     expect(await query("SELECT 1 FROM form_entry_luma")).toEqual([]);
     expect(await query("SELECT count(*)::int AS n FROM letter_events")).toEqual([{ n: 0 }]);
     // The letter's own send and the copy to the shared inbox stay, without their letter; the one to Jane goes.
-    expect(await query("SELECT address, letter_id FROM email_sends ORDER BY id")).toEqual([
+    expect(await query("SELECT address, letter_id FROM sends ORDER BY id")).toEqual([
       { address: "test-mp@parliament.example", letter_id: null },
       { address: "policy@example.org", letter_id: null },
     ]);
@@ -260,7 +260,7 @@ describeWithDatabase("eraseSupporter", () => {
       expect(await letterReply(key)).toBeUndefined();
       // Only the letter's own send stays, without its letter, and the notification of the MP's reply to check,
       // which names no one; the copy, the relay and the rest go.
-      expect(await query("SELECT purpose FROM email_sends ORDER BY id")).toEqual([
+      expect(await query("SELECT purpose FROM sends ORDER BY id")).toEqual([
         { purpose: "letter" },
         { purpose: "staff-alert" },
       ]);
@@ -397,8 +397,7 @@ describeWithDatabase("eraseSupporter", () => {
       address: email,
       status: "scheduled",
     });
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       { purpose: "broadcast", address: email, message_id: "b-1", broadcast_message_id: copy },
       { purpose: "preferences-link", address: email, message_id: "p-1", broadcast_message_id: null },
       { purpose: "bulk-notice", address: email, message_id: "n-1", broadcast_message_id: null },
@@ -435,12 +434,16 @@ describeWithDatabase("eraseSupporter", () => {
       { id: "u-1", sender: null, subject: null },
       { id: "u-2", sender: "someone@example.com", subject: "Hi" },
     ]);
-    // What we emailed them is gone from the log; someone else's stays.
+    // What we emailed them is gone from the log, but for their copy's send, which stays, as the copy does,
+    // without their address; someone else's stays.
     expect(
       await query(
-        "SELECT address FROM email_sends WHERE purpose IN ('broadcast', 'preferences-link', 'bulk-notice', 'broadcast-answer')",
+        "SELECT purpose, address FROM sends WHERE purpose IN ('broadcast', 'preferences-link', 'bulk-notice', 'broadcast-answer') ORDER BY id",
       ),
-    ).toEqual([{ address: "someone@example.com" }]);
+    ).toEqual([
+      { purpose: "broadcast", address: null },
+      { purpose: "preferences-link", address: "someone@example.com" },
+    ]);
     // The copy still to go won't, so the broadcast can finish.
     expect(await query("SELECT status, skip_reason FROM broadcast_messages ORDER BY id")).toEqual([
       { status: "sent", skip_reason: null },
@@ -569,8 +572,7 @@ describeWithDatabase("eraseSupporter", () => {
     });
     await linkSupporters();
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM supporters");
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       { purpose: "letter", letter_id: letter, address: "test-mp@parliament.example", message_id: "m-1" },
       { purpose: "forwarded-reply", letter_id: letter, address: "jane.smith@example.com", message_id: "m-2" },
       { purpose: "preferences-link", address: "jane.smith@example.com", message_id: "m-3" },
@@ -579,7 +581,7 @@ describeWithDatabase("eraseSupporter", () => {
     );
     await eraseSupporter(id, "ICO-13", "jo@pauseai.uk");
     // Her letter's send stays, as a record it went to that MP, and someone else's link.
-    expect(await query("SELECT purpose, address FROM email_sends ORDER BY id")).toEqual([
+    expect(await query("SELECT purpose, address FROM sends ORDER BY id")).toEqual([
       { purpose: "letter", address: "test-mp@parliament.example" },
       { purpose: "preferences-link", address: "someone@example.com" },
     ]);
@@ -616,38 +618,67 @@ describeWithDatabase("eraseSupporter", () => {
       { mailing_id: broadcast.id, supporter_id: other.id, address: "someone@example.com" },
     );
     const quoting = { reason: "550 5.1.1 <someone@example.com>: Recipient address rejected" };
+    const [herSend, theirSend] = await addEmailSends(
+      {
+        at: "2026-11-02T10:00:00Z",
+        purpose: "broadcast",
+        address: hers.address,
+        message_id: "b-hers",
+        broadcast_message_id: hers.id,
+      },
+      {
+        at: "2026-11-02T10:00:00Z",
+        purpose: "broadcast",
+        address: theirs.address,
+        message_id: "b-theirs",
+        broadcast_message_id: theirs.id,
+      },
+    );
     await addRows(
-      "broadcast_message_events",
-      { message_id: hers.id, kind: "sent", at: "2026-11-02T10:00:00Z" },
+      "send_events",
       // A bounce read from Gmail quotes the address it couldn't reach.
       {
-        message_id: hers.id,
+        send_id: herSend.id,
         kind: "bounced",
         at: "2026-11-02T10:01:00Z",
         details: { reason: "550 5.1.1 <jane.smith@example.com>: Recipient address rejected" },
       },
       // WhatsApp's failure, by its code and its words; and a send that never finished, which is only a flag.
       {
-        message_id: hers.id,
+        send_id: herSend.id,
         kind: "failed",
         at: "2026-11-02T10:02:00Z",
         details: { code: 131026, title: "Message undeliverable to +447700900123" },
       },
-      { message_id: hers.id, kind: "failed", at: "2026-11-02T10:03:00Z", details: { unfinished: true } },
-      { message_id: theirs.id, kind: "bounced", at: "2026-11-02T10:04:00Z", details: quoting },
+      { send_id: herSend.id, kind: "failed", at: "2026-11-02T10:03:00Z", details: { unfinished: true } },
+      { send_id: theirSend.id, kind: "bounced", at: "2026-11-02T10:04:00Z", details: quoting },
     );
+    // A complaint, which quotes her address too.
+    await addRow("broadcast_message_events", {
+      message_id: hers.id,
+      kind: "opted-out",
+      at: "2026-11-02T10:05:00Z",
+      details: { reason: "Complaint from jane.smith@example.com" },
+    });
     await eraseSupporter(id, "ICO-14", "jo@pauseai.uk");
     expect(
       await query(
-        `SELECT kind, to_char(at AT TIME ZONE 'UTC', 'HH24:MI') AS at, details FROM broadcast_message_events ORDER BY at`,
+        `SELECT kind, to_char(at AT TIME ZONE 'UTC', 'HH24:MI') AS at, details FROM send_events
+         UNION ALL SELECT kind, to_char(at AT TIME ZONE 'UTC', 'HH24:MI'), details FROM broadcast_message_events
+         ORDER BY at`,
       ),
     ).toEqual([
-      { kind: "sent", at: "10:00", details: {} },
       { kind: "bounced", at: "10:01", details: {} },
       { kind: "failed", at: "10:02", details: { code: 131026 } },
       { kind: "failed", at: "10:03", details: { unfinished: true } },
       // Someone else's is as it was.
       { kind: "bounced", at: "10:04", details: quoting },
+      { kind: "opted-out", at: "10:05", details: {} },
+    ]);
+    // Her copy's send stays, as what became of it does, without her address; someone else's is as it was.
+    expect(await query("SELECT address FROM sends ORDER BY id")).toEqual([
+      { address: null },
+      { address: "someone@example.com" },
     ]);
   });
 
@@ -736,7 +767,7 @@ describeWithDatabase("eraseSupporter", () => {
        WHERE k.supporter_id = $1 LIMIT 1`,
       [id],
     );
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: letter,
       address: "mp@parliament.uk",
@@ -746,7 +777,9 @@ describeWithDatabase("eraseSupporter", () => {
     });
     await eraseSupporter(id, "ICO-2", "jo@pauseai.uk");
     expect(
-      await query("SELECT letter_id, subject, from_address, address FROM email_sends WHERE message_id = 'kept-1'"),
+      await query(
+        "SELECT s.letter_id, x.subject, s.from_address, s.address FROM sends s JOIN email_sends x ON x.send_id = s.id WHERE s.message_id = 'kept-1'",
+      ),
     ).toEqual([{ letter_id: null, subject: null, from_address: null, address: "mp@parliament.uk" }]);
   });
 });

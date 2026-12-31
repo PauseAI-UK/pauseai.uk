@@ -3,7 +3,7 @@ import { inOrganisation } from "@/lib/server/organisation.server";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addFollower } from "@/tests/broadcast-fixtures";
+import { addFollower, copyEvents } from "@/tests/broadcast-fixtures";
 import { sql } from "@/tests/build";
 import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
@@ -132,14 +132,14 @@ it("lifts a block only at Postmark, which keeps its own list", () => {
 it("says a text can't go for now, asking nothing of WhatsApp, while it hasn't said our number", async () => {
   vi.stubEnv("DATA_FIXTURES", "");
   vi.stubEnv("WHATSAPP_TOKEN", "");
-  expect(await COPY_PROVIDERS.whatsapp.send("+447700900123", { name: "march_day_1", params: [] }, "broadcast")).toEqual(
-    {
-      sent: false,
-      why: "later",
-      fixNeeded: false,
-      detail: "WhatsApp didn't answer",
-    },
-  );
+  expect(
+    await COPY_PROVIDERS.whatsapp.send("+447700900123", { name: "march_day_1", params: [] }, "broadcast", 1),
+  ).toEqual({
+    sent: false,
+    why: "later",
+    fixNeeded: false,
+    detail: "WhatsApp didn't answer",
+  });
 });
 
 describeWithDatabase("what each provider can send", () => {
@@ -216,10 +216,7 @@ describeWithDatabase("a refusal of a copy", () => {
       "SELECT status, skip_reason AS skip, not_before IS NOT NULL AS held FROM broadcast_messages WHERE id = $1",
       [id],
     );
-    const events = await query<{ kind: string; details: object; at: Date }>(
-      "SELECT kind, details, at FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
-      [id],
-    );
+    const events = await copyEvents(id);
     // Each when its provider said it.
     expect(events.map((event) => event.at)).toEqual(events.map(() => at));
     return { ...row, events: events.map((event) => [event.kind, event.details]) };
