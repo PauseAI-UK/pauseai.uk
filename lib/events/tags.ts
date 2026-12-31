@@ -8,7 +8,7 @@ import type { EventSettings } from "@/lib/organisations";
 
 /** Whether a tag is a place, a local group's: not one of the tags `settings` names for something else. */
 function isPlaceTag(tag: string, settings: EventSettings): boolean {
-  return tag !== settings.onlineTag && tag !== settings.bigEventsTag;
+  return tag !== settings.onlineTag && tag !== settings.bigEventsTag && tag !== settings.marchTag;
 }
 
 /** An event as Luma gives it, for telling which tags it should have. */

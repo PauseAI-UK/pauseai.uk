@@ -71,10 +71,13 @@ describeWithDatabase("tagging upcoming events", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("settles every event on a calendar with no tags with none, asking nobody to tag them", async () => {
-    const applied = fakeLuma(undefined, []);
+  it.each([
+    ["no tags", []],
+    ["the tag for marches alone", ["March"]],
+  ])("settles every event on a calendar with %s with none, asking nobody to tag them", async (_, tags) => {
+    const applied = fakeLuma(undefined, tags);
     await addEvent("a-oxford");
-    await addEvent("b-nowhere", { city: "Norwich" });
+    await addEvent("b-nowhere", { city: "Norwich", name: "March to Freeze AI: Norwich" });
     expect(await tagUpcomingEvents()).toEqual({ tagged: 0, requests: 1, unclear: [] });
     expect(applied).toEqual([]);
     expect(await kept("a-oxford")).toEqual({ tags: [], checked: true });
