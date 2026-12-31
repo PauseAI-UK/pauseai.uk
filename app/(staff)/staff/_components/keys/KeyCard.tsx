@@ -54,11 +54,14 @@ export type SetUpKeyAction = (form: FormData) => Promise<FormResult<never>>;
  * run says how it ended: green, what it named, linked to its page there,
  * where asking it with its main key worked, and that its setup on its side
  * is as the site needs it, where every part of it is; red where it didn't
- * work; amber where there's no key to ask with.
+ * work; amber where a key staff paste in is missing, as the service can't
+ * be asked without each.
  */
-function Stands({ outside, main, setup }: { outside: OutsideWithKeys; main: KeyView; setup: SetupLine[] }) {
+function Stands({ outside, views, setup }: { outside: OutsideWithKeys; views: KeyView[]; setup: SetupLine[] }) {
   const { stands } = keysCopy.outside[outside];
-  if (main.source.from === "none") return <RunState tone="amber">{stands.none}</RunState>;
+  const missing = views.some((view) => comesOf(view.service) === "pasted" && view.source.from === "none");
+  if (missing) return <RunState tone="amber">{stands.none}</RunState>;
+  const main = views[0];
   const check = main.check!;
   if (check.works) {
     const setUp = setup.length > 0 && setup.every((line) => line.problem === null);
@@ -275,7 +278,7 @@ export default function KeyCard({
       }
     >
       <p className={styles.status}>
-        <Stands outside={outside} main={views[0]} setup={setup} />
+        <Stands outside={outside} views={views} setup={setup} />
       </p>
       <Setup setup={setup} />
       <UsedBy outside={outside} />

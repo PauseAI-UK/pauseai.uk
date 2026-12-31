@@ -44,7 +44,8 @@ export type KeyCheck = { works: true; said: string; link: string } | { works: fa
  * Our WhatsApp number, as Meta says it with the token and the account ID
  * kept beside it, written the organisation's country's way, and the
  * account in WhatsApp Manager. Without an account ID, the token can't be
- * asked with, as it may reach several accounts: as a key refused.
+ * asked with, as it may reach several accounts: as a key refused, though
+ * the card says the ID is missing before asking.
  */
 async function whatsAppNumber(token: string): Promise<{ said: string; link: string }> {
   const accountId = await organisationKey("whatsapp-account");

@@ -73,11 +73,11 @@ export const keysCopy = {
         works: "Connected to the number {named}",
         // Never shown, as nothing is set up on WhatsApp's side for the site to check.
         allSet: "Connected to the number {named}",
-        none: "⁂ No access token yet, so nothing can be texted",
-        unauthorised: "⁂ WhatsApp refuses this token, or the account ID is missing or wrong",
-        "rate-limited": "⁂ WhatsApp is too busy to say whether the token works. Try again in a minute",
-        unreadable: "⁂ WhatsApp answered, but the site couldn't understand the response",
-        other: "⁂ WhatsApp couldn't be reached to check the token",
+        none: "No access token or account ID yet, so nothing can be texted",
+        unauthorised: "WhatsApp refuses this token",
+        "rate-limited": "WhatsApp is too busy to say whether the token works. Try again in a minute",
+        unreadable: "WhatsApp answered, but the site couldn't understand the response",
+        other: "WhatsApp couldn't be reached to check the token",
       },
     },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
@@ -116,7 +116,7 @@ export const keysCopy = {
         ],
       },
       whatsapp: {
-        name: "⁂ How to get WhatsApp's access token",
+        name: "How to get WhatsApp's access token",
         find: "On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
         steps: [
           "Under **Users**, open **System users**, and choose this organisation's.",
@@ -125,12 +125,9 @@ export const keysCopy = {
         ],
       },
       "whatsapp-account": {
-        name: "⁂ How to get WhatsApp's account ID",
-        find: "⁂ On Meta for Developers, open [your apps](list), and choose this organisation's.",
-        steps: [
-          "⁂ Open **Use cases**, and press **Customize** beside WhatsApp's.",
-          "⁂ Open **API Setup**, and set the **Messaging account ID** it shows here. Older dashboards call it the **WhatsApp Business Account ID**.",
-        ],
+        name: "How to get WhatsApp's account ID",
+        find: "⁂ On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
+        steps: ["⁂ Under **Accounts**, open **Messaging accounts**, choose this organisation's, and set its ID here."],
       },
     } satisfies Record<KeyService, { name: string; find: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.
