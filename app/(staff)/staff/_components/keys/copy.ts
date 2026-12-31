@@ -127,7 +127,10 @@ export const keysCopy = {
       "whatsapp-account": {
         name: "⁂ How to get WhatsApp's account ID",
         find: "⁂ On Meta for Developers, open [your apps](list), and choose this organisation's.",
-        steps: ["⁂ Under **WhatsApp**, open **API Setup**, and set the **Messaging account ID** here."],
+        steps: [
+          "⁂ Open **Use cases**, and press **Customize** beside WhatsApp's.",
+          "⁂ Open **API Setup**, and set the **Messaging account ID** it shows here. Older dashboards call it the **WhatsApp Business Account ID**.",
+        ],
       },
     } satisfies Record<KeyService, { name: string; find: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.
