@@ -3453,7 +3453,7 @@ CREATE TABLE public.sends (
     CONSTRAINT sends_one_message CHECK ((num_nonnulls(broadcast_message_id, broadcast_answer_id, waiting_room_message_id, letter_id) <= 1)),
     CONSTRAINT sends_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'refused'::text, 'failed'::text]))),
     CONSTRAINT sends_provider_check CHECK ((provider = ANY (ARRAY['postmark'::text, 'gmail'::text, 'whatsapp'::text]))),
-    CONSTRAINT sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'waiting-room'::text]))),
+    CONSTRAINT sends_purpose_check CHECK ((purpose = ANY (ARRAY['letter'::text, 'forwarded-reply'::text, 'staff-login'::text, 'staff-alert'::text, 'mailing'::text, 'mailing-test'::text, 'letter-copy'::text, 'relay'::text, 'supporter-notice'::text, 'office-notice'::text, 'staff-report'::text, 'broadcast'::text, 'preferences-link'::text, 'bulk-notice'::text, 'broadcast-answer'::text, 'mailing-answer'::text, 'conference-notice'::text, 'open-letter-link'::text, 'waiting-room'::text]))),
     CONSTRAINT sends_went_as_check CHECK ((went_as = ANY (ARRAY['email'::text, 'whatsapp'::text]))),
     CONSTRAINT sends_went_as_provider CHECK (((provider = ANY (ARRAY['postmark'::text, 'gmail'::text])) = (went_as = 'email'::text)))
 );

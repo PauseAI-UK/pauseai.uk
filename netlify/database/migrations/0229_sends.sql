@@ -32,7 +32,7 @@ ALTER TABLE sends DROP CONSTRAINT email_sends_purpose_check;
 ALTER TABLE sends ADD CONSTRAINT sends_purpose_check CHECK (purpose IN ('letter', 'forwarded-reply', 'staff-login',
   'staff-alert', 'mailing', 'mailing-test', 'letter-copy', 'relay', 'supporter-notice', 'office-notice', 'staff-report',
   'broadcast', 'preferences-link', 'bulk-notice', 'broadcast-answer', 'mailing-answer', 'conference-notice',
-  'waiting-room'));
+  'open-letter-link', 'waiting-room'));
 
 -- To whom and from: an email address, or a number in its international
 -- form. An erased broadcast copy's send keeps neither, as the copy keeps no
