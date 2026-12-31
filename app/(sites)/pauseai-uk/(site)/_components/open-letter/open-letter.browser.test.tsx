@@ -41,7 +41,7 @@ const drawnOn = (canvas: HTMLCanvasElement) =>
     .data.some((part) => part > 0);
 
 it("draws every look, walking and standing, facing each way", () => {
-  for (const look of LOOKS) {
+  for (const look of Object.values(LOOKS).flat()) {
     for (const [walk, angle] of [...POSES.map((pose) => [null, pose] as const), [0.2, 0] as const, [0.7, 2] as const]) {
       const canvas = document.createElement("canvas");
       canvas.width = 120;
@@ -58,7 +58,7 @@ it("shows whose signature a student is, if they chose to be named", async () => 
   lessMotion(true);
   const { container } = await render(
     <div style={{ width: 800 }}>
-      <Crowd spells={cambridgeLetter.spells} signatures={exampleSignatures} />
+      <Crowd name="cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />
     </div>,
   );
   await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
@@ -94,7 +94,7 @@ it("puts a student's card on the side with room for it", async () => {
   const named = Array.from({ length: count }, (_, i) => ({ number: i + 1, name: `Student ${i + 1}`, college: null }));
   const { container } = await render(
     <div style={{ width: 800 }}>
-      <Crowd spells={cambridgeLetter.spells} signatures={{ count, named }} />
+      <Crowd name="cambridge" spells={cambridgeLetter.spells} signatures={{ count, named }} />
     </div>,
   );
   await vi.waitFor(() => expect(container.querySelector("[data-arrived=true]")).not.toBeNull());
@@ -140,7 +140,9 @@ it("shows a student's card in dark words, over the dark band's white ones", asyn
 
 it("walks the crowd in, saying whose they are only once they've arrived", async () => {
   lessMotion(false);
-  const { container } = await render(<Crowd spells={cambridgeLetter.spells} signatures={exampleSignatures} />);
+  const { container } = await render(
+    <Crowd name="cambridge" spells={cambridgeLetter.spells} signatures={exampleSignatures} />,
+  );
   const canvas = container.querySelector("canvas")!;
   await vi.waitFor(() => expect(drawnOn(canvas)).toBe(true));
   expect(container.querySelector("[data-arrived=false]")).not.toBeNull();
@@ -154,7 +156,7 @@ it("leaves the crowd in place when the window changes size", async () => {
   canvas.style.cssText = "display: block; width: 400px; height: 200px";
   document.body.append(canvas);
   const arrived = vi.fn<(plan: CrowdPlan | null) => void>();
-  const stop = showCrowd(canvas, { words: ["HI"], count: 1, still: false, arrived });
+  const stop = showCrowd(canvas, { words: ["HI"], looks: LOOKS.cambridge, count: 1, still: false, arrived });
   await vi.waitFor(() => expect(arrived).toHaveBeenLastCalledWith(expect.anything()), 10_000);
   arrived.mockClear();
   // A clock that says no time has passed can't send them walking again.
@@ -171,7 +173,7 @@ it("draws nothing on a canvas with no size, nor once it's stopped", async () => 
   document.body.append(canvas);
   canvas.style.display = "none";
   const arrived = vi.fn<(plan: CrowdPlan | null) => void>();
-  const options = { words: ["HI"], count: 1, still: true, arrived };
+  const options = { words: ["HI"], looks: LOOKS.cambridge, count: 1, still: true, arrived };
   const stop = showCrowd(canvas, options);
   await document.fonts.ready;
   await new Promise((done) => setTimeout(done, 100));
@@ -206,6 +208,16 @@ it("lists the prominent with their words, and everyone named", async () => {
   await expect.element(page.getByText(copy.signatories.others(0))).not.toBeInTheDocument();
   await rerender(<Signatories signatures={{ count: 2, named: [] }} contact="a@example.com" prominent={[]} />);
   await expect.element(page.getByRole("list")).not.toBeInTheDocument();
+});
+
+it("links to the other universities' letters, marking the one on show", async () => {
+  lessMotion(true);
+  await render(<OpenLetterPage name="oxford" signatures={exampleSignatures} ask={vi.fn()} />);
+  const links = page.getByRole("navigation", { name: copy.switch });
+  const cambridge = links.getByRole("link", { name: "Cambridge" });
+  await expect.element(cambridge).toHaveAttribute("href", "/cambridge/open-letter");
+  await expect.element(cambridge).not.toHaveAttribute("aria-current");
+  await expect.element(links.getByRole("link", { name: "Oxford" })).toHaveAttribute("aria-current", "page");
 });
 
 it("shows the letter, how many have signed and the form", async () => {

@@ -275,7 +275,8 @@ all three, and March to Freeze AI paper forms and the bulk upload.
 
 An open letter to a university is a page where people sign with an email
 address the university gave them. PauseAI Cambridge's is at
-`/cambridge/open-letter`. Each letter is an entry of `OPEN_LETTERS`
+`/cambridge/open-letter` and PauseAI Oxford's at `/oxford/open-letter`, with
+a switch between them at the top of each. Each letter is an entry of `OPEN_LETTERS`
 (`lib/content/pauseai-uk/open-letters/`): its words, its colleges, the email
 domains whose addresses can sign, and its form, one for each letter.
 

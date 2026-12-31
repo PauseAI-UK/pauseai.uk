@@ -10,6 +10,8 @@ export const openLetterCopy = {
   },
   title: (university: string) => `We're asking ${university} University to post a warning about AI`,
   signed: (n: number) => `${plural(n, "person has", "people have")} signed`,
+  /** What the switch between the letters' pages chooses, for a screen reader. */
+  switch: "University",
   signLink: "Sign the letter",
   letter: "The letter",
   form: {

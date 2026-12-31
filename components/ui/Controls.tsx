@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Fragment,
   type InputHTMLAttributes,
@@ -216,5 +217,31 @@ export function Segmented<T extends string | boolean>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** A row of links in Segmented's look, one of them to the page they're on, `current`, such as the universities' open letters. */
+export function SegmentedLinks({
+  label,
+  links,
+  current,
+}: {
+  label: string;
+  links: readonly { label: string; href: string }[];
+  current: string;
+}) {
+  return (
+    <nav className={styles.segmented} aria-label={label}>
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={styles.segment}
+          aria-current={link.href === current ? "page" : undefined}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

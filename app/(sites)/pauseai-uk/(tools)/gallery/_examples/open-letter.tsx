@@ -25,7 +25,15 @@ export const openLetter: Group = {
           label: "Six hundred signatures",
           render: () => (
             <div style={{ background: "rgb(var(--amber-rgb))" }}>
-              <Crowd spells={["PAUSEAI", "CAMBRIDGE"]} signatures={{ count: 600, named: [] }} />
+              <Crowd name="cambridge" spells={["PAUSEAI", "CAMBRIDGE"]} signatures={{ count: 600, named: [] }} />
+            </div>
+          ),
+        },
+        {
+          label: "In Oxford's gowns",
+          render: () => (
+            <div style={{ background: "rgb(var(--amber-rgb))" }}>
+              <Crowd name="oxford" spells={["PAUSEAI", "OXFORD"]} signatures={{ count: 60, named: [] }} />
             </div>
           ),
         },

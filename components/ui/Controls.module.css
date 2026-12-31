@@ -167,6 +167,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--note-font-size);
+  text-decoration: none;
   cursor: pointer;
 }
 

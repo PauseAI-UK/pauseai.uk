@@ -175,6 +175,7 @@ export const FORMS = {
   "cambridge-open-letter": { name: "Cambridge open letter", ...openLetter("Cambridge") },
   // For any city's march. Each organisation that keeps some has a row for it, which says what its box is a yes to.
   "march-freeze": { name: "March to Freeze AI sign-up", ...marchSignup("March to Freeze AI") },
+  "oxford-open-letter": { name: "Oxford open letter", ...openLetter("Oxford") },
 } as const satisfies Record<string, FormWords>;
 
 /** A form's name, as form_entries.form has it. */
@@ -197,7 +198,7 @@ export const MARCH_INTEREST_FORMS: readonly FormName[] = ["march-interest", "mar
 export const CONFERENCE_FORMS: readonly FormName[] = ["pausecon-london-2027"];
 
 /** The open letters' forms, each letter's own. */
-export const OPEN_LETTER_FORMS: readonly FormName[] = ["cambridge-open-letter"];
+export const OPEN_LETTER_FORMS: readonly FormName[] = ["cambridge-open-letter", "oxford-open-letter"];
 
 /** Our WhatsApp community's forms: a member in an upload of it, or someone let in from its waiting room. */
 export const WHATSAPP_FORMS: readonly FormName[] = ["whatsapp-community", "whatsapp-join"];

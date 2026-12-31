@@ -260,7 +260,7 @@ the box, to tell them about our campaigns.
   everyone, their explicit consent, Article 9(2)(a), by a box that starts
   unticked.
 
-**Where:** `form_entries` (`cambridge-open-letter`), `open_letter_signatures`,
+**Where:** `form_entries` (`cambridge-open-letter`, `oxford-open-letter`), `open_letter_signatures`,
 `open_letter_requests`.
 
 **Kept:** A signature until erased on request, which takes the name off the page

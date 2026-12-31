@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import type { OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
 import type { Signatory, Signatures } from "@/lib/open-letters/open-letters";
 import { signatureAt, type CrowdPlan } from "./crowd-plan";
 import { showCrowd } from "./draw-crowd.client";
+import { LOOKS } from "./figures.client";
 import styles from "./OpenLetter.module.css";
 
 /** The student pointed at, and where to put their card in the crowd's box. */
@@ -11,15 +13,17 @@ type Pointed = { signer: Signatory; x: number; y: number };
 
 /**
  * An open letter's crowd: a student for each signature, who walk in to spell
- * `spells`, or are there at once for someone who asked for less motion.
+ * `spells`, in the gowns of the letter called `name`, or are there at once for someone who asked for less motion.
  * Pointing at one, or tapping them, shows whose signature it is, if they
  * chose to be named. The page lists the names too, so a screen reader is
  * told nothing of the drawing.
  */
 export default function Crowd({
+  name,
   spells,
   signatures: { count, named },
 }: {
+  name: OpenLetterName;
   spells: readonly string[];
   signatures: Signatures;
 }) {
@@ -31,6 +35,7 @@ export default function Crowd({
     () =>
       showCrowd(canvas.current!, {
         words: spells,
+        looks: LOOKS[name],
         count,
         still: matchMedia("(prefers-reduced-motion: reduce)").matches,
         arrived: (next) => {
@@ -38,7 +43,7 @@ export default function Crowd({
           setPointed(null);
         },
       }),
-    [spells, count],
+    [name, spells, count],
   );
 
   function point(e: PointerEvent<HTMLCanvasElement>) {
