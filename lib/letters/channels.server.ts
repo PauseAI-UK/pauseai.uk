@@ -29,7 +29,7 @@ export type ChannelMessage = {
   attachments: Attachment[];
   /** The letter it is, for a mailing's. */
   letterId?: number;
-  /** The copy of a broadcast it is, kept with the try (email_sends). */
+  /** The copy of a broadcast it is, kept with the try (sends). */
   copyId?: number;
   /** The Message-ID it goes with, without its angle brackets, where what it is has one already. */
   messageId?: string;

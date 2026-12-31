@@ -421,9 +421,7 @@ describeWithDatabase("mailing drafts", () => {
       ],
       Tag: "mailing-test",
     });
-    expect(await query("SELECT purpose, address FROM email_sends")).toEqual([
-      { purpose: "mailing-test", address: STAFF },
-    ]);
+    expect(await query("SELECT purpose, address FROM sends")).toEqual([{ purpose: "mailing-test", address: STAFF }]);
   });
 
   it("sends the test copy by the Gmail it's sent from, in its sender's name, when that's connected", async () => {

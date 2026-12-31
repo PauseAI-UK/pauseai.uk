@@ -9,6 +9,7 @@ import {
   connectTestGmail,
   describeWithDatabase,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { stubLettersInboxEnv } from "@/tests/gmail-sends";
 import { query } from "@/lib/server/db.server";
@@ -148,7 +149,7 @@ describeWithDatabase("one-off emails", () => {
       blob_key: "x",
       size: 1,
     });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: letter,
       address: "x@parliament.uk",
@@ -195,11 +196,11 @@ describeWithDatabase("one-off emails", () => {
 
   it("doesn't keep an email Postmark sent for us, such as our forward of a reply", async () => {
     await addTestPolitician();
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "forwarded-reply",
       address: "x",
       message_id: "pm-fwd",
-      backend: "postmark",
+      provider: "postmark",
     });
     expect(await keep({ id: "fwd", from: POLLY, rfc: undefined })).toBeGreaterThan(0);
     const forward = headers({ id: "fwd2", from: POLLY });

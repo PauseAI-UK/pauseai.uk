@@ -97,7 +97,7 @@ export async function askToSign(letter: OpenLetter, input: SigningInput): Promis
   if ("faults" in checked) return refused("invalid", { fields: checked.faults });
   const { request } = checked;
   const [{ sent }] = await query<{ sent: number }>(
-    `SELECT count(*)::int AS sent FROM email_sends
+    `SELECT count(*)::int AS sent FROM sends
      WHERE purpose = 'open-letter-link' AND address = $1 AND at > now() - interval '1 day'`,
     [request.email],
   );

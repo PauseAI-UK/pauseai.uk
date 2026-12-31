@@ -4,7 +4,7 @@ import { recordProblem, type DeliveryProblem } from "@/lib/email/email.server";
 import { createBroadcastDraft } from "@/lib/broadcasts/new-draft.server";
 import { forgetUnreachable, markUnreachable } from "@/lib/broadcasts/unreachable.server";
 import { addFollower } from "@/tests/broadcast-fixtures";
-import { addRow, addRows, addTestPolitician, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import { addRow, addTestPolitician, describeWithDatabase, useTestDatabase, addEmailSends } from "@/tests/database";
 import { BLOCKS_PAGE_SIZE } from "@/lib/email/block-filters";
 import type { BlockSort } from "@/lib/email/list-search";
 import { listBlocks } from "./blocks.server";
@@ -16,7 +16,7 @@ const NUMBER = "+447700900001";
 afterEach(() => vi.unstubAllEnvs());
 async function bounced(address: string, purpose: string, at: string, more: Partial<DeliveryProblem> = {}) {
   const messageId = `msg-${address}`;
-  await addRow("email_sends", { at, purpose, address, message_id: messageId });
+  await addEmailSends({ at, purpose, address, message_id: messageId });
   await recordProblem({ address, messageId, kind: "hard", reason: "Unknown user", canReset: true, ...more });
   await query("UPDATE email_problems SET at = $1 WHERE id = (SELECT max(id) FROM email_problems)", [at]);
 }
@@ -140,8 +140,7 @@ describeWithDatabase("listBlocks", () => {
     await bounced("a@example.org", "mailing", "2026-10-02T10:00:00Z", { kind: "complaint" });
     await refusedText(jane, "2026-10-03T10:00:00Z");
     // Stopped twice since it was blocked, the most of any.
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       { at: "2026-10-05T10:00:00Z", purpose: "letter", address: "b@example.org", outcome: "refused" },
       { at: "2026-10-06T10:00:00Z", purpose: "letter", address: "b@example.org", outcome: "refused" },
     );
@@ -236,7 +235,7 @@ describeWithDatabase("listBlocks", () => {
       address: "jane@example.com",
     });
     await bounced("jane@example.com", "broadcast", "2026-10-01T10:00:00Z");
-    await query("UPDATE email_sends SET broadcast_message_id = $1", [id]);
+    await query("UPDATE sends SET broadcast_message_id = $1", [id]);
     const [block] = (await listBlocks("others", {}, 1)).blocks;
     expect(block.copy).toEqual({ id, broadcast, title: "News" });
   });

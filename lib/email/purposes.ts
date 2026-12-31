@@ -1,12 +1,12 @@
 import type { FoundBy } from "./block-filters";
 
-// What an email can be for, each once, with what the rest of the site needs
-// to know of it. Every list of purposes is made from this one: the type, the
+// What a message the site sends can be for, by email or text, each once,
+// with what the rest of the site needs to know of it. Every list of purposes is made from this one: the type, the
 // emails that go whatever lists someone is on (lib/email/email.server.ts),
 // what kind each counts as among the blocked addresses
 // (lib/oversight/blocks.server.ts), and the sends erasing a supporter deletes
 // (lib/erasure/erase.server.ts). The database's CHECK on
-// email_sends.purpose is compared with it (netlify/database/check-constraints.test.ts),
+// sends.purpose is compared with it (netlify/database/check-constraints.test.ts),
 // and each has a name for staff in lib/email/copy.ts.
 
 type Facts = {
@@ -50,9 +50,11 @@ export const PURPOSES = {
   // An answer to what the person wrote to us.
   "broadcast-answer": { transactional: true, foundBy: "broadcast", erasedByAddress: true },
   "mailing-answer": { transactional: true, foundBy: "mailing", erasedByAddress: false },
+  // Our message to someone in the WhatsApp waiting room. Its sends go with the waiting room's messages.
+  "waiting-room": { transactional: true, foundBy: "other", erasedByAddress: false },
 } as const satisfies Record<string, Facts>;
 
-/** What an email is for. Each has its own way of handling a bounce (delivery-problems.server.ts). */
+/** What a message is for. Each has its own way of handling an email's bounce (delivery-problems.server.ts). */
 export type Purpose = keyof typeof PURPOSES;
 
 /** Every purpose with `fact` true. */

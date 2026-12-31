@@ -91,10 +91,15 @@ UPDATE letters_from_supporters SET
   draft_approximate = false, own_words = 0.9
 WHERE airtable_id = 'recWebDee';
 -- A form letter's email, as Joseph's mailbox had it, and an automatic reply to one.
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, subject, from_address, imported)
-SELECT l.sent_at, 'letter', s.id, lower(n.email), 'sent', 'gmail-old-form-' || s.id, 'gmail', 'joseph@pauseai.uk', 'old-form-' || s.id || '@mail.gmail.com', 'thread-old-form-' || s.id, s.subject, 'joseph@pauseai.uk', true
-FROM letters_from_supporters s JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
-WHERE s.airtable_id IN ('recWebWendyFrontier', 'recWebWendyLiability') AND n.email IS NOT NULL;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT l.sent_at, 'letter', s.id, lower(n.email), 'sent', 'gmail-old-form-' || s.id, 'gmail', 'joseph@pauseai.uk', 'old-form-' || s.id || '@mail.gmail.com', 'thread-old-form-' || s.id, s.subject, 'joseph@pauseai.uk', true
+  FROM letters_from_supporters s JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
+  WHERE s.airtable_id IN ('recWebWendyFrontier', 'recWebWendyLiability') AND n.email IS NOT NULL
+) AS v0 (at, purpose, letter_id, address, outcome, message_id, provider, sender, rfc_message_id, gmail_thread_id, subject, from_address, imported)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, from_address, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, from_address, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider, sender, rfc_message_id, gmail_thread_id, subject, imported)
+SELECT id, provider, sender, rfc_message_id, gmail_thread_id, subject, imported FROM v;
 INSERT INTO letter_events (letter_id, at, status, details)
 SELECT s.id, l.sent_at + interval '1 minute', 'auto_reply', jsonb_build_object('from', lower(n.email), 'gmailMessageId', 'gmail-old-auto')
 FROM letters_from_supporters s JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
@@ -128,10 +133,15 @@ FROM seeded_old o JOIN notable_people n ON n.airtable_id = o.politician;
 INSERT INTO letters_from_pauseai (id, mailing_id, merge_values, own_text)
 SELECT o.id, m.id, o.merge_values, o.own_text FROM seeded_old o JOIN mailings m ON m.old_letters_key = o.key;
 -- The sent emails of those Joseph sent, imported. August's has none.
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, subject, from_address, imported)
-SELECT now() - o.sent, 'mailing', o.id, lower(n.email), 'sent', 'gmail-old-' || o.id, 'gmail', 'joseph@pauseai.uk', 'old-' || o.id || '@mail.gmail.com', 'thread-old-' || o.id, m.subject, m.sent_from, true
-FROM seeded_old o JOIN notable_people n ON n.airtable_id = o.politician JOIN mailings m ON m.old_letters_key = o.key
-WHERE m.sent_from IS NOT NULL;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT now() - o.sent, 'mailing', o.id, lower(n.email), 'sent', 'gmail-old-' || o.id, 'gmail', 'joseph@pauseai.uk', 'old-' || o.id || '@mail.gmail.com', 'thread-old-' || o.id, m.subject, m.sent_from, true
+  FROM seeded_old o JOIN notable_people n ON n.airtable_id = o.politician JOIN mailings m ON m.old_letters_key = o.key
+  WHERE m.sent_from IS NOT NULL
+) AS v0 (at, purpose, letter_id, address, outcome, message_id, provider, sender, rfc_message_id, gmail_thread_id, subject, from_address, imported)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, from_address, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, from_address, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider, sender, rfc_message_id, gmail_thread_id, subject, imported)
+SELECT id, provider, sender, rfc_message_id, gmail_thread_id, subject, imported FROM v;
 -- A person's reply to one, kept whole; our answer; an automatic reply to another.
 INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, from_name, subject, at, from_us, blob_key, size)
 SELECT o.id, 'joseph@pauseai.uk', 'gmail-old-reply-' || o.id, 'thread-old-' || o.id, 'old-reply-' || o.id || '@parliament.uk', lower(n.email), n.name, 'Re: Invitation to speak on panel with Professor Stuart Russell', now() - o.sent + interval '1 day', false, o.reply, 400
@@ -179,17 +189,23 @@ SELECT address, n.id, source, added_by FROM (VALUES
 ) AS a (address, source, added_by) JOIN notable_people n ON n.airtable_id = 'recPlaceholder';
 -- Each thing the send log's list can show: a sign-in, an alert and a report;
 -- a refused and a failed send; a bounced email and a complained-of one.
-INSERT INTO email_sends (at, purpose, address, outcome, message_id, backend, subject, from_address) VALUES
-  (now() - interval '2 hours', 'staff-login', 'jo@pauseai.uk', 'sent', 'seed-log-login', 'postmark', 'Confirm sign in to PauseAI UK', 'noreply@pauseai.uk'),
-  (now() - interval '3 hours', 'staff-alert', 'notification@pauseai.uk', 'sent', 'seed-log-alert', 'postmark', 'An import was held', 'noreply@pauseai.uk'),
-  (now() - interval '4 hours', 'staff-report', 'notification@pauseai.uk', 'sent', 'seed-log-report', 'postmark', 'Emails in policy@ matched no politician', 'noreply@pauseai.uk'),
-  (now() - interval '5 hours', 'staff-alert', 'someone.blocked@example.com', 'refused', NULL, 'postmark', 'Refused as this address is blocked', 'noreply@pauseai.uk'),
-  (now() - interval '6 hours', 'staff-alert', 'failing@example.com', 'failed', NULL, 'postmark', 'Postmark would not take this', 'noreply@pauseai.uk'),
-  (now() - interval '7 hours', 'staff-alert', 'bouncing@example.com', 'sent', 'seed-log-bounced', 'postmark', 'One that bounced', 'noreply@pauseai.uk'),
-  (now() - interval '8 hours', 'staff-alert', 'complaining@example.com', 'sent', 'seed-log-complained', 'postmark', 'One marked as spam', 'noreply@pauseai.uk'),
-  (now() - interval '9 hours', 'mailing-test', 'jo@pauseai.uk', 'sent', 'seed-log-test', 'postmark', 'Please make the Millennium Dome into a giant pause button', 'jo@pauseai.uk'),
-  (now() - interval '10 hours', 'supporter-notice', 'cass.seed@example.com', 'sent', 'seed-log-notice', 'postmark', 'Your letter hasn''t reached your MP', 'write.to@pauseai.uk'),
-  (now() - interval '11 hours', 'office-notice', 'polly.placeholder.mp@parliament.uk', 'sent', 'seed-log-office', 'postmark', 'A reply couldn''t be passed on', 'write.to@pauseai.uk');
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  VALUES
+    (now() - interval '2 hours', 'staff-login', 'jo@pauseai.uk', 'sent', 'seed-log-login', 'postmark', 'Confirm sign in to PauseAI UK', 'noreply@pauseai.uk'),
+    (now() - interval '3 hours', 'staff-alert', 'notification@pauseai.uk', 'sent', 'seed-log-alert', 'postmark', 'An import was held', 'noreply@pauseai.uk'),
+    (now() - interval '4 hours', 'staff-report', 'notification@pauseai.uk', 'sent', 'seed-log-report', 'postmark', 'Emails in policy@ matched no politician', 'noreply@pauseai.uk'),
+    (now() - interval '5 hours', 'staff-alert', 'someone.blocked@example.com', 'refused', NULL, 'postmark', 'Refused as this address is blocked', 'noreply@pauseai.uk'),
+    (now() - interval '6 hours', 'staff-alert', 'failing@example.com', 'failed', NULL, 'postmark', 'Postmark would not take this', 'noreply@pauseai.uk'),
+    (now() - interval '7 hours', 'staff-alert', 'bouncing@example.com', 'sent', 'seed-log-bounced', 'postmark', 'One that bounced', 'noreply@pauseai.uk'),
+    (now() - interval '8 hours', 'staff-alert', 'complaining@example.com', 'sent', 'seed-log-complained', 'postmark', 'One marked as spam', 'noreply@pauseai.uk'),
+    (now() - interval '9 hours', 'mailing-test', 'jo@pauseai.uk', 'sent', 'seed-log-test', 'postmark', 'Please make the Millennium Dome into a giant pause button', 'jo@pauseai.uk'),
+    (now() - interval '10 hours', 'supporter-notice', 'cass.seed@example.com', 'sent', 'seed-log-notice', 'postmark', 'Your letter hasn''t reached your MP', 'write.to@pauseai.uk'),
+    (now() - interval '11 hours', 'office-notice', 'polly.placeholder.mp@parliament.uk', 'sent', 'seed-log-office', 'postmark', 'A reply couldn''t be passed on', 'write.to@pauseai.uk')
+) AS v0 (at, purpose, address, outcome, message_id, provider, subject, from_address)),
+sent AS (INSERT INTO sends (id, at, purpose, address, outcome, message_id, provider, from_address, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, address, outcome, message_id, provider, from_address, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider, subject)
+SELECT id, provider, subject FROM v;
 -- Each blocked its address, as a hard bounce or complaint does, as did an
 -- older bounce the refused send's.
 WITH problems AS (

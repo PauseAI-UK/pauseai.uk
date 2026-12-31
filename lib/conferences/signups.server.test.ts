@@ -176,7 +176,7 @@ describeWithDatabase("signing up for a conference", () => {
       }),
     ]);
     expect(sent[0].TextBody).toContain("accommodation and a place at The evt-panel");
-    expect(await query("SELECT purpose, address FROM email_sends")).toEqual([
+    expect(await query("SELECT purpose, address FROM sends")).toEqual([
       { purpose: "conference-notice", address: "jane.smith@example.com" },
     ]);
   });

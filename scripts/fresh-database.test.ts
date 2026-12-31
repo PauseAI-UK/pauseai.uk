@@ -343,11 +343,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         "hold",
         "soft",
       ]);
-      expect(runSql(name, "SELECT DISTINCT outcome FROM email_sends ORDER BY 1")).toEqual([
-        "failed",
-        "refused",
-        "sent",
-      ]);
+      expect(runSql(name, "SELECT DISTINCT outcome FROM sends ORDER BY 1")).toEqual(["failed", "refused", "sent"]);
       // Every job's run in every state.
       expect(runSql(name, "SELECT DISTINCT job FROM import_runs ORDER BY 1")).toEqual([
         "import-civicrm",

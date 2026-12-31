@@ -28,6 +28,7 @@ export const JOB_TABLES: Record<string, string> = {
   one_off_threads: "reading Gmail",
   one_off_messages: "reading Gmail",
   one_off_thread_people: "reading Gmail",
+  sends: "sending",
   email_sends: "sending",
   broadcast_messages: "sending",
   broadcast_message_events: "sending, and Postmark's and WhatsApp's webhooks",
@@ -63,11 +64,13 @@ const EXCEPTIONS = new Map<string, string>([
     "tests/storyboard/broadcasts.spec.ts  broadcast_message_events",
     "what Postmark and WhatsApp said of those sends part-way, at their times",
   ],
-  ["tests/storyboard/broadcasts.spec.ts  email_sends", "the day's thousands of sends before hello@'s daily limit"],
+  ["tests/storyboard/broadcasts.spec.ts  sends", "the day's thousands of sends before hello@'s daily limit"],
+  ["tests/storyboard/broadcasts.spec.ts  email_sends", "as its sends"],
   [
-    "tests/storyboard/replies.spec.ts  email_sends",
+    "tests/storyboard/replies.spec.ts  sends",
     "the letters inbox's thousands of sends for its daily limit; and a letter from before the letters inbox, sent by Postmark from its own address, which nothing sends now",
   ],
+  ["tests/storyboard/replies.spec.ts  email_sends", "as its sends"],
   [
     "tests/storyboard/email-settings.spec.ts  broadcast_messages",
     "a copy sent two months ago, older than a flow's fixed clock reaches",
@@ -82,15 +85,16 @@ const EXCEPTIONS = new Map<string, string>([
   ],
 ]);
 
-/** A builder's call naming its table, or an INSERT, at its line. */
-const WRITES = /\badd(?:New)?Rows?(?:To)?\(\s*(?:[\w.]+\s*,\s*)?"([a-z_]+)"|\bINSERT INTO\s+([a-z_]+)/g;
+/** A builder's call naming its table, an INSERT, or a call that adds an email's send (addEmailSends), at its line. */
+const WRITES =
+  /\badd(?:New)?Rows?(?:To)?\(\s*(?:[\w.]+\s*,\s*)?"([a-z_]+)"|\bINSERT INTO\s+([a-z_]+)|(?<!function )\baddEmailSends?(?:To)?\(/g;
 
 const CODE_FILE = /\.[cm]?tsx?$/;
 
 /** Each table a file writes, as "file  table", and the lines it does so on. */
 function writesIn(path: string, text: string): { key: string; line: number }[] {
   return [...text.matchAll(WRITES)].map((match) => ({
-    key: `${path}  ${match[1] ?? match[2]}`,
+    key: `${path}  ${match[1] ?? match[2] ?? "sends"}`,
     line: text.slice(0, match.index).split("\n").length,
   }));
 }
@@ -131,9 +135,12 @@ describe("rows a job writes", () => {
     expect(jobRows(texts)).toEqual({ found: [], unused: [] });
   });
 
-  it("finds a builder's row or an INSERT of a job's table, a flow's of any and a test's of Luma's", () => {
+  it("finds a builder's row, an email's send or an INSERT of a job's table, a flow's of any and a test's of Luma's", () => {
     const texts = new Map([
-      ["tests/storyboard/a.spec.ts", 'addRowTo(db, "email_sends", {});\naddRowsTo(\n  db,\n  "notes", {});'],
+      [
+        "tests/storyboard/a.spec.ts",
+        'addRowTo(db, "email_sends", {});\naddRowsTo(\n  db,\n  "notes", {});\naddEmailSendTo(db, {});',
+      ],
       ["tests/storyboard/b.ts", "runSql(db, `INSERT INTO supporters (id) VALUES (1)`);"],
       ["lib/c.test.ts", 'await addRow("luma_guests", {});\nawait addRows("email_sends", {});'],
       ["lib/d.ts", 'addRow("luma_guests", {});'],
@@ -146,6 +153,7 @@ describe("rows a job writes", () => {
     expect(jobRows(texts, exceptions)).toEqual({
       found: [
         "tests/storyboard/a.spec.ts:1  email_sends",
+        "tests/storyboard/a.spec.ts:5  sends",
         "tests/storyboard/b.ts:1  supporters",
         "lib/c.test.ts:1  luma_guests",
       ],

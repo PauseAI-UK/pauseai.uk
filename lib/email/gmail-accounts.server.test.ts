@@ -11,6 +11,7 @@ import {
   describeWithDatabase,
   TEST_GMAIL_TOKEN_KEY,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { GMAIL_DAILY_LIMIT, gmailAccount, gmailAccounts, gmailReadingState, sentToday } from "./gmail-accounts.server";
@@ -47,11 +48,11 @@ const audit = () => query("SELECT actor, action, details FROM audit_log ORDER BY
 
 /** A send from `sender`, `ago` back. */
 const sendFrom = (sender: string, ago: string, outcome = "sent") =>
-  addRow("email_sends", {
+  addEmailSends({
     address: "p@example.org",
     outcome,
     message_id: outcome === "sent" ? sql("gen_random_uuid()::text") : null,
-    backend: "gmail",
+    provider: "gmail",
     sender,
     at: sql(`now() - interval '${ago}'`),
   });
@@ -141,8 +142,10 @@ describeWithDatabase("connected Gmail accounts", () => {
   it("has none left past the limit", async () => {
     await connectTestGmail(JO);
     await query(
-      `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-       SELECT 'mailing', 'p@example.org', 'sent', 'm' || n, 'gmail', $1 FROM generate_series(1, $2) n`,
+      `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+         SELECT 'mailing', 'p@example.org', 'sent', 'm' || n, 'gmail', 'email' FROM generate_series(1, $2) n
+         RETURNING id, provider)
+       INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, $1 FROM sent`,
       [JO, GMAIL_DAILY_LIMIT + 1],
     );
     expect(await gmailAccount(JO)).toMatchObject({ remaining: 0 });

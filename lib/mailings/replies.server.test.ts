@@ -9,6 +9,7 @@ import {
   describeWithDatabase,
   refuseWrites,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { server } from "@/tests/fixtures/msw";
 import { stubBlobsEnv } from "@/tests/gmail-sends";
@@ -46,10 +47,10 @@ async function replied(account = POLICY): Promise<{ letter: number; reply: numbe
     "SELECT id::int AS mailing FROM mailings WHERE title = 'Edinburgh Conference Nov 26 Invitation'",
   );
   await addRow("letters_from_pauseai", { id: letter, mailing_id: mailing });
-  await addRow("email_sends", {
+  await addEmailSends({
     letter_id: letter,
     address: "polly.placeholder.mp@parliament.uk",
-    backend: "gmail",
+    provider: "gmail",
     sender: account,
     rfc_message_id: "letter-1@pauseai.uk",
     message_id: "g-letter",
@@ -170,9 +171,11 @@ describeWithDatabase("replies to mailings", () => {
     expect(sends[0].raw).toContain("Subject: Re: Edinburgh");
     expect(sends[0].raw).toContain("In-Reply-To: <reply-1@parliament.uk>");
     expect(sends[0].raw).toContain("References: <letter-1@pauseai.uk> <reply-1@parliament.uk>");
-    expect(await query("SELECT purpose, sender FROM email_sends WHERE purpose = 'mailing-answer'")).toEqual([
-      { purpose: "mailing-answer", sender: POLICY },
-    ]);
+    expect(
+      await query(
+        "SELECT purpose, sender FROM sends JOIN email_sends ON send_id = id WHERE purpose = 'mailing-answer'",
+      ),
+    ).toEqual([{ purpose: "mailing-answer", sender: POLICY }]);
     // Kept on the letter as ours, saying who sent it, which deals with the reply.
     const messages = await threadMessages(letter);
     expect(messages.map((m) => [m.fromUs, m.sentBy, m.text])).toEqual([
@@ -252,7 +255,7 @@ describeWithDatabase("replies to mailings", () => {
     await query("DELETE FROM email_blocks");
     server.use(http.post(`${GMAIL}/send`, () => HttpResponse.json({ error: { message: "no" } }, { status: 500 })));
     // And then logging that failing, so the send throws: forgotten too.
-    await refuseWrites("email_sends", "NEW.outcome = 'failed'", "INSERT");
+    await refuseWrites("sends", "NEW.outcome = 'failed'", "INSERT");
     expect(await answerLetterReply(reply, DRAFT, words("Hi"), SAM)).toEqual({ sent: false, reason: "failed" });
     expect(await query("SELECT * FROM letter_answers")).toEqual([]);
     expect(error.mock.calls.map(([what]) => what)).toContain(mailingProblems.answerNotSentYet({ reply }).what);

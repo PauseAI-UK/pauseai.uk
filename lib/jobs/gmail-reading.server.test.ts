@@ -18,6 +18,7 @@ import {
   connectTestGmail,
   describeWithDatabase,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { allResults, heldAtOnce } from "@/tests/at-once";
 import { sql } from "@/tests/build";
@@ -117,11 +118,11 @@ describeWithDatabase("reading Gmail", () => {
   async function sentLetter(n = 1, email = "polly@example.org"): Promise<number> {
     const politician = await addTestPolitician({ airtableId: null, name: `Polly ${n}`, email });
     const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: politician, sent_at: sql("now()") });
-    await addRow("email_sends", {
+    await addEmailSends({
       letter_id: id,
       address: email,
       message_id: `g-letter-${n}`,
-      backend: "gmail",
+      provider: "gmail",
       sender: JO,
       rfc_message_id: `letter-${n}@pauseai.uk`,
       gmail_thread_id: `t${n}`,
@@ -270,11 +271,11 @@ describeWithDatabase("reading Gmail", () => {
       },
     );
     // An email the site sent from Jo's Gmail in Jane's thread, which is ours already.
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "broadcast-answer",
       address: "jane@example.com",
       message_id: "site-sent",
-      backend: "gmail",
+      provider: "gmail",
       sender: JO,
     });
     const at = (hours: number) => String(hoursAgo(hours).getTime());
@@ -408,12 +409,12 @@ describeWithDatabase("reading Gmail", () => {
     await connectTestGmail(JO);
     const polly = await addTestPolitician({ airtableId: null, email: "polly@example.org" });
     const letter = await addTestLetter({ politicianId: polly, senderEmail: "Wendy@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: letter,
       address: "polly@example.org",
       message_id: "g-letter",
-      backend: "gmail",
+      provider: "gmail",
       sender: JO,
       rfc_message_id: "letter@pauseai.uk",
       gmail_thread_id: "t1",
@@ -508,12 +509,12 @@ describeWithDatabase("reading Gmail", () => {
   it("leaves alone our forward of a reply Postmark had, which is kept from Postmark's own copy", async () => {
     await connectTestGmail(JO);
     const letter = await sentLetter();
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "forwarded-reply",
       letter_id: letter,
       address: JO,
       message_id: "pm-fwd",
-      backend: "postmark",
+      provider: "postmark",
     });
     const fetched = mailbox({
       history: ["fwd"],

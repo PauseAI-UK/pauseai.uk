@@ -75,6 +75,7 @@ export const emailCopy = {
       "bulk-notice": "Notice about bulk emails",
       "conference-notice": "Notice about a conference sign-up",
       "open-letter-link": "Link to sign an open letter",
+      "waiting-room": "WhatsApp waiting room",
       "broadcast-answer": "Answer to a reply to a broadcast",
       "mailing-answer": "Answer to a reply to a mailing",
     } satisfies Record<Purpose, string>,

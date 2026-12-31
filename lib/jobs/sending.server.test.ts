@@ -113,7 +113,7 @@ describeWithDatabase("the sending and the tidying, as runs of the import log", (
     expect(await query("SELECT DISTINCT l.status FROM letters l JOIN letters_from_pauseai p USING (id)")).toEqual([
       { status: "sent" },
     ]);
-    expect(await query("SELECT count(*)::int AS sends FROM email_sends WHERE purpose = 'mailing'")).toEqual([
+    expect(await query("SELECT count(*)::int AS sends FROM sends WHERE purpose = 'mailing'")).toEqual([
       { sends: politicians.length },
     ]);
     expect(

@@ -33,7 +33,7 @@ describeWithDatabase("emailNotification", () => {
       }),
     ]);
     expect(sent[0].Cc).toBeUndefined();
-    expect(await query("SELECT purpose, letter_id FROM email_sends")).toEqual([
+    expect(await query("SELECT purpose, letter_id FROM sends")).toEqual([
       expect.objectContaining({ purpose: "staff-alert", letter_id: null }),
     ]);
   });
@@ -52,7 +52,7 @@ describeWithDatabase("emailNotification", () => {
     expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
     await recordProblem({ address: "jo@pauseai.uk", messageId: null, kind: "hard", reason: "No", canReset: true });
     expect(await emailNotification(message, ["jo@pauseai.uk"])).toBe(false);
-    expect(await query("SELECT outcome FROM email_sends ORDER BY id")).toEqual(
+    expect(await query("SELECT outcome FROM sends ORDER BY id")).toEqual(
       ["failed", "failed", "failed", "refused"].map((outcome) => ({ outcome })),
     );
     vi.restoreAllMocks();

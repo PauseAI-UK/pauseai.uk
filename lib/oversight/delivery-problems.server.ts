@@ -38,6 +38,7 @@ const HOOKS: DeliveryHooks = {
     "open-letter-link": null,
     "broadcast-answer": null,
     "mailing-answer": null,
+    "waiting-room": null,
   },
   complained: optOutOnComplaint,
 };

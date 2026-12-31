@@ -153,15 +153,25 @@ FROM generate_series(1, 60000, 9) n;
 
 -- ---------------------------------------------------------- emails
 
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend)
-SELECT l.sent_at, 'letter', l.id, 'politician' || (l.notable_person_id % 1500) || '@example.com', 'sent', 'pm-fill-' || l.id, 'postmark'
-FROM letters l WHERE l.sent_at IS NOT NULL;
-INSERT INTO email_sends (at, purpose, address, outcome, message_id, backend)
-SELECT now() - (n % 365) * interval '1 day' - (n % 1440) * interval '1 minute',
-  (ARRAY['letter-copy', 'supporter-notice', 'staff-alert', 'mailing'])[1 + n % 4],
-  'person' || (n % 60000) || '@example.com', CASE WHEN n % 50 = 0 THEN 'failed' ELSE 'sent' END,
-  CASE WHEN n % 50 <> 0 THEN 'pm-fill-x' || n END, 'postmark'
-FROM generate_series(1, 300000) n;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT l.sent_at, 'letter', l.id, 'politician' || (l.notable_person_id % 1500) || '@example.com', 'sent', 'pm-fill-' || l.id, 'postmark'
+  FROM letters l WHERE l.sent_at IS NOT NULL
+) AS v0 (at, purpose, letter_id, address, outcome, message_id, provider)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider)
+SELECT id, provider FROM v;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT now() - (n % 365) * interval '1 day' - (n % 1440) * interval '1 minute',
+    (ARRAY['letter-copy', 'supporter-notice', 'staff-alert', 'mailing'])[1 + n % 4],
+    'person' || (n % 60000) || '@example.com', CASE WHEN n % 50 = 0 THEN 'failed' ELSE 'sent' END,
+    CASE WHEN n % 50 <> 0 THEN 'pm-fill-x' || n END, 'postmark'
+  FROM generate_series(1, 300000) n
+) AS v0 (at, purpose, address, outcome, message_id, provider)),
+sent AS (INSERT INTO sends (id, at, purpose, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider)
+SELECT id, provider FROM v;
 
 INSERT INTO email_problems (at, address, message_id, kind, reason, can_reset)
 SELECT now() - (n % 365) * interval '1 day', 'person' || n || '@example.com', 'pm-fill-x' || n,

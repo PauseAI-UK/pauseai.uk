@@ -2328,9 +2328,10 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', '${HELLO}'
-     FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i`,
+    `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i RETURNING id, provider)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, '${HELLO}' FROM sent`,
   );
   const id = addDue(flowDatabase, "Leafleting on Sunday", staffEmail());
   await runSending(request);
@@ -2805,9 +2806,10 @@ test("A broadcast's times, changed too late", async ({ page, request, flowDataba
   // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', '${HELLO}'
-     FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i`,
+    `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i RETURNING id, provider)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, '${HELLO}' FROM sent`,
   );
   const id = addDue(flowDatabase, "Stall on Saturday", staffEmail());
   await runSending(request);

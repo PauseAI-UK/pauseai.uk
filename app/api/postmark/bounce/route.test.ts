@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestLetter,
+  addTestMp,
+  describeWithDatabase,
+  useTestDatabase,
+  addEmailSends,
+} from "@/tests/database";
 import { webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
 import { serverProblems } from "@/lib/server/copy";
@@ -29,7 +36,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records a bounce on the letter, and blocks the address", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: id,
       address: "test-mp@parliament.example",
@@ -97,7 +104,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records an automatic reply to our bounce address on the letter, once, without marking it bounced", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: id,
       address: "test-mp@parliament.example",

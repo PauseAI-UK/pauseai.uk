@@ -256,7 +256,7 @@ async function isPoliticians(address: string): Promise<boolean> {
 async function isOffice(letterId: number, address: string): Promise<boolean> {
   if (onParliamentDomain(address)) return true;
   const [letter] = await query<{ mp: number; sent: boolean }>(
-    `SELECT notable_person_id::int AS mp, EXISTS (SELECT 1 FROM email_sends
+    `SELECT notable_person_id::int AS mp, EXISTS (SELECT 1 FROM sends
        WHERE letter_id = $1 AND purpose IN ('letter', 'relay') AND address = $2) AS sent
      FROM letters WHERE id = $1`,
     [letterId, address],
@@ -281,10 +281,11 @@ async function chooseLetter(
   const caseRef = /\(Case Ref: ([A-Z0-9]+)\)/i.exec(subject)?.[0] ?? null;
   const [found] = await query<{ letterId: number }>(
     `SELECT letter_id::int AS "letterId" FROM (
-       SELECT letter_id, 1 AS rank FROM email_sends WHERE rfc_message_id = ANY($2)
+       SELECT s.letter_id, 1 AS rank FROM sends s JOIN email_sends e ON e.send_id = s.id WHERE e.rfc_message_id = ANY($2)
        UNION ALL SELECT letter_id, 1 FROM letter_replies WHERE rfc_message_id = ANY($2)
        UNION ALL SELECT letter_id, 1 FROM letter_relays WHERE rfc_message_id = ANY($2)
-       UNION ALL SELECT letter_id, 2 FROM email_sends WHERE sender = $3 AND gmail_thread_id = $4
+       UNION ALL SELECT s.letter_id, 2 FROM sends s JOIN email_sends e ON e.send_id = s.id
+         WHERE e.sender = $3 AND e.gmail_thread_id = $4
        UNION ALL SELECT letter_id, 2 FROM letter_replies WHERE account = $3 AND gmail_thread_id = $4
        UNION ALL SELECT letter_id, 3 FROM letter_replies WHERE $5::text IS NOT NULL AND strpos(lower(subject), lower($5)) > 0
        UNION ALL SELECT id, 4 FROM letters_from_supporters WHERE strpos(lower($6), lower(subject)) > 0
@@ -319,8 +320,9 @@ async function lettersOf(filter: { proxyIds?: number[]; email?: string; politici
 async function letterAnswered(message: GmailMessageHeaders): Promise<ProxiedLetter | undefined> {
   const refs = [...messageIds(message.headers.get("in-reply-to")), ...messageIds(message.headers.get("references"))];
   const [row] = await query<{ id: number }>(
-    `SELECT e.letter_id::int AS id FROM email_sends e JOIN letters_from_supporters s ON s.id = e.letter_id
-     WHERE e.rfc_message_id = ANY($1) AND s.proxy_id IS NOT NULL ORDER BY e.id DESC LIMIT 1`,
+    `SELECT t.letter_id::int AS id FROM sends t JOIN email_sends e ON e.send_id = t.id
+       JOIN letters_from_supporters s ON s.id = t.letter_id
+     WHERE e.rfc_message_id = ANY($1) AND s.proxy_id IS NOT NULL ORDER BY t.id DESC LIMIT 1`,
     [refs],
   );
   if (!row) return undefined;
@@ -419,7 +421,8 @@ async function keep(
 async function isOurs(account: string, message: GmailMessageHeaders): Promise<boolean> {
   const [id] = messageIds(message.headers.get("message-id"));
   const [row] = await query(
-    `SELECT 1 FROM email_sends WHERE sender = $1 AND (rfc_message_id = $2 OR message_id = $3)
+    `SELECT 1 FROM sends s JOIN email_sends e ON e.send_id = s.id
+     WHERE e.sender = $1 AND (e.rfc_message_id = $2 OR s.message_id = $3)
      UNION ALL SELECT 1 FROM letter_replies WHERE account = $1 AND (gmail_message_id = $3 OR rfc_message_id = $2)`,
     [account, id ?? null, message.id],
   );
@@ -445,8 +448,8 @@ async function bounce(
 ) {
   const { addresses, messageId } = readBounce(raw.toString("latin1"));
   const [sent] = await query<{ messageId: string; address: string }>(
-    `SELECT message_id AS "messageId", address FROM email_sends
-     WHERE sender = $1 AND outcome = 'sent' AND rfc_message_id = $2`,
+    `SELECT s.message_id AS "messageId", s.address FROM sends s JOIN email_sends e ON e.send_id = s.id
+     WHERE e.sender = $1 AND s.outcome = 'sent' AND e.rfc_message_id = $2`,
     [account, messageId ?? null],
   );
   const failures = addresses.filter((failed) => failed.address === sent?.address);

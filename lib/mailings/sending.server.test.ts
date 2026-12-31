@@ -361,8 +361,8 @@ describeWithDatabase("sending mailings", () => {
     vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
     await startDueMailings();
     expect(await sendDueLetters({ until: Infinity, gap: 0 })).toMatchObject({ sent: 1, left: 0 });
-    expect(await query("SELECT backend, sender, purpose FROM email_sends")).toEqual([
-      { backend: "gmail", sender: JO, purpose: "mailing" },
+    expect(await query("SELECT sends.provider, sender, purpose FROM sends JOIN email_sends ON send_id = id")).toEqual([
+      { provider: "gmail", sender: JO, purpose: "mailing" },
     ]);
   });
 

@@ -13,6 +13,7 @@ import {
   connectTestGmail,
   describeWithDatabase,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { sentNearSearch } from "./links";
 import type { LetterFilter, LetterTab } from "./list-search";
@@ -139,11 +140,17 @@ describeWithDatabase("recentLetters", () => {
     // What sent it: Airtable, for one copied from it, or the backend of its newest send that went.
     await query("UPDATE letters_from_supporters SET airtable_id = 'rec1', postmark_mailbox = NULL WHERE id = 2");
     const sendOf = { purpose: "letter", letter_id: 1, address: "test-mp@parliament.example" };
-    await addRows(
-      "email_sends",
-      { ...sendOf, at: "2026-10-01T09:00:00Z", message_id: "pm-1", backend: "postmark", sender: null },
-      { ...sendOf, at: "2026-10-02T09:00:00Z", message_id: "gm-1", backend: "gmail", sender: "staff@pauseai.uk" },
-      { ...sendOf, at: "2026-10-03T09:00:00Z", outcome: "failed", message_id: null, backend: "postmark", sender: null },
+    await addEmailSends(
+      { ...sendOf, at: "2026-10-01T09:00:00Z", message_id: "pm-1", provider: "postmark", sender: null },
+      { ...sendOf, at: "2026-10-02T09:00:00Z", message_id: "gm-1", provider: "gmail", sender: "staff@pauseai.uk" },
+      {
+        ...sendOf,
+        at: "2026-10-03T09:00:00Z",
+        outcome: "failed",
+        message_id: null,
+        provider: "postmark",
+        sender: null,
+      },
     );
     expect((await recentLetters()).map((l) => [l.id, l.backend])).toEqual([
       [2, "airtable"],
@@ -305,8 +312,7 @@ describeWithDatabase("a letter for its page", () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane Smith" });
     const toMp = { purpose: "letter", letter_id: id, address: "test-mp@parliament.example" };
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       { ...toMp, at: "2026-10-01T09:00:00Z", message_id: "pm-old" },
       { ...toMp, at: "2026-10-02T09:00:00Z", message_id: "pm-new" },
       { ...toMp, at: "2026-10-03T09:00:00Z", outcome: "failed", message_id: null },
@@ -377,12 +383,12 @@ describeWithDatabase("a letter for its page", () => {
     const doc = JSON.stringify(docFromMarkup("Dear MP"));
     const form = await addTestLetter({ politicianId, sentAt: "2026-06-01T09:00:00Z" });
     await query("UPDATE letters_from_supporters SET letter = $2 WHERE id = $1", [form, doc]);
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: form,
       address: "mp@parliament.uk",
       message_id: "g1",
-      backend: "gmail",
+      provider: "gmail",
       sender: "joseph@pauseai.uk",
       rfc_message_id: "r1@mail.gmail.com",
       imported: true,
@@ -397,7 +403,7 @@ describeWithDatabase("a letter for its page", () => {
       sentAt: "2026-11-01T09:00:00Z",
     });
     await query("UPDATE letters_from_supporters SET letter = $2 WHERE id = $1", [postmark, doc]);
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: postmark,
       address: "mp@parliament.uk",
@@ -432,7 +438,7 @@ describeWithDatabase("a letter for its page", () => {
     deliverToLettersInbox(testMail({ from: "test-mp@parliament.example", to: testProxy("jane.smith") }));
     await readGmail("test");
     const [{ id, rfc, thread }] = await query<{ id: number; rfc: string; thread: string }>(
-      "SELECT letter_id::int AS id, rfc_message_id AS rfc, gmail_thread_id AS thread FROM email_sends WHERE purpose = 'letter'",
+      "SELECT letter_id::int AS id, rfc_message_id AS rfc, gmail_thread_id AS thread FROM sends JOIN email_sends ON send_id = id\n       WHERE purpose = 'letter'",
     );
     const letter = (await getSupporterLetter(id))!;
     expect(letter.gmail).toEqual({ mailbox: LETTERS_INBOX, search: `rfc822msgid:${rfc}` });
@@ -463,9 +469,8 @@ describeWithDatabase("a letter for its page", () => {
     expect((await getSupporterLetter(id))!.gmail).toMatchObject({ mailbox: null });
     vi.stubEnv("LETTERS_INBOX", LETTERS_INBOX);
     // Before it's sent, nothing to find it by.
-    await query(
-      "UPDATE email_sends SET outcome = 'failed', message_id = NULL, rfc_message_id = NULL WHERE purpose = 'letter'",
-    );
+    await query("UPDATE sends SET outcome = 'failed', message_id = NULL WHERE purpose = 'letter'");
+    await query("UPDATE email_sends SET rfc_message_id = NULL FROM sends WHERE send_id = id AND purpose = 'letter'");
     expect((await getSupporterLetter(id))!.gmail).toBeNull();
     vi.unstubAllEnvs();
   });
@@ -528,11 +533,11 @@ describeWithDatabase("a letter for its page", () => {
       return id;
     };
     const send = (id: number, rfc: string | null) =>
-      addRow("email_sends", {
+      addEmailSends({
         letter_id: id,
         address: "mp@example.org",
         message_id: "g-1",
-        backend: "gmail",
+        provider: "gmail",
         sender: "policy@pauseai.uk",
         rfc_message_id: rfc,
         gmail_thread_id: "thread-1",

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, inject, onTestFinished, vi } from "vitest";
 import { MADE_BY_STAFF } from "@/lib/campaign-kinds";
 import { closeDb, query, queryAsOwner } from "@/lib/server/db.server";
-import { insertSql, type Added, type Row, type Table } from "./build";
+import { emailSendSql, insertSql, type Added, type EmailSendRow, type Row, type Table } from "./build";
 import { addToLuma, giveLuma, type FlowLuma } from "@/lib/server/fixtures/flow-luma";
 import { encryptToken } from "@/lib/email/gmail-tokens.server";
 import { copyDatabase, databaseUrl, dropDatabase, freshDatabase } from "@/scripts/fresh-database.mjs";
@@ -138,6 +138,14 @@ export async function addRow<T extends Table>(table: T, row: Row<T>): Promise<Ad
 export async function addRows<T extends Table>(table: T, ...rows: Row<T>[]): Promise<Added<T>[]> {
   if (rows.length === 0) return [];
   return (await query<{ row: Added<T> }>(insertSql(table, rows))).map(({ row }) => row);
+}
+
+/** Adds emails' sends (tests/build.ts, emailSendSql), and returns their rows of sends as added, in order. */
+export async function addEmailSends(...rows: EmailSendRow[]): Promise<Added<"sends">[]> {
+  const added: Added<"sends">[] = [];
+  for (const row of rows)
+    added.push(...(await query<{ row: Added<"sends"> }>(emailSendSql(row))).map(({ row }) => row));
+  return added;
 }
 
 /** What a test's staff member opens: every part but Supporters' and Admin's, which keeps Scheduled jobs. */

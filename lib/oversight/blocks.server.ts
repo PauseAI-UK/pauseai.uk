@@ -37,7 +37,8 @@ const BACKEND = sql.raw(
  * this must keep to. Worked out only to sort by.
  */
 const REFUSED = sql.raw(`CASE WHEN k.channel = 'email'
-  THEN (SELECT count(*) FROM email_sends s WHERE s.address = k.address AND s.outcome = 'refused' AND s.at >= k.at)
+  THEN (SELECT count(*) FROM sends s JOIN email_sends e ON e.send_id = s.id
+        WHERE s.address = k.address AND s.outcome = 'refused' AND s.at >= k.at)
   ELSE (SELECT count(*) FROM broadcast_messages c JOIN whatsapp_unreachable u ON u.number = c.address
         WHERE c.address = k.address AND c.skip_reason = 'not-on-whatsapp' AND c.id IS DISTINCT FROM u.message_id) END`);
 
@@ -106,7 +107,7 @@ export async function listBlocks(
 ): Promise<{ total: number; blocks: Block[] }> {
   const numbers = scope === "others";
   const keys = sql`(SELECT 'email' AS channel, b.address, p.at, p.kind,
-      (SELECT s.purpose FROM email_sends s WHERE s.message_id = p.message_id) AS purpose,
+      (SELECT s.purpose FROM sends s WHERE s.message_id = p.message_id) AS purpose,
       p.gmail_message_id IS NOT NULL AS mailbox
     FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id WHERE ${sql.raw(inScope("b.address", scope))}
     ${numbers ? sql`UNION ALL SELECT 'text', u.number, u.at, 'not-on-whatsapp', 'broadcast', false FROM whatsapp_unreachable u` : sql``}) k`;
