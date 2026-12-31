@@ -223,3 +223,4 @@
 0225_open_letters.sql
 0226_march_freeze.sql
 0227_march_freeze_moved.sql
+0228_supporters_list_refreshed.sql

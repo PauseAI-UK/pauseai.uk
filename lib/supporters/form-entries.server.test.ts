@@ -458,7 +458,7 @@ describeWithDatabase("migrations 0187_address_first_line and 0188_form_entries_a
   });
 });
 
-describeWithDatabase("migration 0227_march_freeze_moved", () => {
+describeWithDatabase("migrations 0227_march_freeze_moved and 0228_supporters_list_refreshed", () => {
   const db = useDatabaseUpTo("0226");
 
   it("moves each organisation's sign-ups to march-freeze, with what each person agreed to unchanged", async () => {
@@ -477,15 +477,23 @@ describeWithDatabase("migration 0227_march_freeze_moved", () => {
     await add("march-2027-04");
     await add("march-2026-11");
     await inOrganisation(ALLIANCE_ORGANISATION, () => add("march-2027-02"));
+    // The list as an import leaves it, with the forms' names in it.
+    const listed = () => query("SELECT DISTINCT unnest(sources) AS form FROM supporters_list ORDER BY form");
+    await linkSupporters();
+    await query("SELECT refresh_supporters_list()");
+    expect(await listed()).toEqual([{ form: "march-2026-11" }, { form: "march-2027-04" }]);
     const before = [await answers(), await inOrganisation(ALLIANCE_ORGANISATION, answers)];
     for (const one of before) expect(one).not.toEqual([]);
     expect(before[0]).not.toEqual(before[1]);
 
-    expect(migrate(db.url, { appliedUpTo: "0226" })).toContain("0227_march_freeze_moved");
+    const applied = migrate(db.url, { appliedUpTo: "0226" });
+    expect(applied).toContain("0227_march_freeze_moved");
+    expect(applied).toContain("0228_supporters_list_refreshed");
 
     expect([await answers(), await inOrganisation(ALLIANCE_ORGANISATION, answers)]).toEqual(before);
     expect(await forms()).toEqual([{ form: "march-2026-11" }, { form: "march-freeze" }]);
     expect(await inOrganisation(ALLIANCE_ORGANISATION, forms)).toEqual([{ form: "march-freeze" }]);
+    expect(await listed()).toEqual([{ form: "march-2026-11" }, { form: "march-freeze" }]);
   });
 });
 
