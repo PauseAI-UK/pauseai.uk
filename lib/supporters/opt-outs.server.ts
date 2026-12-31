@@ -1,3 +1,4 @@
+import type { ProviderOf } from "@/lib/providers";
 import { staffHref } from "@/lib/staff-links";
 import "server-only";
 import { randomUUID } from "node:crypto";
@@ -22,8 +23,8 @@ import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
  * calendar's contacts, or CiviCRM's lists; an email's unsubscribe link, or a
  * mail app's Unsubscribe button; a spam complaint; staff, for a reply or
  * anything else the person told them; the contact preferences page;
- * CiviCRM's suppression check before a broadcast; or WhatsApp
- * (whatsapp-stops.server.ts).
+ * CiviCRM's suppression check before a broadcast; or a text's provider,
+ * by its name: WhatsApp's stops (whatsapp-stops.server.ts).
  */
 export type OptOutSource =
   | "luma-webhook"
@@ -36,7 +37,7 @@ export type OptOutSource =
   | "staff"
   | "preferences"
   | "civicrm-check"
-  | "whatsapp";
+  | ProviderOf<"text">;
 
 export type OptOut = {
   address: string;

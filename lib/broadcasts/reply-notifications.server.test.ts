@@ -1,4 +1,5 @@
-import { FIRST_PROVIDER, type Channel } from "@/lib/providers";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { firstProvider, type Channel } from "@/lib/providers";
 import { afterEach, expect, it, vi } from "vitest";
 import { ADMIN, footed, notifications, toStaff } from "@/tests/notifications";
 import { addRow, addStaff, ALL_BUT_ADMIN, describeWithDatabase, useTestDatabase } from "@/tests/database";
@@ -17,7 +18,7 @@ afterEach(() => vi.unstubAllEnvs());
 /** A broadcast called `title`, by email or text, with one copy sent, which Jo watches: its ID and the copy's. */
 async function broadcast(title: string, channel: Channel = "email"): Promise<{ mailing: number; copy: number }> {
   const { id: mailing } = await addRow("mailings", {
-    provider: FIRST_PROVIDER[channel],
+    provider: firstProvider(PAUSEAI_UK_ORGANISATION, channel)!,
     title,
     channel,
     topic: "newsletter",

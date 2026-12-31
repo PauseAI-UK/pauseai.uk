@@ -1,4 +1,5 @@
 import { providersCopy, type ProviderWords } from "./providers-copy";
+import type { Organisation } from "./organisations";
 
 // Who sends a mailing or a broadcast: its provider, which its row says
 // (mailings.provider), and what each provider is. Postmark and a Gmail send
@@ -134,8 +135,27 @@ export function bounceProvider(readFromMailbox: boolean): ProviderOf<"email"> {
  */
 export const FROM_A_MAILBOX: Provider[] = providersWhere((provider) => provider.bouncesBy === "mailbox");
 
-/** What a new broadcast on each channel is sent by, until its writer chooses another. */
-export const FIRST_PROVIDER = { email: "postmark", text: "whatsapp" } as const satisfies Record<Channel, Provider>;
+/**
+ * What a new broadcast on each channel is sent by for `organisation`, until
+ * its writer chooses another: Postmark for an email, and for a text its
+ * text provider, or null where it sends no texts.
+ */
+export function firstProviders(organisation: Pick<Organisation, "texts">): {
+  email: ProviderOf<"email">;
+  text: ProviderOf<"text"> | null;
+} {
+  return { email: "postmark", text: organisation.texts?.provider ?? null };
+}
+
+/** What a new broadcast on `channel` is sent by for `organisation` (firstProviders). */
+export function firstProvider(organisation: Pick<Organisation, "texts">, channel: Channel): Provider | null {
+  return firstProviders(organisation)[channel];
+}
+
+/** What each text provider does besides: the link that opens a chat with a number by it. */
+export const TEXT_PROVIDERS = {
+  whatsapp: { chatLink: (number: string) => `https://wa.me/${number.replace(/\D/g, "")}` },
+} as const satisfies Record<ProviderOf<"text">, { chatLink(number: string): string }>;
 
 /** Whether `value` is a provider of `channel`'s, as a broadcast's writer may choose. */
 export function isProviderOn(channel: Channel, value: unknown): value is Provider {

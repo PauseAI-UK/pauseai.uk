@@ -1,4 +1,4 @@
-import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
+import { moneyOf, ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { anyListOf, contactStates, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
@@ -17,7 +17,7 @@ import { byChannel, type Channel, type Provider } from "@/lib/providers";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import type { Country } from "@/lib/organisations";
-import { staffDate } from "@/lib/staff-time";
+import { staffDateOfDay } from "@/lib/staff-time";
 import {
   fieldName,
   politicianFields,
@@ -666,23 +666,19 @@ export function textSender(name: string, number: string, country: Country): stri
 }
 
 /**
- * What a text costs when delivered, in pence: a marketing message to the UK,
- * £0.0458 on Meta's GBP rate card effective 1 October 2026, checked 9
- * November 2026 (the rate cards are linked from
- * https://developers.facebook.com/docs/whatsapp/pricing#rate-cards-and-volume-tiers).
- * Meta may change it on the first of any quarter.
+ * What `n` texts cost `organisation`, in words, and the rate it's worked
+ * out at and since when, by its text provider's price (TextSettings in
+ * lib/organisations.ts); null where it sends no texts. An email's few
+ * pennies go unsaid.
  */
-const TEXT_PENCE_EACH = 4.58;
-
-/** When that rate came in, said beside it, as it may have changed since. */
-const TEXT_RATE_FROM = new Date("2026-10-01");
-
-/** What `n` texts cost, in words, and the rate it's worked out at and since when. An email's few pennies go unsaid. */
-export function textCost(n: number, organisation: Organisation): { about: string; rate: string } {
+export function textCost(n: number, organisation: Organisation): { about: string; rate: string } | null {
+  if (!organisation.texts) return null;
+  const { each, since } = organisation.texts;
   const copy = broadcastsCopy.broadcastPages.cost;
+  const money = moneyOf(organisation);
   return {
-    about: copy.text(((n * TEXT_PENCE_EACH) / 100).toFixed(2)),
-    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM, organisation)),
+    about: copy.text(money.symbol, ((n * each) / 100).toFixed(2)),
+    rate: copy.textRate(each, money.part, staffDateOfDay(since, organisation)),
   };
 }
 

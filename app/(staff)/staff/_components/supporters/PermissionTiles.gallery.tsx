@@ -101,13 +101,13 @@ export const permissionTilesGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <p>
-              <ContactLink address="jane.smith@example.com" way="email" country="GB" />
+              <ContactLink address="jane.smith@example.com" way="email" organisation={DEFAULT_ORGANISATION} />
             </p>
             <p>
-              <ContactLink address="+447700900123" way="text" country="GB" />
+              <ContactLink address="+447700900123" way="text" organisation={DEFAULT_ORGANISATION} />
             </p>
             <p>
-              <ContactLink address="+447700900123" way="call" country="GB" />
+              <ContactLink address="+447700900123" way="call" organisation={DEFAULT_ORGANISATION} />
             </p>
           </StaffPage>
         ),

@@ -1,5 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
-import type { Country, Organisation } from "@/lib/organisations";
+import type { Organisation } from "@/lib/organisations";
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import { useId, type ReactNode } from "react";
 import ExternalLink from "../ui/ExternalLink";
 import StaffLink from "../ui/StaffLink";
@@ -126,18 +127,26 @@ export function GoingHelp() {
 }
 
 /**
- * An address or number as a link that contacts them by `way`: to email, to
- * WhatsApp, which is how we text, or, for a call or a number's texts and
- * calls alike, to ring.
+ * An address or number as a link that contacts them by `way`: to email; to
+ * a chat by the organisation's text provider, which is how it texts; or,
+ * for a call, a number's texts and calls alike, or a text where the
+ * organisation sends none, to ring.
  */
-export function ContactLink({ address, way, country }: { address: string; way: Channel | Way; country: Country }) {
+export function ContactLink({
+  address,
+  way,
+  organisation,
+}: {
+  address: string;
+  way: Channel | Way;
+  organisation: Pick<Organisation, "country" | "texts">;
+}) {
   if (way === "email") return <a href={`mailto:${address}`}>{address}</a>;
-  if (way === "text") {
-    return (
-      <ExternalLink href={`https://wa.me/${address.replace(/\D/g, "")}`}>{phoneWords(address, country)}</ExternalLink>
-    );
+  const words = phoneWords(address, organisation.country);
+  if (way === "text" && organisation.texts) {
+    return <ExternalLink href={TEXT_PROVIDERS[organisation.texts.provider].chatLink(address)}>{words}</ExternalLink>;
   }
-  return <a href={`tel:${address}`}>{phoneWords(address, country)}</a>;
+  return <a href={`tel:${address}`}>{words}</a>;
 }
 
 /**
@@ -151,24 +160,24 @@ function Address({
   icon,
   address,
   link,
-  country,
+  organisation,
 }: {
   channel: Channel;
   icon: Channel | Way;
   address: string;
   link: boolean;
-  /** The country whose way a number is written. */
-  country: Country;
+  /** The organisation, whose country writes a number its way, and whose text provider a texted number is linked by. */
+  organisation: Pick<Organisation, "country" | "texts">;
 }) {
   return (
     <span className={styles.address}>
       <ChannelIcon channel={icon} label={copy[channel]} />
       {link ? (
-        <ContactLink address={address} way={icon} country={country} />
+        <ContactLink address={address} way={icon} organisation={organisation} />
       ) : channel === "email" ? (
         address
       ) : (
-        phoneWords(address, country)
+        phoneWords(address, organisation.country)
       )}
     </span>
   );
@@ -244,7 +253,7 @@ function ListRow({
               channel={permission.channel}
               icon={both ? "phone" : permission.way}
               address={permission.address}
-              country={organisation.country}
+              organisation={organisation}
               link={permission.send === "yes"}
             />
             <span className={styles.tags}>
@@ -291,13 +300,7 @@ function LumaRow({ answers, organisation }: { answers: ContactPermission[]; orga
       {answers.map((answer) => (
         <span key={answer.address} className={styles.answer} data-send={answer.send}>
           <span className={styles.line}>
-            <Address
-              channel="email"
-              icon="email"
-              address={answer.address}
-              link={false}
-              country={organisation.country}
-            />
+            <Address channel="email" icon="email" address={answer.address} link={false} organisation={organisation} />
             <span className={styles.tags}>
               <Tag tone={answer.send === "yes" ? "green" : undefined}>
                 {answer.send === "yes" ? copy.luma.on : copy.luma.off}

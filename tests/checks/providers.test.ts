@@ -154,3 +154,61 @@ describe("telling providers and channels apart by name", () => {
     expect(comparisons("lib/supporters/a.ts", code.join("\n"))).toEqual([]);
   });
 });
+
+// Every message the site sends is kept in the send log (sends), so nothing
+// sends one but what keeps it: an email by the sending layer
+// (lib/email/email.server.ts), and a text by handing its send to textSent
+// (lib/broadcasts/whatsapp-texts.server.ts). This fails on a call to an
+// outside service's send anywhere else, outside the services' own modules.
+
+/** Each outside service's sends, and how a call to one is allowed. */
+const SENDS = [
+  {
+    names: /\b(?:sendEmail|sendGmail|sendRawGmail)\(/g,
+    allowed: (file: string) => file === "lib/email/email.server.ts",
+  },
+  { names: /\b(?:sendTemplate|sendText|sendReaction)\(/g, allowed: (_: string, before: string) => HANDED.test(before) },
+];
+
+/** What comes just before a text's send handed to textSent: `textSent(text, () => `. */
+const HANDED = /\btextSent\(\s*\w+,\s*\(\)\s*=>\s*$/;
+
+/** Where the outside services' sends are defined, and faked. */
+const SERVICES = ["lib/server/outside-services/", "lib/server/fixtures/"];
+
+/** Each send in `code` that isn't kept in the send log, as `file:line  code`. */
+function unkeptSends(file: string, code: string): string[] {
+  return SENDS.flatMap(({ names, allowed }) =>
+    [...code.matchAll(names)]
+      .filter((match) => !allowed(file, code.slice(0, match.index)))
+      .map((match) => {
+        const line = code.slice(0, match.index).split("\n").length;
+        return `${file}:${line}  ${code.split("\n")[line - 1].trim()}`;
+      }),
+  );
+}
+
+describe("sending a message", () => {
+  it("goes through what keeps it in the send log", () => {
+    const files = SITE.flatMap(siteFiles).filter((file) => !SERVICES.some((dir) => file.startsWith(dir)));
+    expect(
+      files.flatMap((file) => unkeptSends(file, readFileSync(file, "utf8"))),
+      "Send an email by the sending layer (sendWith in lib/email/email.server.ts), and a text by handing its send " +
+        "to textSent (lib/broadcasts/whatsapp-texts.server.ts), so it's kept in the send log.",
+    ).toEqual([]);
+  });
+
+  it("would spot a send outside them, and leave one handed to textSent", () => {
+    const code = [
+      'await sendEmail({ To: "jane.smith@example.com" });',
+      "await sendText(keys, from, to, words);",
+      "await textSent(text, () => sendText(keys, from, to, words));",
+      "await textSent(text, () =>\n  sendReaction(keys, from, to, id, emoji),\n);",
+    ];
+    expect(unkeptSends("lib/broadcasts/a.ts", code.join("\n")).map((one) => one.split("  ")[0])).toEqual([
+      "lib/broadcasts/a.ts:1",
+      "lib/broadcasts/a.ts:2",
+    ]);
+    expect(unkeptSends("lib/email/email.server.ts", code[0])).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
-import { FIRST_PROVIDER, wentAsOf } from "@/lib/providers";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { firstProvider, wentAsOf } from "@/lib/providers";
 import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import {
@@ -78,7 +79,7 @@ async function tried(outcome: "sent" | "failed" | "refused", minutes: number, im
 /** A broadcast to supporters on `channel`, with `copies` sent `hours` before NOW, `delivered` of them marked so: its ID. */
 async function broadcast(channel: "text" | "email", copies: number, hours: number, delivered = 0): Promise<number> {
   const { id } = await addRow("mailings", {
-    provider: FIRST_PROVIDER[channel],
+    provider: firstProvider(PAUSEAI_UK_ORGANISATION, channel)!,
     title: "",
     channel,
     topic: "newsletter",
@@ -97,7 +98,7 @@ async function broadcast(channel: "text" | "email", copies: number, hours: numbe
        RETURNING id, broadcast_message_id)
      INSERT INTO send_events (send_id, kind, at)
      SELECT s.id, 'delivered', c.sent_at FROM s JOIN c ON c.id = s.broadcast_message_id WHERE c.status = 'delivered'`,
-    [id, copies, ago(hours), delivered, FIRST_PROVIDER[channel]],
+    [id, copies, ago(hours), delivered, firstProvider(PAUSEAI_UK_ORGANISATION, channel)!],
   );
   return id;
 }

@@ -54,13 +54,13 @@ import {
 } from "@/lib/mailings/drafts.server";
 import {
   byProvider,
-  channelSends,
+  sendingProvider,
   COPY_PROVIDERS,
   providerSends,
   textBackend,
   textSenderNumber,
 } from "./providers.server";
-import { byChannel, FIRST_PROVIDER, isProviderOn, type Provider } from "@/lib/providers";
+import { byChannel, isProviderOn, type Provider } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -216,14 +216,15 @@ export async function sweepDraftTemplates(db?: Queryable): Promise<void> {
  * those going to its events (goingChoice),
  * keeping its other filters and the consents it leaves out. To the other channel only while it has no words
  * of its own (hasWords), starting it afresh as one new on that channel is,
- * and only to one the organisation can send by (channelSends()). Says the
+ * and only to one the organisation can send by (sendingProvider()). Says the
  * draft's version it made, for its writer to save at next, or false if it
  * didn't change it.
  */
 export async function changeBroadcastConsent(id: number, value: string, by: string): Promise<number | false> {
   const broadcast = await getWrittenBroadcast(id);
   const terms = choiceTerms(value);
-  if (broadcast?.state !== "draft" || !terms || !(await channelSends(terms.channel))) return false;
+  const provider = terms && (await sendingProvider(terms.channel));
+  if (broadcast?.state !== "draft" || !terms || !provider) return false;
   const moving = terms.channel !== broadcast.channel;
   // Words, as its writer counts them: an approved template chosen, or its own template's words. A template still
   // being written that has only a name isn't words yet.
@@ -256,7 +257,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
       topicColumns(terms)[1],
       toGoing(terms),
       // Moved to the other channel, by what a new one on it goes by.
-      FIRST_PROVIDER[terms.channel],
+      provider,
     ],
   );
   if (moving) {

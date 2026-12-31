@@ -32,7 +32,7 @@ import { afterChoices, type AfterWhat } from "./rolling";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
 import { channelSends, providerSends, textSenderNumber } from "./providers.server";
-import { byChannel, FIRST_PROVIDER, type Provider } from "@/lib/providers";
+import { byChannel, firstProviders, type Provider } from "@/lib/providers";
 import { atOnce, broadcastSender } from "./drafts.server";
 import {
   approvedTemplates,
@@ -389,8 +389,9 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
 export async function newBroadcastPageData(
   me: string,
 ): Promise<{ draft: WrittenBroadcast; data: BroadcastWriterData }> {
-  const from = broadcastSenderOf(await currentOrganisation());
-  const start = { channel: "email", provider: FIRST_PROVIDER.email, sentFrom: from.email } as const;
+  const organisation = await currentOrganisation();
+  const from = broadcastSenderOf(organisation);
+  const start = { channel: "email", provider: firstProviders(organisation).email, sentFrom: from.email } as const;
   const [choices, sender, templates, parts, textNumber, campaigns] = await Promise.all([
     supporterChoices(),
     broadcastSender(start),

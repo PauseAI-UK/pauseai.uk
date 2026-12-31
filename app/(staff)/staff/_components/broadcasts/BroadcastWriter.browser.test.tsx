@@ -1566,7 +1566,7 @@ describe("BroadcastWriter, by text", () => {
     await expect.element(page.getByText(/Hi Jane, the march meets/)).toBeVisible();
     // What they'll cost, and the rate, as it may have changed.
     await expect
-      .element(page.getByText(textCost(exampleBroadcastData.count, PAUSEAI_UK_ORGANISATION).rate))
+      .element(page.getByText(textCost(exampleBroadcastData.count, PAUSEAI_UK_ORGANISATION)!.rate))
       .toBeVisible();
     // What will go names the WhatsApp number it's from, the name under it.
     const send = page.getByLabelText("6Send", { exact: false });

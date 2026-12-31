@@ -266,9 +266,9 @@ export const broadcastsCopy = {
     textBy: "WhatsApp",
     // Send.
     cost: {
-      text: (pounds: string) => `About £${pounds}`,
-      // After it, smaller and grey: the rate it's worked out at, and since when, as it may have changed.
-      textRate: (pence: number, from: string) => `${pence}p each, rate as at ${from}`,
+      text: (symbol: string, amount: string) => `About ${symbol}${amount}`,
+      // After it, smaller and grey: the rate it's worked out at, in a hundredth of the money ("p"), and since when, as it may have changed.
+      textRate: (each: number, part: string, from: string) => `${each}${part} each, rate as at ${from}`,
     },
     schedule: (n: number, channel: Channel) => `Schedule ${counted(n, channel)}`,
     // At the foot of a text on new words: sending them to WhatsApp, and while it reviews them.

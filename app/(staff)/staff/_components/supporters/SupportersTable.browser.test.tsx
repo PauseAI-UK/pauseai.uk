@@ -407,7 +407,7 @@ describe("the supporters list in words: its downloads, cards and filters", () =>
 describe("the supporters list at an organisation without events, letters to MPs, MPs or broadcasts", () => {
   const alliance = WITHOUT_EVENTS;
 
-  it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way", async () => {
+  it("has no column for any of them, nor a line of them in a contact card, and writes a number its country's way, a link to ring it, as it sends no texts", async () => {
     const keys = supporterColumns(supportersSearch({}), alliance).map((c) => c.key);
     expect(keys).toEqual(["name", "place", "badges", "subscriptions", "notes", "first", "active"]);
     const [jane] = exampleSupporterRows;
@@ -427,7 +427,7 @@ describe("the supporters list at an organisation without events, letters to MPs,
     );
     await expect
       .element(page.getByRole("link", { name: "(415) 555-0100" }))
-      .toHaveAttribute("href", "https://wa.me/14155550100");
+      .toHaveAttribute("href", "tel:+14155550100");
   });
 
   it("offers no filter by an event, a campaign or an MP", () => {

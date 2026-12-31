@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import type { Provider } from "@/lib/providers";
 import type { StopReason } from "./statuses";
 import { describe, expect, it, vi } from "vitest";
@@ -315,9 +315,16 @@ describe("an event message's terms", () => {
 it("says what texts cost, and at what rate", () => {
   const cost = broadcastsCopy.broadcastPages.cost;
   expect(textCost(100, PAUSEAI_UK_ORGANISATION)).toEqual({
-    about: cost.text("4.58"),
-    rate: cost.textRate(4.58, "1 Oct 2026"),
+    about: "About £4.58",
+    rate: "4.58p each, rate as at 1 Oct 2026",
   });
+  expect(
+    textCost(100, { ...ALLIANCE_ORGANISATION, texts: { provider: "whatsapp", each: 2.5, since: "2026-07-01" } }),
+  ).toEqual({
+    about: cost.text("$", "2.50"),
+    rate: cost.textRate(2.5, "¢", "Jul 1, 2026"),
+  });
+  expect(textCost(100, ALLIANCE_ORGANISATION)).toBeNull();
 });
 
 describe("a text's sender", () => {

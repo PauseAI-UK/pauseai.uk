@@ -1,4 +1,4 @@
-import { regionsOf, type Country, type Organisation } from "@/lib/organisations";
+import { regionsOf, type Organisation } from "@/lib/organisations";
 import type { ReactNode } from "react";
 import StaffLink from "../ui/StaffLink";
 import { Muted } from "@/components/ui/Text";
@@ -109,19 +109,21 @@ function FoundAddresses({
   states,
   channel,
   s,
-  country,
+  organisation,
 }: {
   states: ContactState[];
   channel: Channel;
   s: SupporterRow;
-  country: Country;
+  organisation: Organisation;
 }) {
   const found = answersFound(states, channel, s);
   return contactsFound(states, channel, s).map((address) => {
     const ways = found.filter((p) => p.address === address && p.send === "yes").map((p) => p.way);
     const way = ways.includes("email") ? "email" : ways.includes("text") ? "text" : ways[0];
-    const words = channel === "email" ? address : phoneWords(address, country);
-    return <div key={address}>{way ? <ContactLink address={address} way={way} country={country} /> : words}</div>;
+    const words = channel === "email" ? address : phoneWords(address, organisation.country);
+    return (
+      <div key={address}>{way ? <ContactLink address={address} way={way} organisation={organisation} /> : words}</div>
+    );
   });
 }
 
@@ -178,14 +180,14 @@ export function supporterColumns(search: SupportersSearch, organisation: Organis
       key: "email",
       label: copy.columns.email,
       text: (s) => contactsFound(states, "email", s).join("; "),
-      cell: (s) => <FoundAddresses states={states} channel="email" s={s} country={organisation.country} />,
+      cell: (s) => <FoundAddresses states={states} channel="email" s={s} organisation={organisation} />,
     },
     states.some((state) => channelOf(state.way) === "phone") && {
       key: "phone",
       label: copy.columns.phone,
       short: true,
       text: (s) => contactsFound(states, "phone", s).join("; "),
-      cell: (s) => <FoundAddresses states={states} channel="phone" s={s} country={organisation.country} />,
+      cell: (s) => <FoundAddresses states={states} channel="phone" s={s} organisation={organisation} />,
     },
     {
       key: "place",

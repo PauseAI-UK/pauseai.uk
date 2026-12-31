@@ -1,5 +1,5 @@
 import "server-only";
-import { channelOf, FIRST_PROVIDER, wentAsOf, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import { channelOf, firstProvider, wentAsOf, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Purpose } from "@/lib/email/purposes";
 import { GMAIL_DAILY_LIMIT, gmailAccount } from "@/lib/email/gmail-accounts.server";
@@ -324,9 +324,19 @@ export function providerSends(provider: Provider): Promise<boolean> {
   return COPY_PROVIDERS[provider].sendsHere();
 }
 
-/** Whether a broadcast on `channel` can be sent for the organisation in hand: by what a new one on it goes by. */
-export function channelSends(channel: Channel): Promise<boolean> {
-  return providerSends(FIRST_PROVIDER[channel]);
+/**
+ * What a new broadcast on `channel` goes by for the organisation in hand
+ * (firstProvider), if it can be sent by it here; null if not, as for a
+ * text where the organisation sends none.
+ */
+export async function sendingProvider(channel: Channel): Promise<Provider | null> {
+  const provider = firstProvider(await currentOrganisation(), channel);
+  return provider !== null && (await providerSends(provider)) ? provider : null;
+}
+
+/** Whether a broadcast on `channel` can be sent for the organisation in hand (sendingProvider). */
+export async function channelSends(channel: Channel): Promise<boolean> {
+  return (await sendingProvider(channel)) !== null;
 }
 
 /** When a refusal came, for a copy refused at its send. */
