@@ -1,8 +1,8 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import type { WrittenText as Written } from "@/lib/broadcasts/text-shown";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import { examplePictureId, examplePlace, exampleVariant } from "./BroadcastWriter.examples";
 import WrittenText from "./WrittenText";
 import { writtenTextGallery } from "./WrittenText.gallery";
@@ -15,6 +15,7 @@ const words = (text: string) => ({
 
 /** Everyone's text has a map and a reply button; the version for those who wrote, a picture and a link button. */
 const written: Written = {
+  provider: "whatsapp",
   body: words("Meet at the square"),
   header: "location",
   place: examplePlace,
@@ -56,7 +57,7 @@ describe("WrittenText", () => {
     expect(everyone.querySelector("img")).toBeNull();
     expect(everyone.textContent).toContain(examplePlace.address);
     expect(everyone.querySelector("li")!.textContent).toBe("I'm coming");
-    expect(everyone.textContent).toContain(TEMPLATE_FOOTER);
+    expect(everyone.textContent).toContain(TEXT_PROVIDERS.whatsapp.stopLine);
     // A heading, not a button.
     expect(container.querySelector("button")).toBeNull();
     // The headings' words are the same, so each version is named for who gets it, as its part's box is in the writer.

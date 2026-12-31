@@ -60,7 +60,7 @@ import {
   textBackend,
   textSenderNumber,
 } from "./providers.server";
-import { byChannel, isProviderOn, type Provider } from "@/lib/providers";
+import { byChannel, isProviderOn, type Provider, TEXT_PROVIDERS } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
 import { orFallback } from "@/lib/server/outside-services/fallback.server";
@@ -85,9 +85,9 @@ import {
   type TextTemplateParts,
   type TextVersion,
 } from "./text-parts";
-import { TEMPLATE_FOOTER, templateText } from "./whatsapp-template";
+import { templateText } from "./whatsapp-template";
 import { broadcastParts, pastTheirDays, supporterAudience } from "./recipients.server";
-import { pictureAddress, pictureOf } from "./text-pictures.server";
+import { pictureOf } from "./text-pictures.server";
 import { config } from "@/lib/server/config.server";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
 import { consentLeftOut } from "@/lib/supporters/contact-permissions";
@@ -917,7 +917,7 @@ type ForApproval = TextTemplateParts & { id: number; metaName: string; pictureId
 async function sendForApproval(template: ForApproval): Promise<TemplateNotTaken | null> {
   const backend = await textBackend();
   if (!backend) return { failed: null };
-  const footer = TEMPLATE_FOOTER;
+  const footer = TEXT_PROVIDERS.whatsapp.stopLine;
   try {
     const picture = template.header === "image" ? (await pictureOf(template.pictureId!))! : undefined;
     const header = picture
@@ -1269,24 +1269,6 @@ export async function sendBroadcastTest(
       );
       return provider.send(message, "mailing-test");
     },
-    text: async (provider) => {
-      // The version they'd get, as sending chooses it (textSender).
-      const version = broadcast.textVersion;
-      const theirs = version && recipient.meets.includes(version.condition) ? version : broadcast;
-      if (theirs.variant?.status !== "approved") return undefined;
-      if (!(await provider.ready(broadcast.sentFrom!))) return undefined;
-      const template = theirs.variant;
-      return provider.send(
-        to,
-        {
-          name: template.metaName ?? template.name!,
-          params: templateParams(template.body, filled),
-          ...(theirs.header === "location" && theirs.place && { place: theirs.place }),
-          ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(site, theirs.pictureId) }),
-        },
-        "mailing-test",
-        null,
-      );
-    },
+    text: (provider) => provider.test(broadcast, filled, to),
   });
 }

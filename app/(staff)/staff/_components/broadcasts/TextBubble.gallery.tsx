@@ -1,8 +1,8 @@
 // TextBubble in the component gallery (app/(sites)/pauseai-uk/(tools)/gallery/), in the staff broadcasts group (app/(sites)/pauseai-uk/(tools)/gallery/_examples/staff-broadcasts.tsx).
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import type { Example } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_components/types";
 import { exampleLinkCard, examplePictureId, examplePlace, exampleWhatsAppWords } from "./BroadcastWriter.examples";
 import TextBubble, { ChatBubble, ChatWall, LinkedText, MessageWords, TextMessage, TextWords } from "./TextBubble";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 
 /** Two reply buttons, and a link button. */
 const replies = [{ text: "I'm coming" }, { text: "Can't make it" }];
@@ -15,7 +15,9 @@ export const textBubbleGallery: Example[] = [
     variants: [
       {
         label: "A text with its footer, folded at five lines",
-        render: () => <TextBubble words={exampleWhatsAppWords} footer={TEMPLATE_FOOTER} time="07:18" />,
+        render: () => (
+          <TextBubble words={exampleWhatsAppWords} footer={TEXT_PROVIDERS.whatsapp.stopLine} time="07:18" />
+        ),
       },
       {
         label: "With no header, the whole card for its link, and its link button",
@@ -24,7 +26,7 @@ export const textBubbleGallery: Example[] = [
             words={exampleWhatsAppWords}
             card={exampleLinkCard}
             buttons={signUp}
-            footer={TEMPLATE_FOOTER}
+            footer={TEXT_PROVIDERS.whatsapp.stopLine}
             time="07:18"
           />
         ),
@@ -37,7 +39,7 @@ export const textBubbleGallery: Example[] = [
             picture={examplePictureId}
             card={exampleLinkCard}
             buttons={signUp}
-            footer={TEMPLATE_FOOTER}
+            footer={TEXT_PROVIDERS.whatsapp.stopLine}
             time="07:18"
           />
         ),
@@ -50,7 +52,7 @@ export const textBubbleGallery: Example[] = [
             place={examplePlace}
             card={exampleLinkCard}
             buttons={replies}
-            footer={TEMPLATE_FOOTER}
+            footer={TEXT_PROVIDERS.whatsapp.stopLine}
             time="07:18"
           />
         ),
@@ -70,7 +72,7 @@ export const textBubbleGallery: Example[] = [
                 words={exampleWhatsAppWords}
                 picture={examplePictureId}
                 card={exampleLinkCard}
-                footer={TEMPLATE_FOOTER}
+                footer={TEXT_PROVIDERS.whatsapp.stopLine}
               />
             </ChatBubble>
           </ChatWall>

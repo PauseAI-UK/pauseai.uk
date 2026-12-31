@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
 import { newNumberLink } from "@/lib/supporters/preference-links.server";
 import { SITE_ACTOR } from "./broadcasts";
-import { stopAnswer } from "./whatsapp-template";
+import { stopAnswer } from "./text-reports.server";
 import { addFollower, addTemplate, variantsOf } from "@/tests/broadcast-fixtures";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { sql, type Row } from "@/tests/build";

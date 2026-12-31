@@ -21,6 +21,8 @@ import {
   textSenderNumber,
   whatsAppKeys,
   forgetNumbers,
+  sendWhatsAppTemplate,
+  textsBy,
 } from "./providers.server";
 
 // Each test sets Meta's answers its own way, so none sees our number as another's Meta said it.
@@ -132,14 +134,16 @@ it("lifts a block only at Postmark, which keeps its own list", () => {
 it("says a text can't go for now, asking nothing of WhatsApp, while it hasn't said our number", async () => {
   vi.stubEnv("DATA_FIXTURES", "");
   vi.stubEnv("WHATSAPP_TOKEN", "");
-  expect(
-    await COPY_PROVIDERS.whatsapp.send("+447700900123", { name: "march_day_1", params: [] }, "broadcast", 1),
-  ).toEqual({
+  expect(await sendWhatsAppTemplate("+447700900123", { name: "march_day_1", params: [] }, "broadcast", 1)).toEqual({
     sent: false,
     why: "later",
     fixNeeded: false,
     detail: "WhatsApp didn't answer",
   });
+  // Nor words of our own, or an emoji.
+  const whatsapp = textsBy("whatsapp");
+  expect(await whatsapp.sendWords("+447700900123", "Hello", "broadcast-answer", null)).toBeUndefined();
+  expect(await whatsapp.react!("+447700900123", "wamid.theirs", "👍", null)).toBeUndefined();
 });
 
 describeWithDatabase("what each provider can send", () => {

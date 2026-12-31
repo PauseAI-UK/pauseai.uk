@@ -1,6 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS, TEXT_PROVIDERS } from "@/lib/providers";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -12,7 +12,6 @@ import { RefusalPlace } from "../ui/ResultForm";
 import { CountGroups, NeedsAndFine } from "../mailings/CopyCounts";
 import { CopyStatus, copyStatus } from "../letters/CopyStatus";
 import { countsOpening } from "../ui/Counts";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import {
   exampleBroadcastEmail,
   exampleBroadcastSent,
@@ -308,7 +307,7 @@ describe("a broadcast's page", () => {
       .element()
       .closest("p")!;
     expect(words.querySelector("[class*=field]")!.textContent).toBe(copy.fieldWords.firstName);
-    await expect.element(page.getByText(TEMPLATE_FOOTER, { exact: true })).toBeVisible();
+    await expect.element(page.getByText(TEXT_PROVIDERS.whatsapp.stopLine, { exact: true })).toBeVisible();
     await expect.element(page.getByText(stateWords.tags["not-sent:unsubscribed"]!)).toBeVisible();
   });
 

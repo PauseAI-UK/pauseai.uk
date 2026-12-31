@@ -62,7 +62,6 @@ import {
 import type { Attachment } from "@/lib/server/outside-services/postmark.server";
 import { type KeptError, keptError, problem } from "@/lib/server/problems.server";
 import type { Reported } from "@/lib/problems";
-import { templateParams } from "./whatsapp-texts.server";
 import { unreachable } from "./unreachable.server";
 import { broadcastProblems } from "./copy";
 import {
@@ -73,8 +72,6 @@ import {
   type StopReason,
   type WaitReason,
 } from "./statuses";
-import type { TextPlace } from "./text-parts";
-import { pictureAddress } from "./text-pictures.server";
 import { copyHasEvent } from "./copy-events";
 
 // Sending broadcasts to supporters, in the send-mailings run every 15 minutes, as
@@ -911,47 +908,17 @@ async function emailSender(broadcast: Sending, provider: EmailProvider, gapOverr
   };
 }
 
-/** A version of a text as it's sent: who it's for, none for its own; its template; and its place. */
-type SentVersion = {
-  condition: string | null;
-  name: string | null;
-  status: string | null;
-  body: unknown;
-  place: TextPlace | null;
-  header: string | null;
-  pictureId: string | null;
-};
-
 /**
- * A text's sender: by its provider, its template filled in for each person, with
- * its place or picture, if its top has one, up to the provider's daily limit; for someone who
- * meets its second version's condition, that version's. A version with a
- * link to write to their MP gives the copy a link token for it, as an
- * email's unsubscribe link does. `template` when a template of the text's isn't approved
- * now, as WhatsApp paused or disabled it, which stops the text.
+ * A text's sender: by its provider, the words each person gets, which its
+ * provider has ready (copies), up to the provider's daily limit. Words with
+ * a link to write to their MP give the copy a link token for it, as an
+ * email's unsubscribe link does. `template` when the provider hasn't its
+ * texts ready, as WhatsApp paused or disabled a template, which stops the
+ * text.
  */
 async function textSender(broadcast: Sending, provider: TextProvider): Promise<CopySender | "template"> {
-  const versions = await query<SentVersion>(
-    `SELECT NULL AS condition, coalesce(d.meta_name, d.name) AS name, d.status, d.body, h.place, d.header,
-       h.picture_id AS "pictureId", 1 AS place_in_order
-     FROM mailings m JOIN whatsapp_templates t ON t.id = m.template_id
-       JOIN whatsapp_template_variants d ON d.id = t.default_variant_id
-       LEFT JOIN broadcast_headers h ON h.mailing_id = m.id AND h.variant = 'default'
-     WHERE m.id = $1
-     UNION ALL
-     SELECT t.condition, coalesce(c.meta_name, c.name), c.status, c.body, h.place, c.header, h.picture_id, 2
-     FROM mailings m JOIN whatsapp_templates t ON t.id = m.template_id
-       JOIN whatsapp_template_variants c ON c.id = t.conditional_variant_id
-       LEFT JOIN broadcast_headers h ON h.mailing_id = m.id AND h.variant = 'conditional'
-     WHERE m.id = $1
-     ORDER BY place_in_order`,
-    [broadcast.id],
-  );
-  if (!versions.length || versions.some((version) => version.status !== "approved")) return "template";
-  const [own, other] = versions;
-  // Its fields are each template's, as WhatsApp has them.
-  const bodies = new Map(versions.map((version) => [version, checkMailingDoc(version.body)!]));
-  const versionFor = (copy: Copy) => (other && copy.mergeValues.meets.includes(other.condition!) ? other : own);
+  const texts = await provider.copies(broadcast.id);
+  if (texts === "not-ready") return "template";
   return {
     gap: provider.gapMs,
     ready: () => provider.ready(broadcast.sentFrom),
@@ -964,27 +931,14 @@ async function textSender(broadcast: Sending, provider: TextProvider): Promise<C
     blocked: (copies, said) => blockedNumbers(broadcast.provider, copies, said),
     send: async (copy) => {
       // Its words can't be made: thrown, as nothing has gone, so it's put back.
-      const version = versionFor(copy);
-      const body = bodies.get(version)!;
-      const fields = fieldsIn(body);
+      const meets = copy.mergeValues.meets;
+      const fields = texts.fieldsOf({ meets });
       const linked = mpLinksAmong(fields).length > 0;
-      const site = await currentSite();
-      const params = templateParams(
-        body,
-        linked ? withWriteLinks(site, copy.mergeValues, await newToken(copy), fields) : copy.mergeValues,
-      );
+      const values = linked
+        ? withWriteLinks(await currentSite(), copy.mergeValues, await newToken(copy), fields)
+        : copy.mergeValues;
       // One whose send breaks off may have gone (textSent): failed, as an email is, never sent twice.
-      return provider.send(
-        copy.address,
-        {
-          name: version.name!,
-          params,
-          ...(version.header === "location" && version.place && { place: version.place }),
-          ...(version.header === "image" && version.pictureId && { picture: pictureAddress(site, version.pictureId) }),
-        },
-        "broadcast",
-        copy.id,
-      );
+      return texts.send({ id: copy.id, address: copy.address, meets }, values);
     },
   };
 }

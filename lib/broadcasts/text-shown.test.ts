@@ -1,8 +1,8 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import { describe, expect, it } from "vitest";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { cardLinks, pictureSource, textShown, type WrittenText } from "./text-shown";
 import type { WhatsAppVariant } from "./written.server";
-import { TEMPLATE_FOOTER } from "./whatsapp-template";
 
 const PICTURE = "00000000-0000-4000-8000-000000000001";
 const PLACE = { name: "Parliament Square", address: "Westminster, London SW1P 3BD", latitude: 51.5, longitude: -0.13 };
@@ -14,6 +14,7 @@ const variant = (footer: string | null) => ({ footer }) as WhatsAppVariant;
 
 /** A text with a map, a link button before a reply button, and words only for some among its own. */
 const written: WrittenText = {
+  provider: "whatsapp",
   body: {
     type: "doc",
     content: [
@@ -44,7 +45,7 @@ describe("textShown", () => {
   it("shows its own parts: its words but those only for some, its map, the site's footer, reply buttons first", () => {
     expect(textShown(written, false)).toEqual({
       blocks: words("Everyone").content,
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
       place: PLACE,
       picture: null,
       buttons: [{ text: "I'm coming" }, { text: "Details", url: "https://pauseai.uk/march" }],
@@ -97,7 +98,7 @@ describe("textShown", () => {
     };
     expect(textShown(both, true)).toEqual({
       blocks: words("You wrote").content,
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
       place: null,
       picture: `/api/text-pictures/${PICTURE}`,
       buttons: [{ text: "Thanks" }],

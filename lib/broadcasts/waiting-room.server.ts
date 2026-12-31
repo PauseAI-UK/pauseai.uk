@@ -1,9 +1,10 @@
 import "server-only";
 import { textBackend, textSenderNumber } from "./providers.server";
-import type { KeptWords } from "./whatsapp-messages";
+import type { KeptWords } from "./text-reports.server";
 import { refused, type FormResult } from "@/lib/form-result";
 import { now } from "@/lib/now";
 import type { PhoneNumber } from "@/lib/phone";
+import type { ProviderOf } from "@/lib/providers";
 import { logChange } from "@/lib/server/audit.server";
 import { query } from "@/lib/server/db.server";
 import { sendText } from "@/lib/server/outside-services/whatsapp.server";
@@ -38,6 +39,9 @@ import { textSent } from "./whatsapp-texts.server";
 // once; the rest wait for staff, who let them in or dismiss them for good.
 // Each message from someone held goes to the check again, with all they've
 // said. Every message both ways is kept, for staff to read as a chat.
+
+/** Who the waiting room's messages go by: WhatsApp alone, as it sends a WhatsApp community's link. */
+const WAITING_ROOM_TEXTS = "whatsapp" satisfies ProviderOf<"text">;
 
 /** Someone in the waiting room, as the staff pages show them, with their chat, oldest first. */
 export type WaitingPerson = {
@@ -150,7 +154,7 @@ async function say(person: Row, words: string, by = SITE_ACTOR): Promise<Said> {
     `SELECT ${THEIRS_AT} AS "theirsAt" FROM waiting_room w WHERE w.id = $1`,
     [person.id],
   );
-  if (!theirsAt || !inWindow(theirsAt)) return { sent: false, reason: "window" };
+  if (!theirsAt || !inWindow(WAITING_ROOM_TEXTS, theirsAt)) return { sent: false, reason: "window" };
   const backend = await textBackend();
   if (!backend) return { sent: false, reason: "failed" };
   const [kept] = await query<{ id: number }>(
@@ -546,7 +550,7 @@ async function withChats(rows: (Row & { supporterId: number | null })[]): Promis
     dealtBy: row.dealtBy,
     toAnswer: row.toAnswer,
     waitsOnThem: row.waitsOnThem,
-    answerable: Boolean(row.theirsAt && inWindow(row.theirsAt)),
+    answerable: Boolean(row.theirsAt && inWindow(WAITING_ROOM_TEXTS, row.theirsAt)),
     supporterId: row.supporterId,
     messages: byPerson.get(row.id)!,
   }));

@@ -266,7 +266,7 @@ SELECT t.name, pg_temp.seed_words(t.words), t.status, t.by,
   CASE WHEN t.status = 'approved' THEN now() - t.ago END, CASE WHEN t.status = 'rejected' THEN now() - t.ago END,
   -- WhatsApp's code for why, which the draft and the email put in words (rejectionWords, lib/broadcasts/broadcasts.ts).
   CASE WHEN t.status = 'rejected' THEN 'PROMOTIONAL' END, now() - t.ago - interval '1 day',
-  -- Its footer as it went to WhatsApp, every text's (TEMPLATE_FOOTER).
+  -- Its footer as it went to WhatsApp, WhatsApp's stop line (stopLine, lib/providers.ts).
   'Reply STOP to stop these texts'
 FROM (VALUES
   ('The march meets at 11:00 at Parliament Square.', 'the march meets at 11:00 at Parliament Square. Look for the orange flags.', 'approved', 'jo@pauseai.uk', interval '10 days'),

@@ -128,3 +128,8 @@ export const WHATSAPP_SHAPES = {
   phone_number_quality_update: ALERT,
   account_update: ALERT,
 } satisfies Record<string, Shape<unknown>>;
+
+/** A number as WhatsApp gives it, its digits alone, in our international format. */
+export function numberOf(waId: string): string {
+  return `+${waId.replace(/\D/g, "")}`;
+}

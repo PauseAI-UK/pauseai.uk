@@ -1,5 +1,5 @@
 import "server-only";
-import { byChannel, type Channel } from "@/lib/providers";
+import { byChannel, isTextProvider, type Channel, type Provider } from "@/lib/providers";
 import { gzipSync } from "node:zlib";
 import { unsubscribeTopics, type Topic, type Way } from "@/lib/supporters/contact-permissions";
 import { inReactionWindow, inWindow, settleEarlier } from "./answers.server";
@@ -113,7 +113,7 @@ export type BroadcastReply = {
   text: string | null;
   /**
    * For a text's that's more than words, what kind of WhatsApp message it
-   * was (KeptWords in whatsapp-messages.ts); null for words alone. A
+   * was (KeptWords in text-reports.server.ts); null for words alone. A
    * reaction's words are its emoji; it's to the message of ours WhatsApp
    * calls `reactionTo`, and they took it back, or put another in its place,
    * at `removedAt`.
@@ -132,11 +132,11 @@ export type BroadcastReply = {
   account: string | null;
   /** Whether its sender has "Do not email", which an answer to them still goes despite, as it answers what they wrote. */
   doNotEmail: boolean;
-  /** Whether it can be answered now: an email's always can; a text's only within a day, as WhatsApp allows. */
+  /** Whether it can be answered now: an email's always can; a text's while its provider takes our words (inWindow). */
   answerable: boolean;
   /**
    * Whether we can put an emoji on it now: a text's that isn't itself a
-   * reaction, within REACTION_DAYS; not one recorded as an opt-out, as an
+   * reaction, while its provider takes emoji (inReactionWindow); not one recorded as an opt-out, as an
    * emoji on someone asking to stop reads as making light of it.
    */
   reactable: boolean;
@@ -145,27 +145,35 @@ export type BroadcastReply = {
 /** The replies to a copy, oldest first: an email's words from the message kept whole, a text's as kept. */
 export async function repliesTo(copyId: number): Promise<BroadcastReply[]> {
   const rows = await query<
-    Omit<BroadcastReply, "text" | "answerable" | "reactable"> & { blobKey: string | null; body: string | null }
+    Omit<BroadcastReply, "text" | "answerable" | "reactable"> & {
+      blobKey: string | null;
+      body: string | null;
+      provider: Provider;
+    }
   >(
-    `SELECT id::int AS id, received_at AS "receivedAt", from_address AS from, subject, automatic, outcome,
-       dealt_by AS "dealtBy", dealt_at AS "dealtAt", blob_key AS "blobKey", body, kind, reaction_to AS "reactionTo",
-       removed_at AS "removedAt",
-       coalesce(provider_message_id, gmail_message_id) AS "providerId", account,
-       EXISTS (SELECT 1 FROM contact_permission('newsletter', 'email', from_address) d WHERE d.reason = 'do-not-email')
+    `SELECT r.id::int AS id, r.received_at AS "receivedAt", r.from_address AS from, r.subject, r.automatic, r.outcome,
+       r.dealt_by AS "dealtBy", r.dealt_at AS "dealtAt", r.blob_key AS "blobKey", r.body, r.kind,
+       r.reaction_to AS "reactionTo", r.removed_at AS "removedAt",
+       coalesce(r.provider_message_id, r.gmail_message_id) AS "providerId", r.account, m.provider,
+       EXISTS (SELECT 1 FROM contact_permission('newsletter', 'email', r.from_address) d WHERE d.reason = 'do-not-email')
          AS "doNotEmail"
-     FROM broadcast_replies WHERE message_id = $1 ORDER BY received_at, id`,
+     FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id JOIN mailings m ON m.id = c.mailing_id
+     WHERE r.message_id = $1 ORDER BY r.received_at, r.id`,
     [copyId],
   );
   return Promise.all(
-    rows.map(async ({ blobKey, body, ...reply }) =>
-      blobKey
-        ? { ...reply, text: (await messageContent(blobKey)).text, answerable: true, reactable: false }
-        : {
+    rows.map(async ({ blobKey, body, provider, ...reply }) =>
+      isTextProvider(provider)
+        ? {
             ...reply,
             text: body,
-            answerable: inWindow(reply.receivedAt),
-            reactable: reply.kind !== "reaction" && reply.outcome !== "opted-out" && inReactionWindow(reply.receivedAt),
-          },
+            answerable: inWindow(provider, reply.receivedAt),
+            reactable:
+              reply.kind !== "reaction" &&
+              reply.outcome !== "opted-out" &&
+              inReactionWindow(provider, reply.receivedAt),
+          }
+        : { ...reply, text: (await messageContent(blobKey!)).text, answerable: true, reactable: false },
     ),
   );
 }

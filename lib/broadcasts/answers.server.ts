@@ -1,7 +1,6 @@
 import "server-only";
 import { sendWithCare, type CarefulSend } from "@/lib/email/send-with-care.server";
 import type { UnsentMessage } from "@/lib/letters/channels.server";
-import { textSent } from "./whatsapp-texts.server";
 import { mailbox } from "@/lib/email/mailbox";
 import { answerSubject } from "@/lib/email-parsing/subjects";
 import { checkDoc, docFromText, isBlank, toHtml, toText, type LetterDoc } from "@/lib/letters/format";
@@ -12,11 +11,11 @@ import { randomUUID } from "node:crypto";
 import { logChange } from "@/lib/server/audit.server";
 import { broadcastProblems } from "./copy";
 import { now } from "@/lib/now";
-import { textBackend } from "./providers.server";
+import { textsBy } from "./providers.server";
+import { isTextProvider, textProvider, type Provider, type ProviderOf } from "@/lib/providers";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { send } from "@/lib/email/sending.server";
-import { sendReaction, sendText } from "@/lib/server/outside-services/whatsapp.server";
-import { REACTION_DAYS, REACTIONS } from "./broadcasts";
+import { REACTIONS } from "./broadcasts";
 import type { AnswerEventKind } from "./statuses";
 import type { AnswerResult } from "@/lib/mailings/answers";
 import { watch } from "@/lib/notifications/watchers.server";
@@ -123,8 +122,9 @@ export async function reactionsTo(copyId: number): Promise<BroadcastReaction[]> 
  * never sent again, and the reply still waits. Sent, it settles the reply
  * as answered, unless it's an opt-out.
  */
-/** A reply to answer, as kept: for an email, the Gmail thread it's in; for a text, when it came. */
+/** A reply to answer, as kept: for an email, the Gmail thread it's in; for a text, when it came; and its copy's provider. */
 type Answering = {
+  provider: Provider;
   broadcastId: number;
   account: string | null;
   to: string;
@@ -134,7 +134,6 @@ type Answering = {
   copyMessageId: string | null;
   fromName: string | null;
   toName: string | null;
-  text: boolean;
   receivedAt: Date;
 };
 
@@ -176,18 +175,19 @@ async function emailAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend
   return result.sent ? { sent: true, gmailId: result.id, rfcMessageId: result.messageId } : result;
 }
 
-/** Sends answer `answerId` to a reply to a text by WhatsApp, as words of our own; undefined where nothing sends texts. */
-async function textAnswer(reply: Answering, doc: LetterDoc, answerId: number): Promise<AnswerSend | undefined> {
-  const backend = await textBackend();
-  if (!backend) return undefined;
-  const text = {
-    purpose: "broadcast-answer",
-    from: backend.number.number,
-    to: reply.to,
-    of: { kind: "answer", id: answerId },
-  } as const;
-  const { result } = await textSent(text, () => sendText(backend.keys, backend.number.id, reply.to, toText(doc)));
-  return result.sent ? { sent: true, gmailId: null } : result;
+/**
+ * Sends answer `answerId` to a reply to a text by its copy's provider, as
+ * words of our own; undefined where it can't send now.
+ */
+async function textAnswer(
+  provider: ProviderOf<"text">,
+  reply: Answering,
+  doc: LetterDoc,
+  answerId: number,
+): Promise<AnswerSend | undefined> {
+  const of = { kind: "answer", id: answerId } as const;
+  const result = await textsBy(provider).sendWords(reply.to, toText(doc), "broadcast-answer", of);
+  return result?.sent ? { sent: true, gmailId: null } : result;
 }
 
 /**
@@ -266,40 +266,42 @@ export async function keepGmailAnswer(
   });
 }
 
-/** How long after someone's last message WhatsApp takes words of our own to them. */
-const REPLY_WINDOW_HOURS = 24;
-
-/** Whether WhatsApp still takes an answer to a reply to a text that came at `receivedAt`: within a day of it. */
-export function inWindow(receivedAt: Date): boolean {
-  return now().getTime() - receivedAt.getTime() < REPLY_WINDOW_HOURS * 60 * 60 * 1000;
+/** Whether `provider` still takes an answer to a text of theirs that came at `receivedAt` (answerHours). */
+export function inWindow(provider: ProviderOf<"text">, receivedAt: Date): boolean {
+  const hours = textProvider(provider).answerHours;
+  return hours === null || now().getTime() - receivedAt.getTime() < hours * 60 * 60 * 1000;
 }
 
-/** Whether WhatsApp still delivers an emoji on a message that came at `receivedAt`: within REACTION_DAYS of it. */
-export function inReactionWindow(receivedAt: Date): boolean {
-  return now().getTime() - receivedAt.getTime() < REACTION_DAYS * 24 * 60 * 60 * 1000;
+/** Whether `provider` still delivers an emoji on a text of theirs that came at `receivedAt` (reactionDays). */
+export function inReactionWindow(provider: ProviderOf<"text">, receivedAt: Date): boolean {
+  const days = textProvider(provider).reactionDays;
+  return days !== null && now().getTime() - receivedAt.getTime() < days * 24 * 60 * 60 * 1000;
 }
 
-/** What became of an emoji put on a reply: sent; or not, as the reply's gone or can't take one, or WhatsApp failed. */
+/** What became of an emoji put on a reply: sent; or not, as the reply's gone or can't take one, or its provider failed. */
 export type ReactionResult = { sent: true } | { sent: false; reason: "gone" | "failed" };
 
 /**
  * Puts staff member `by`'s `emoji`, one of REACTIONS, on reply `replyId`, a
- * person's message to us on WhatsApp, in place of any we put there before;
- * an empty one takes ours away. Only on words or more of theirs, not a
- * reaction, within REACTION_DAYS. Sent, an emoji settles the reply and those
+ * person's text to us, in place of any we put there before; an empty one
+ * takes ours away. Only on words or more of theirs, not a reaction, by a
+ * provider that takes emoji, while it does (inReactionWindow). Sent, an emoji settles the reply and those
  * before it as answered, as an answer does, unless it was an opt-out; taking
  * it away leaves the reply as it is.
  */
 export async function reactToReply(replyId: number, emoji: string, by: string): Promise<ReactionResult> {
   if (emoji !== "" && !(REACTIONS as readonly string[]).includes(emoji)) return { sent: false, reason: "gone" };
-  const [reply] = await query<{ to: string; providerId: string; receivedAt: Date }>(
-    `SELECT from_address AS to, provider_message_id AS "providerId", received_at AS "receivedAt" FROM broadcast_replies
-     WHERE id = $1 AND provider_message_id IS NOT NULL AND kind IS DISTINCT FROM 'reaction' AND NOT automatic`,
+  const [reply] = await query<{ to: string; providerId: string; receivedAt: Date; provider: Provider }>(
+    `SELECT r.from_address AS to, r.provider_message_id AS "providerId", r.received_at AS "receivedAt", m.provider
+     FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id JOIN mailings m ON m.id = c.mailing_id
+     WHERE r.id = $1 AND r.provider_message_id IS NOT NULL AND r.kind IS DISTINCT FROM 'reaction' AND NOT r.automatic`,
     [replyId],
   );
-  if (!reply || !inReactionWindow(reply.receivedAt)) return { sent: false, reason: "gone" };
-  const backend = await textBackend();
-  if (!backend) return { sent: false, reason: "failed" };
+  if (!reply || !isTextProvider(reply.provider) || !inReactionWindow(reply.provider, reply.receivedAt)) {
+    return { sent: false, reason: "gone" };
+  }
+  // A provider that takes emoji has its own react (inReactionWindow is false for one that doesn't).
+  const react = textsBy(reply.provider).react!;
   // An emoji is kept before it goes, so its send is kept with it; one that didn't go is forgotten.
   const [made] = emoji
     ? await query<{ id: number }>(
@@ -308,16 +310,8 @@ export async function reactToReply(replyId: number, emoji: string, by: string): 
         [replyId, randomUUID(), by.toLowerCase(), emoji],
       )
     : [];
-  const text = {
-    purpose: "broadcast-answer",
-    from: backend.number.number,
-    to: reply.to,
-    of: made ? ({ kind: "answer", id: made.id } as const) : null,
-  } as const;
-  const { result } = await textSent(text, () =>
-    sendReaction(backend.keys, backend.number.id, reply.to, reply.providerId, emoji),
-  );
-  if (!result.sent) {
+  const result = await react(reply.to, reply.providerId, emoji, made ? { kind: "answer", id: made.id } : null);
+  if (!result?.sent) {
     if (made) await query("DELETE FROM broadcast_answers WHERE id = $1", [made.id]);
     return { sent: false, reason: "failed" };
   }
@@ -347,16 +341,17 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
   const doc = checkDoc(body);
   if (!doc || isBlank(doc)) return { sent: false, reason: "blank" };
   const [reply] = await query<Answering>(
-    `SELECT m.id::int AS "broadcastId", r.account, r.from_address AS to, r.subject, r.gmail_thread_id AS "threadId",
+    `SELECT m.id::int AS "broadcastId", m.provider, r.account, r.from_address AS to, r.subject, r.gmail_thread_id AS "threadId",
        r.rfc_message_id AS "rfcMessageId", c.rfc_message_id AS "copyMessageId", m.from_name AS "fromName",
        CASE WHEN c.address = r.from_address THEN c.merge_values ->> 'name' END AS "toName",
-       r.provider_message_id IS NOT NULL AS text, r.received_at AS "receivedAt"
+       r.received_at AS "receivedAt"
      FROM broadcast_replies r JOIN broadcast_messages c ON c.id = r.message_id JOIN mailings m ON m.id = c.mailing_id
      WHERE r.id = $1 AND NOT r.automatic`,
     [replyId],
   );
   if (!reply) return { sent: false, reason: "gone" };
-  if (reply.text && !inWindow(reply.receivedAt)) return { sent: false, reason: "window" };
+  const texted = isTextProvider(reply.provider) ? reply.provider : null;
+  if (texted && !inWindow(texted, reply.receivedAt)) return { sent: false, reason: "window" };
   const [answer] = await query<{ id: number }>(
     `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status) VALUES ($1, $2, $3, $4, 'sending')
      ON CONFLICT (org_id, draft_id) DO NOTHING RETURNING id::int AS id`,
@@ -371,7 +366,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
       mayHaveGone: broadcastProblems.answerMayHaveGone({ reply: replyId }),
     },
     send: async (): Promise<CarefulSend<AnswerWent, AnswerResult>> => {
-      const sent = reply.text ? await textAnswer(reply, doc, answer.id) : await emailAnswer(reply, doc);
+      const sent = texted ? await textAnswer(texted, reply, doc, answer.id) : await emailAnswer(reply, doc);
       if (sent?.sent) return { went: sent };
       switch (sent?.why) {
         // Nothing went: gone, so it can be sent again.

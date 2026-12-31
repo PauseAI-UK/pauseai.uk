@@ -1,3 +1,4 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import { SUPPORTER_BADGES } from "@/lib/supporters/supporters";
 import type { TextPlace } from "@/lib/broadcasts/text-parts";
 import type { BroadcastAnswer, BroadcastReaction } from "@/lib/broadcasts/answers.server";
@@ -5,7 +6,6 @@ import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import type { LetterDoc } from "@/lib/letters/format";
 import type { LinkCard } from "@/lib/broadcasts/link-card";
 import type { MailingDoc } from "@/lib/mailings/doc";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { WhatsAppTemplate, WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import type {
   MessageCopy,
@@ -160,7 +160,7 @@ export const exampleVariant = (
   requestedAt: new Date("2026-10-19T10:00:00Z"),
   rejectedAt: null,
   rejectedReason: null,
-  footer: TEMPLATE_FOOTER,
+  footer: TEXT_PROVIDERS.whatsapp.stopLine,
   header: null,
   buttons: [],
   ...more,
@@ -524,7 +524,7 @@ export const exampleMessageCopy: MessageCopy = {
   skipReason: null,
   state: "read",
   why: null,
-  footer: TEMPLATE_FOOTER,
+  footer: TEXT_PROVIDERS.whatsapp.stopLine,
   place: "Leeds",
   sentAt: new Date("2026-11-07T07:18:00Z"),
   providerId: "wamid.example",

@@ -1,6 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
 import { readFileSync } from "node:fs";
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS, TEXT_PROVIDERS } from "@/lib/providers";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -24,7 +24,6 @@ import { holdActions } from "./loading-steps";
 import { hydrated, inView, openBubble, openGroup, reload, showTip, press } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { importPoliticians } from "./politician-steps";
@@ -167,7 +166,7 @@ function addTemplates(database: string) {
       body: hi(words),
       created_by: by,
       approved_at: sql(`'2026-10-01T10:00:00Z'::timestamptz - ${n + 1} * interval '1 day'`),
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
     });
     addRowTo(database, "whatsapp_templates", { name, default_variant_id: variant.id, created_by: by });
   });
@@ -965,7 +964,7 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     approved_at: approved ? sql("now() - interval '1 day'") : null,
     meta_name: "flow_text_1",
     category: approved ? "MARKETING" : null,
-    footer: TEMPLATE_FOOTER,
+    footer: TEXT_PROVIDERS.whatsapp.stopLine,
   });
   const template = addRowTo(database, "whatsapp_templates", {
     name: title,
@@ -1123,7 +1122,7 @@ function addTwoVariants(database: string) {
       body: paragraph({ type: "text", text }),
       created_by: "jo@pauseai.uk",
       approved_at: "2026-10-01T10:00:00Z",
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
     });
   const first = variant(
     "We are flyering on Saturday, for all but those who registered",
@@ -1421,7 +1420,7 @@ function addProtestText(database: string, startedBy?: string): string {
             approved_at: sql("now() - interval '1 hour'"),
             meta_name: metaName,
             category: "MARKETING",
-            footer: TEMPLATE_FOOTER,
+            footer: TEXT_PROVIDERS.whatsapp.stopLine,
           }
         : { status: "draft" }),
       ...row,

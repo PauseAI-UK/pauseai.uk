@@ -1,3 +1,4 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import type { SendEventKind } from "@/lib/email/send-events";
 import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
@@ -21,7 +22,6 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { recordGmail } from "@/tests/gmail-sends";
-import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
   addCopyEvent,
   addFollower,
@@ -1227,12 +1227,12 @@ describeWithDatabase("broadcasts to supporters", () => {
             example: { body_text_named_params: [{ param_name: "first_name", example: "Jane" }] },
           },
           // Saying a reply of stop stops the text's topic, with no button.
-          { type: "FOOTER", text: TEMPLATE_FOOTER },
+          { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine },
         ],
       });
       // Its footer kept as it went, for every page to show.
       expect(await query("SELECT meta_id, footer FROM whatsapp_template_variants")).toEqual([
-        { meta_id: "meta-1", footer: TEMPLATE_FOOTER },
+        { meta_id: "meta-1", footer: TEXT_PROVIDERS.whatsapp.stopLine },
       ]);
     });
 
@@ -1490,7 +1490,7 @@ describeWithDatabase("broadcasts to supporters", () => {
         textVersion: versionOf({ buttons: [{ text: " Coming " }] }),
       });
       expect(await submitTemplate(id, JO)).toBe("submitted");
-      const footer = { type: "FOOTER", text: TEMPLATE_FOOTER };
+      const footer = { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine };
       const body = expect.objectContaining({ type: "BODY" });
       expect(made.map((one) => one.components)).toEqual([
         [body, footer],
@@ -1536,7 +1536,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       expect(await submitTemplate(id, JO)).toBe("submitted");
       const names = made.map((one) => one.name);
       expect(uploads).toEqual([`${names[0]}.png`, `${names[1]}.jpg`]);
-      const footer = { type: "FOOTER", text: TEMPLATE_FOOTER };
+      const footer = { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine };
       const body = expect.objectContaining({ type: "BODY" });
       expect(made.map((one) => one.components)).toEqual([
         [

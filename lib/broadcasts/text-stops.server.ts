@@ -2,25 +2,21 @@ import "server-only";
 import { hasWay, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { recordOptOut, recordSourceResume } from "@/lib/supporters/opt-outs.server";
+import type { ProviderOf } from "@/lib/providers";
 
-// Stops given in WhatsApp, whichever way: its "Offers and announcements"
-// setting, a reply asking to stop, or a text WhatsApp refused as the person
-// had stopped. A reply stops the topics the text it answers went under, the
-// texts its footer means (TEMPLATE_FOOTER); WhatsApp's setting is for the
-// whole number, so it and a refusal stop every text: one opt-out of `all`
-// by text, whatever topics texts go under now or later. Each is an opt-out
-// (source whatsapp), and stays ours, as every stop by text does
-// (civicrm-updates.server.ts). A resume in
-// WhatsApp's setting closes only the stops the setting made, leaving any
-// other in force.
+// Stops given to a text provider, whichever way: a setting of its own, as
+// WhatsApp's "Offers and announcements"; a reply asking to stop; or a text
+// it refused as the person had stopped. A reply stops the topics the text
+// it answers went under, the texts its stop line means (stopLine,
+// lib/providers.ts); a setting is for the whole number, so it and a refusal
+// stop every text: one opt-out of `all` by text, whatever topics texts go
+// under now or later. Each is an opt-out, its source the provider, and
+// stays ours, as every stop by text does (civicrm-updates.server.ts). A
+// resume in the setting closes only the stops the setting made, leaving
+// any other in force.
 
-/** How a stop was given in WhatsApp. */
+/** How a stop was given to a text provider. */
 export type StopKind = "setting" | "reply" | "refused";
-
-/** A number as WhatsApp gives it, its digits alone, in our international format. */
-export function numberOf(waId: string): string {
-  return `+${waId.replace(/\D/g, "")}`;
-}
 
 /** The topics a text goes under: every one. */
 const TEXT_TOPICS = TOPICS.filter((topic) => hasWay(topic, "text"));
@@ -43,15 +39,16 @@ export async function stoppedTopics(kind: StopKind, copyId?: number, db?: Querya
 }
 
 /**
- * Records a stop of texts to `number`, given by `kind`, `ref` being
- * WhatsApp's ID for what said it, so the same stop told twice is kept once,
+ * Records a stop of texts to `number`, given to `provider` by `kind`, `ref`
+ * being the provider's ID for what said it, so the same stop told twice is kept once,
  * and `copyId` the copy it came from, if any, whose history then says
  * Stopped: a reply to a copy stops its topics; anything else, or a copy
  * that doesn't say its topics, every text (`all`), whatever topics a text
  * goes under now or later.
  * Says whether it was new.
  */
-export async function recordWhatsAppStop(
+export async function recordTextStop(
+  provider: ProviderOf<"text">,
   number: string,
   kind: StopKind,
   ref: string,
@@ -59,7 +56,7 @@ export async function recordWhatsAppStop(
   copyId?: number,
   db?: Queryable,
 ): Promise<boolean> {
-  if (!db) return transaction((tx) => recordWhatsAppStop(number, kind, ref, at, copyId, tx));
+  if (!db) return transaction((tx) => recordTextStop(provider, number, kind, ref, at, copyId, tx));
   const lists = (await copyTopics(kind, copyId, db)) ?? (["all"] as const);
   let recorded = false;
   for (const topic of lists) {
@@ -68,7 +65,7 @@ export async function recordWhatsAppStop(
         address: number,
         list: topic,
         way: "text",
-        source: "whatsapp",
+        source: provider,
         sourceRef: `${kind} ${ref} ${topic}`,
         unsubscribedAt: at,
         ...(copyId && { messageId: copyId }),
@@ -87,7 +84,10 @@ export async function recordWhatsAppStop(
   return recorded;
 }
 
-/** Closes the stops WhatsApp's setting made for `number`, as the person turned it back on. Says whether any were open. */
-export function recordWhatsAppResume(number: string, at: Date): Promise<boolean> {
-  return recordSourceResume(number, "whatsapp", "setting ", at);
+/**
+ * Closes the stops `provider`'s setting made for `number`, as the person
+ * turned it back on. Says whether any were open.
+ */
+export function recordTextResume(provider: ProviderOf<"text">, number: string, at: Date): Promise<boolean> {
+  return recordSourceResume(number, provider, "setting ", at);
 }

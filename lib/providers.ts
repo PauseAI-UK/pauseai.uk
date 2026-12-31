@@ -1,5 +1,6 @@
 import { providersCopy, type ProviderWords } from "./providers-copy";
 import type { Organisation } from "./organisations";
+import { emailSettingsCopy } from "./content/email-settings";
 
 // Who sends a mailing or a broadcast: its provider, which its row says
 // (mailings.provider), and what each provider is. Postmark and a Gmail send
@@ -153,13 +154,82 @@ export function firstProvider(organisation: Pick<Organisation, "texts">, channel
 }
 
 /**
- * What each text provider does besides: the link that opens a chat with a
- * number by it, and the outside service whose keys, on the Keys page, it
- * sends with (lib/keys/keys.ts).
+ * What a broadcast's writer offers for a text, by its provider: who gets
+ * which words, as a second version for those who meet one condition; a
+ * picture, or a map, at its top; a card the provider makes of the words'
+ * first link, which the writer pictures; buttons under it; and the most
+ * characters its words can have.
+ */
+export type TextFeatures = {
+  versions: "one-condition";
+  picture: boolean;
+  map: boolean;
+  linkCard: boolean;
+  buttons: boolean;
+  mostCharacters: number;
+};
+
+/**
+ * What each text provider is besides (PROVIDERS): the link that opens a
+ * chat with a number by it; the outside service whose keys, on the Keys
+ * page, it sends with (lib/keys/keys.ts); the line at each text's foot
+ * that says how to stop; how many hours after someone's last message staff
+ * can answer it, null for any time; how many days after someone's message
+ * an emoji we put on it still goes, null where it takes none; how many
+ * months a number it couldn't reach is left before it's tried again; and
+ * what its writer offers.
+ */
+type TextProviderFacts = {
+  chatLink(number: string): string;
+  keys: string;
+  stopLine: string;
+  answerHours: number | null;
+  reactionDays: number | null;
+  unreachableMonths: number;
+  writer: TextFeatures;
+};
+
+/**
+ * Each text provider: WhatsApp, which takes our own words only in the day
+ * after someone's message, and an emoji for 30 days; whose words are a
+ * template of at most 1,024 characters
+ * (https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/components);
+ * and which says a number isn't on WhatsApp, which may change, so it's
+ * tried again after two months.
  */
 export const TEXT_PROVIDERS = {
-  whatsapp: { chatLink: (number: string) => `https://wa.me/${number.replace(/\D/g, "")}`, keys: "whatsapp" },
-} as const satisfies Record<ProviderOf<"text">, { chatLink(number: string): string; keys: string }>;
+  whatsapp: {
+    chatLink: (number: string) => `https://wa.me/${number.replace(/\D/g, "")}`,
+    keys: "whatsapp",
+    stopLine: emailSettingsCopy.textFooter,
+    answerHours: 24,
+    reactionDays: 30,
+    unreachableMonths: 2,
+    writer: {
+      versions: "one-condition",
+      picture: true,
+      map: true,
+      linkCard: true,
+      buttons: true,
+      mostCharacters: 1024,
+    },
+  },
+} as const satisfies Record<ProviderOf<"text">, TextProviderFacts>;
+
+/** What text provider `provider` is (TEXT_PROVIDERS). */
+export function textProvider(provider: ProviderOf<"text">): TextProviderFacts {
+  return TEXT_PROVIDERS[provider];
+}
+
+/** The line at the foot of each text by `provider` that says how to stop; none for an email's. */
+export function stopLineOf(provider: Provider): string | null {
+  return isTextProvider(provider) ? TEXT_PROVIDERS[provider].stopLine : null;
+}
+
+/** Whether `provider` sends texts, so has an entry in TEXT_PROVIDERS. */
+export function isTextProvider(provider: Provider): provider is ProviderOf<"text"> {
+  return channelOf(provider) === "text";
+}
 
 /** Whether `value` is a provider of `channel`'s, as a broadcast's writer may choose. */
 export function isProviderOn(channel: Channel, value: unknown): value is Provider {

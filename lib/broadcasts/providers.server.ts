@@ -1,5 +1,14 @@
 import "server-only";
-import { channelOf, firstProvider, wentAsOf, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import {
+  channelOf,
+  firstProvider,
+  isTextProvider,
+  wentAsOf,
+  type Channel,
+  type Provider,
+  type ProviderOf,
+  type PROVIDERS,
+} from "@/lib/providers";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Purpose } from "@/lib/email/purposes";
 import { GMAIL_DAILY_LIMIT, gmailAccount } from "@/lib/email/gmail-accounts.server";
@@ -13,17 +22,22 @@ import { FIXTURE_KEYS } from "@/lib/server/fixtures/whatsapp";
 import { GMAIL_SEND_GAP_MS } from "@/lib/server/outside-services/gmail.server";
 import {
   businessNumber,
+  sendReaction,
   sendTemplate,
+  sendText,
   type BusinessNumber,
-  type TemplateSend,
   type WhatsAppKeys,
 } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { broadcastProblems } from "./copy";
 import type { BroadcastSkipReason } from "./statuses";
 import { markUnreachable } from "./unreachable.server";
-import { recordWhatsAppStop } from "./whatsapp-stops.server";
+import { recordTextStop } from "./text-stops.server";
 import { textSent } from "./whatsapp-texts.server";
+import type { SendOf } from "@/lib/email/sends.server";
+import type { MailingRecipientValues } from "@/lib/mailings/doc";
+import { whatsAppCopies, whatsAppTest, type SendTemplate, type TextCopies } from "./whatsapp-broadcasts.server";
+import type { WrittenBroadcast } from "./written.server";
 
 // What each provider does (PROVIDERS, lib/providers.ts, says what each is):
 // whether it can send, how many and how fast, sending a broadcast's copy,
@@ -189,7 +203,9 @@ const refusedBy =
         if (copy.said) await saidOf(copy.id, copy.said, copy.at);
         return;
       case "stopped":
-        await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
+        // Only a text provider refuses a copy as the person stopped its texts, which is their stop.
+        if (isTextProvider(provider))
+          await recordTextStop(provider, copy.address, "refused", copy.ref, copy.at, copy.id);
         return skip(copy.id, "unsubscribed");
       case "held":
         // Its broadcast has stopped trying: there's no later for it.
@@ -223,6 +239,19 @@ async function saidOf(id: number, said: Record<string, unknown>, at: Date): Prom
   );
 }
 
+/**
+ * Sends a WhatsApp template, filled in, to `to`, as copy `copyId`, or none
+ * for a test; later, having asked WhatsApp nothing, where it didn't answer
+ * for our number just now (reported), as it may next time.
+ */
+export const sendWhatsAppTemplate: SendTemplate = async (to, template, purpose, copyId) => {
+  const backend = await textBackend();
+  if (!backend) return { sent: false, why: "later", fixNeeded: false, detail: "WhatsApp didn't answer" };
+  const of = copyId === null ? null : ({ kind: "copy", id: copyId } as const);
+  const text = { purpose, from: backend.number.number, to, of };
+  return (await textSent(text, () => sendTemplate(backend.keys, backend.number.id, to, template))).result;
+};
+
 /** What every provider does. */
 type ProviderBase = {
   /** Whether broadcasts by it can be sent for the organisation in hand at all: by WhatsApp only where it has its keys. */
@@ -244,9 +273,22 @@ type ProviderBase = {
 /** A provider of email: it sends a message made for the person. */
 export type EmailProvider = ProviderBase & { send: SendMessage };
 
-/** A provider of texts: it sends a template, filled in for the person, to their number, as copy `copyId`, or none for a test. */
+/**
+ * A provider of texts: it gets a broadcast's texts ready to send, or says
+ * they aren't, as a WhatsApp template not approved; sends a test of a
+ * written broadcast, with the fields of the person it's for, or nothing
+ * where it can't; says our number its texts go from, if it can be had now;
+ * sends words of our own, as `of`, for `purpose`; and puts an emoji on a
+ * text of theirs, by its ID, or takes ours away with none, where it takes
+ * emoji at all. Each send answers undefined where it can't send now,
+ * having asked it nothing. Every send is kept in the send log (textSent).
+ */
 export type TextProvider = ProviderBase & {
-  send(to: string, template: TemplateSend, purpose: Purpose, copyId: number | null): Promise<ChannelResult>;
+  copies(broadcastId: number): Promise<TextCopies | "not-ready">;
+  test(broadcast: WrittenBroadcast, values: MailingRecipientValues, to: string): Promise<ChannelResult | undefined>;
+  ourNumber(): Promise<string | null>;
+  sendWords(to: string, words: string, purpose: Purpose, of: SendOf): Promise<ChannelResult | undefined>;
+  react: ((to: string, messageId: string, emoji: string, of: SendOf) => Promise<ChannelResult | undefined>) | null;
 };
 
 /** What a provider on each channel does. */
@@ -293,16 +335,29 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     // A number not on WhatsApp is kept here (unreachable_numbers), and WhatsApp has no list to lift it from.
     unsuppress: null,
     applyRefusal: refusedBy("whatsapp"),
-    send: async (to, template, purpose, copyId) => {
+    copies: (broadcastId) => whatsAppCopies(broadcastId, sendWhatsAppTemplate),
+    test: (broadcast, values, to) =>
+      whatsAppTest(broadcast, values, to, async () => Boolean(await textBackend()), sendWhatsAppTemplate),
+    ourNumber: textSenderNumber,
+    sendWords: async (to, words, purpose, of) => {
       const backend = await textBackend();
-      // Nothing was asked of WhatsApp, which didn't answer for our number just now (reported): it may next time.
-      if (!backend) return { sent: false, why: "later", fixNeeded: false, detail: "WhatsApp didn't answer" };
-      const of = copyId === null ? null : ({ kind: "copy", id: copyId } as const);
+      if (!backend) return undefined;
       const text = { purpose, from: backend.number.number, to, of };
-      return (await textSent(text, () => sendTemplate(backend.keys, backend.number.id, to, template))).result;
+      return (await textSent(text, () => sendText(backend.keys, backend.number.id, to, words))).result;
+    },
+    react: async (to, messageId, emoji, of) => {
+      const backend = await textBackend();
+      if (!backend) return undefined;
+      const text = { purpose: "broadcast-answer", from: backend.number.number, to, of } as const;
+      return (await textSent(text, () => sendReaction(backend.keys, backend.number.id, to, messageId, emoji))).result;
     },
   },
 };
+
+/** What text provider `provider` does (COPY_PROVIDERS). */
+export function textsBy(provider: ProviderOf<"text">): TextProvider {
+  return COPY_PROVIDERS[provider] as TextProvider;
+}
 
 /**
  * What `provider` does, as the kind its channel has, handed to the one of
