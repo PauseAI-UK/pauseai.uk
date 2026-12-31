@@ -544,6 +544,8 @@ describeWithDatabase("answers to replies to texts", () => {
     await query("UPDATE broadcast_replies SET kind = NULL, reaction_to = NULL WHERE id = $1", [reply]);
     expect(sends).toEqual([]);
     expect(await reactToReply(reply, "👍", JO)).toEqual({ sent: false, reason: "failed" });
+    // Taking ours away, which WhatsApp refuses too, keeps nothing to forget.
+    expect(await reactToReply(reply, "", JO)).toEqual({ sent: false, reason: "failed" });
     vi.stubEnv("WHATSAPP_TOKEN", "");
     expect(await reactToReply(reply, "👍", JO)).toEqual({ sent: false, reason: "failed" });
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);

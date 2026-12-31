@@ -41,13 +41,16 @@ ALTER TABLE sends ALTER COLUMN address DROP NOT NULL;
 
 -- The message it sent, where the site keeps one: a broadcast's copy, our
 -- answer to a reply to one, our message in the WhatsApp waiting room, or a
--- letter. A send of a message erased goes with it.
+-- letter. A send outlives its message, so one that failed, whose message
+-- is forgotten, stays in the log.
 ALTER TABLE waiting_room_messages ADD UNIQUE (id, org_id);
 ALTER TABLE sends
   ADD COLUMN broadcast_answer_id bigint,
-  ADD FOREIGN KEY (broadcast_answer_id, org_id) REFERENCES broadcast_answers (id, org_id) ON DELETE CASCADE,
+  ADD FOREIGN KEY (broadcast_answer_id, org_id) REFERENCES broadcast_answers (id, org_id)
+    ON DELETE SET NULL (broadcast_answer_id),
   ADD COLUMN waiting_room_message_id bigint,
-  ADD FOREIGN KEY (waiting_room_message_id, org_id) REFERENCES waiting_room_messages (id, org_id) ON DELETE CASCADE,
+  ADD FOREIGN KEY (waiting_room_message_id, org_id) REFERENCES waiting_room_messages (id, org_id)
+    ON DELETE SET NULL (waiting_room_message_id),
   ADD CONSTRAINT sends_one_message
     CHECK (num_nonnulls(broadcast_message_id, broadcast_answer_id, waiting_room_message_id, letter_id) <= 1);
 CREATE INDEX sends_broadcast_message ON sends (broadcast_message_id) WHERE broadcast_message_id IS NOT NULL;

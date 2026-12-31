@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { query } from "@/lib/server/db.server";
+import { newNumberLink } from "@/lib/supporters/preference-links.server";
 import { SITE_ACTOR } from "./broadcasts";
 import { stopAnswer } from "./whatsapp-template";
 import { addFollower, addTemplate, variantsOf } from "@/tests/broadcast-fixtures";
@@ -15,6 +16,12 @@ import { WHATSAPP_SHAPES } from "./whatsapp-payloads.server";
 import { whatsAppApplied, whatsAppChanges, whatsAppHandlers } from "./whatsapp-webhooks.server";
 import { webhookRoute, WHOSE_ADDRESS } from "@/lib/server/webhook-route.server";
 import { broadcastProblems, broadcastsCopy } from "./copy";
+
+// The link a stop's answer gives, which a test has fail once to stand for anything in its answer that breaks.
+vi.mock("@/lib/supporters/preference-links.server", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/supporters/preference-links.server")>();
+  return { ...real, newNumberLink: vi.fn(real.newNumberLink) };
+});
 
 /** The webhook's route (app/api/whatsapp/route.ts), but for who may call it. */
 const route = webhookRoute({
@@ -536,6 +543,19 @@ describeWithDatabase("WhatsApp's webhook", () => {
     ]);
   });
 
+  it("reports a stop's answer to a number we never texted once, by its send, where its send broke off", async () => {
+    whatsAppTakes();
+    server.use(http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.error()));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await recordWhatsAppWebhook(message({ text: { body: "stop" } }, "447700900999"));
+    expect(error).toHaveBeenCalledWith(
+      broadcastProblems.textNotSent({ purpose: "broadcast-answer" }).what,
+      expect.anything(),
+    );
+    expect(error).not.toHaveBeenCalledWith(broadcastProblems.stopNotAnswered().what);
+    expect(await query("SELECT outcome FROM sends WHERE provider = 'whatsapp'")).toEqual([{ outcome: "failed" }]);
+  });
+
   it("keeps a stop whose answer doesn't go, reporting it, and answers none without WhatsApp's keys", async () => {
     whatsAppTakes(true);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -548,6 +568,16 @@ describeWithDatabase("WhatsApp's webhook", () => {
     vi.unstubAllEnvs();
     await recordWhatsAppWebhook(message({ id: "wamid.in-2", text: { body: "stop" } }, "447700900124"));
     expect(error).not.toHaveBeenCalled();
+  });
+
+  it("keeps a stop whose answer breaks, reporting why", async () => {
+    whatsAppTakes();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await sentCopy();
+    vi.mocked(newNumberLink).mockRejectedValueOnce(new Error("No link"));
+    await recordWhatsAppWebhook(message({ text: { body: "stop" }, context: { id: "wamid.out-1" } }));
+    expect(await stops()).toEqual(["reply"]);
+    expect(error).toHaveBeenCalledWith(broadcastProblems.stopNotAnswered().what, expect.anything());
   });
 
   it("keeps any other button pressed, or words that aren't a stop, as a reply", async () => {

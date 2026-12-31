@@ -12,6 +12,7 @@ import { docFromText } from "@/lib/letters/format";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { createBroadcastDraft } from "./new-draft.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
+import { broadcastProblems } from "./copy";
 import { emailCopy } from "@/lib/email/copy";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { countWaitingRoom, REMIND_HOURS, toCheck, waitingRoomWaits } from "./waiting-room-count.server";
@@ -390,6 +391,17 @@ describeWithDatabase("the waiting room", () => {
     server.use(http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.json({ messages: [] })));
     await receiveWaitingRoomMessage(from(JOIN));
     expect(console.error).toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 0 }).what);
+  });
+
+  it("reports a message whose send broke off once, by its send, as it may have gone", async () => {
+    server.use(http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.error()));
+    await receiveWaitingRoomMessage(from(JOIN));
+    expect(console.error).toHaveBeenCalledWith(
+      broadcastProblems.textNotSent({ purpose: "waiting-room" }).what,
+      expect.anything(),
+    );
+    expect(console.error).not.toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 0 }).what);
+    expect(await query("SELECT outcome FROM sends")).toEqual([{ outcome: "failed" }]);
   });
 
   it("sends no link to someone who asks again once there's none to send", async () => {

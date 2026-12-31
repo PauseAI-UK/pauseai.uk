@@ -6901,7 +6901,7 @@ ALTER TABLE ONLY public.send_events
 --
 
 ALTER TABLE ONLY public.sends
-    ADD CONSTRAINT sends_broadcast_answer_id_org_id_fkey FOREIGN KEY (broadcast_answer_id, org_id) REFERENCES public.broadcast_answers(id, org_id) ON DELETE CASCADE;
+    ADD CONSTRAINT sends_broadcast_answer_id_org_id_fkey FOREIGN KEY (broadcast_answer_id, org_id) REFERENCES public.broadcast_answers(id, org_id) ON DELETE SET NULL (broadcast_answer_id);
 
 --
 -- Name: sends sends_broadcast_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6929,7 +6929,7 @@ ALTER TABLE ONLY public.sends
 --
 
 ALTER TABLE ONLY public.sends
-    ADD CONSTRAINT sends_waiting_room_message_id_org_id_fkey FOREIGN KEY (waiting_room_message_id, org_id) REFERENCES public.waiting_room_messages(id, org_id) ON DELETE CASCADE;
+    ADD CONSTRAINT sends_waiting_room_message_id_org_id_fkey FOREIGN KEY (waiting_room_message_id, org_id) REFERENCES public.waiting_room_messages(id, org_id) ON DELETE SET NULL (waiting_room_message_id);
 
 --
 -- Name: signup_upload_entries signup_upload_entries_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

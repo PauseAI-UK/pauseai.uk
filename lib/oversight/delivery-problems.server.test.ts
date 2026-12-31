@@ -148,6 +148,19 @@ describeWithDatabase("handleDeliveryProblem", () => {
     ]);
   });
 
+  it("adds a bounce to a broadcast's send whose copy has been deleted, with no copy to mark", async () => {
+    postmark();
+    await addEmailSends({ purpose: "broadcast", address: "p1@example.com", message_id: "pm-1" });
+    await handleDeliveryProblem({
+      messageId: "pm-1",
+      reason: "Nope",
+      canReset: true,
+      address: "p1@example.com",
+      kind: "hard",
+    });
+    expect(await query("SELECT kind FROM send_events")).toEqual([{ kind: "bounced" }]);
+  });
+
   it("says nothing of an address blocked that isn't a politician's in office", async () => {
     await sentEmail("forwarded-reply");
     const sent = postmark();
