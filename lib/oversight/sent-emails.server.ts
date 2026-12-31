@@ -5,7 +5,9 @@ import type { SortSpec } from "@/lib/staff-sort";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 import type { Purpose } from "@/lib/email/email.server";
-import { FROM_A_MAILBOX, sqlList, type Provider } from "@/lib/providers";
+import { byChannel, channelOf, FROM_A_MAILBOX, sqlList, type Provider } from "@/lib/providers";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import { phoneWords } from "@/lib/phone";
 import type { SendOutcome } from "@/lib/email/send-outcomes";
 
 // The send log, for the admins' list of every email and text the site has
@@ -143,5 +145,14 @@ export async function listSentEmails({
     ),
     query<{ total: number }>(sql`SELECT count(*)::int AS total FROM ${sql.raw(FROM_SENDS)} ${where}`),
   ]);
-  return { emails, total, page, pageSize: PAGE_SIZE, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  // A text's numbers, written the organisation's country's way.
+  const { country } = await currentOrganisation();
+  const number = (address: string | null) => address && phoneWords(address, country);
+  const written = emails.map((e) =>
+    byChannel<() => SentEmail>(channelOf(e.provider), {
+      email: () => e,
+      text: () => ({ ...e, address: number(e.address), fromAddress: number(e.fromAddress) }),
+    })(),
+  );
+  return { emails: written, total, page, pageSize: PAGE_SIZE, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }

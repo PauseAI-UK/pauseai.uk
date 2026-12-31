@@ -241,7 +241,7 @@ describeWithDatabase("the sent emails", () => {
     expect((await sorted("from", "asc"))[0]).toBe("d@example.com");
   });
 
-  it("lists a text beside the emails, from our number, with no subject, and an erased copy's with no address", async () => {
+  it("lists a text beside the emails, from our number, its numbers written the country's way, with no subject, and an erased copy's with no address", async () => {
     await addRows(
       "sends",
       {
@@ -275,8 +275,8 @@ describeWithDatabase("the sent emails", () => {
     expect(total).toBe(3);
     expect(emails.map((e) => [e.purpose, e.provider, e.address, e.fromAddress, e.subject, e.imported])).toEqual([
       ["staff-alert", "postmark", "jo@pauseai.uk", null, null, false],
-      ["broadcast", "whatsapp", "+447700900123", "+447700900000", null, false],
-      ["waiting-room", "whatsapp", null, "+447700900000", null, false],
+      ["broadcast", "whatsapp", "07700 900123", "07700 900000", null, false],
+      ["waiting-room", "whatsapp", null, "07700 900000", null, false],
     ]);
     expect((await listSentEmails({ provider: ["whatsapp"] })).total).toBe(2);
     expect((await listSentEmails({ search: "0900123" })).emails.map((e) => e.purpose)).toEqual(["broadcast"]);

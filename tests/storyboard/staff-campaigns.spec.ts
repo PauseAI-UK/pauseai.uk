@@ -403,21 +403,36 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
   await frame(page, "Those who declined, in office or not");
 });
 
-test("Sent emails", async ({ page, flowDatabase }) => {
+test("Sent messages", async ({ page, flowDatabase }) => {
   opensClosedPages();
-  story("Sent emails lists every email the site has sent: what it was, who it was to and from, and how it went.");
+  story(
+    "Sent messages lists every email and text the site has sent: what it was, who it was to and from, by which provider, and how it went.",
+  );
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 42));
+  addRowTo(flowDatabase, "sends", {
+    purpose: "waiting-room",
+    provider: "whatsapp",
+    went_as: "whatsapp",
+    from_address: "+447700900000",
+    address: "+447700900123",
+    outcome: "sent",
+    message_id: "wamid.sent-messages",
+  });
   await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}${staffHref.sentEmails}`);
   await expect(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();
-  await frame(page, "The sent emails");
+  await frame(page, "The sent messages");
 
-  story("Staff can search by address or subject, and filter by kind.");
+  story("Staff can search by address, number or subject, and filter by kind or provider.");
   await addFilter(page, oversightCopy.sentEmails.filters.purpose, oversightCopy.sentEmails.purposes.letter);
   await expect(page).toHaveURL(/purpose=letter/);
   await frame(page, "Only letters");
+  await page.goto(`${BASE}${staffHref.sentEmails}`);
+  await addFilter(page, oversightCopy.sentEmails.filters.provider, oversightCopy.sentEmails.providers.whatsapp);
+  await expect(page).toHaveURL(/provider=whatsapp/);
+  await frame(page, "Only texts by WhatsApp");
 
-  story("Only those with Sent emails ticked can open it.");
+  story("Only those with Sent messages ticked can open it.");
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}${staffHref.sentEmails}`);
   await expectClosed(page, "admin/sent-emails");
