@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import type { Row } from "@/tests/build";
 import { server } from "@/tests/fixtures/msw";
+import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
+import { inOrganisation } from "@/lib/server/organisation.server";
 import { tagUpcomingEvents } from "./tagging.server";
 import { eventProblems } from "./sent-copy";
 import { publicText } from "@/lib/problems";
@@ -80,6 +82,18 @@ describeWithDatabase("tagging upcoming events", () => {
     expect(await kept("a-oxford")).toEqual({ tags: [], checked: true });
     expect(await kept("b-nowhere")).toEqual({ tags: [], checked: true });
   });
+
+  it("does the same on a calendar whose one tag is staff's to give, for marches", () =>
+    inOrganisation(ALLIANCE_ORGANISATION, async () => {
+      listsTags.mockResolvedValueOnce(["Marches"]);
+      const applied = fakeLuma();
+      await addEvent("berlin", { city: "Berlin", name: "Poster making for the Marches" });
+      await addEvent("canvass", { city: "San Francisco" });
+      expect(await tagUpcomingEvents()).toEqual({ tagged: 0, requests: 1, unclear: [] });
+      expect(applied).toEqual([]);
+      expect(await kept("berlin")).toEqual({ tags: [], checked: true });
+      expect(await kept("canvass")).toEqual({ tags: [], checked: true });
+    }));
 
   it("applies a clear event's tags on Luma and keeps them, once", async () => {
     const applied = fakeLuma();

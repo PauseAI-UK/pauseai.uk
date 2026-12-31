@@ -44,7 +44,9 @@ Where they come from:
 
   The import also tags an upcoming event on Luma that has no tags, by what
   its name, city and region clearly say (`lib/events/tags.ts`). Where they
-  don't, whoever deals with events is asked, once.
+  don't, whoever deals with events is asked, once. On March to Freeze
+  AI's calendar it never gives the tag "Marches", which staff give a march
+  once it's ready to be seen.
 
 - **Our forms.** Each form entry is a record ("Form entries", below). Its
   source in the union views is its form, so staff see which form it was. A

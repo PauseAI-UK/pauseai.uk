@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import type { SearchedEvent } from "./staff-events-list.server";
 import {
@@ -361,6 +361,14 @@ describe("eventsByTag", () => {
       ["Big events", ["big"]],
       ["Online", ["online", "scotland-call"]],
       ["No tag", ["untagged"]],
+    ]);
+  });
+
+  it("lists March to Freeze AI's marches after its places", () => {
+    const events = [event("berlin", { tags: ["Marches"] }), event("reno", { tags: ["Reno"] })];
+    expect(titles(eventsByTag(events, ALLIANCE_ORGANISATION.events))).toEqual([
+      ["Reno", ["reno"]],
+      ["Marches", ["berlin"]],
     ]);
   });
 

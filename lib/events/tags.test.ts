@@ -70,6 +70,12 @@ describe("tagsForEvent", () => {
     expect(tagsForEvent(event({ name: "Big events and online things", city: "London" }), TAGS, UK)).toEqual(["London"]);
   });
 
+  it("never gives the tag for marches, and tags an event whose name says it by its place", () => {
+    const [name, tags] = ["Poster making for the Marches", ["Boston", "Marches"]];
+    expect(tagsForEvent(event({ name, city: "Boston" }), tags, ALLIANCE_ORGANISATION.events)).toEqual(["Boston"]);
+    expect(tagsForEvent(event({ name, city: "Berlin" }), tags, ALLIANCE_ORGANISATION.events)).toBeNull();
+  });
+
   it("follows what the organisation's tags mean: with no Online tag of its own, a call isn't clear, and its words for places are its own", () => {
     const alliance = ALLIANCE_ORGANISATION.events;
     expect(tagsForEvent(event({ name: "TuesdayPauseday", locationType: "meet" }), TAGS, alliance)).toBeNull();
