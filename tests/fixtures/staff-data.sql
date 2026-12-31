@@ -1194,7 +1194,7 @@ INSERT INTO postcode_places (postcode, place, region, latitude, longitude, org_i
 -- event on Luma.
 WITH entries AS (
   INSERT INTO form_entries (form, created_at, name, email, phone, postcode, contact_consent, org_id)
-  SELECT 'march-2027-02', now() - e.ago, e.name, e.email, e.phone, e.zip, e.texts, 2
+  SELECT 'march-freeze', now() - e.ago, e.name, e.email, e.phone, e.zip, e.texts, 2
   FROM (VALUES
     ('Dana Treaty', 'dana.treaty@example.com', NULL, '94103', false, interval '20 days'),
     ('Luis Treaty', 'luis.treaty@example.com', NULL, '94612', false, interval '12 days'),

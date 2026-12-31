@@ -221,3 +221,4 @@
 0223_waiting_room_messaged.sql
 0224_form_entry_event_ids.sql
 0225_open_letters.sql
+0226_march_freeze.sql

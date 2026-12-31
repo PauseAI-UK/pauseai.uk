@@ -239,7 +239,7 @@ const US_FREEZE_MARCH = {
   name: "March to Freeze AI",
   path: "/",
   lumaUrl: null,
-  form: "march-2027-02",
+  form: "march-freeze",
   route: null,
   image: `${ALLIANCE_IMAGES}/hero/hero-march.jpg`,
   signup: {
@@ -300,7 +300,7 @@ export const MARCHES = {
     path: MARCH_PATH,
     lumaEventId: "evt-KUmBRhl5Kha9DKj",
     lumaUrl: "https://luma.com/pauseai-march-27",
-    form: "march-2027-04",
+    form: "march-freeze",
     startAt: "2027-03-13T12:00:00Z",
     endAt: "2027-03-13T15:00:00Z",
     timeZone: "Europe/London",
@@ -311,7 +311,7 @@ export const MARCHES = {
     signup: {
       asks: marchFormAsks,
       guard: "honeypot",
-      bulkNotice: "march-2027-04",
+      bulkNotice: "march-freeze",
       goal: "5,000",
     },
     record: null,

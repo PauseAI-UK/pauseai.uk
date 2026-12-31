@@ -803,10 +803,10 @@ describe("SupporterDetails, which march a sign-up was for", () => {
 
   it("names the march's city with what Luma said, and no city for an event that's no march or a form that isn't one's", async () => {
     const entry = {
-      source: "march-2027-02",
+      source: "march-freeze",
       at: new Date("2026-12-30T10:26:00Z"),
       kind: "form-entry" as const,
-      title: "march-2027-02",
+      title: "march-freeze",
       campaignTitle: null,
       detail: null,
       href: null,

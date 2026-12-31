@@ -117,13 +117,13 @@ describe("the marches", () => {
     for (const one of all) expect((one.signup === null) !== (one.record === null)).toBe(true);
   });
 
-  it("gives every march an event of its own, and a form shared only with marches of its organisation that ask the same", () => {
+  // What a yes on a form means is its row of `forms`, one for each organisation that has it, so marches of two
+  // organisations can share a form and ask different things.
+  it("gives every march an event of its own, and has an organisation's marches that share a form ask the same", () => {
     expect(new Set(all.map((one) => one.lumaEventId)).size).toBe(all.length);
     for (const one of all)
-      for (const other of all.filter(({ form }) => form === one.form)) {
-        expect(other.organisation).toBe(one.organisation);
+      for (const other of all.filter((o) => o.form === one.form && o.organisation === one.organisation))
         expect(other.signup).toEqual(one.signup);
-      }
   });
 
   it("finds the march a Luma event is", () => {

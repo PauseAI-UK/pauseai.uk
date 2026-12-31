@@ -73,7 +73,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   it("finds a town in the list of postal codes, by its name and its state, for an organisation whose places aren't looked up", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       const entry = (email: string, city: string) =>
-        addRow("form_entries", { form: "march-2027-02", email, name: email, city });
+        addRow("form_entries", { form: "march-freeze", email, name: email, city });
       await entry("jane@example.com", "Lexington, Kentucky");
       await entry("sam@example.com", " austin, tx ");
       // Which Springfield isn't said, Texas has no Nowhere, and Narnia is no state.
@@ -117,7 +117,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
         "g@example.com": "Lexington, KY, Massachusetts",
       };
       for (const [email, city] of Object.entries(towns)) {
-        await addRow("form_entries", { form: "march-2027-02", email, name: email, city });
+        await addRow("form_entries", { form: "march-freeze", email, name: email, city });
       }
       await linkSupporters();
       const code = (postcode: string, place: string, region: string) =>
@@ -144,7 +144,7 @@ describeWithDatabase("lookUpPlaces and supporter_place", () => {
   it("looks up nothing for an organisation whose country's places it doesn't, keeping its own list's", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
       await addRow("form_entries", {
-        form: "march-2027-02",
+        form: "march-freeze",
         email: "jane@example.com",
         name: "Jane Smith",
         postcode: "94103",

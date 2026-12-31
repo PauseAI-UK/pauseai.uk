@@ -19,13 +19,13 @@ import { WITH_BROADCASTS } from "@/tests/organisations";
 
 it("counts a sign-up for any march as signing up for a march", () => {
   expect(signedUpForMarch(["luma", "march-2026-11"])).toBe(true);
-  expect(signedUpForMarch(["march-2027-04"])).toBe(true);
+  expect(signedUpForMarch(["march-freeze"])).toBe(true);
   expect(signedUpForMarch(["luma", "paper-signup"])).toBe(false);
   expect(signedUpForMarch([])).toBe(false);
   // Asking to be told of a march nearby is no sign-up for one, and is told apart.
   expect(signedUpForMarch(["march-interest"])).toBe(false);
   expect(wantsMarchNearby(["luma", "march-interest"])).toBe(true);
-  expect(wantsMarchNearby(["march-2027-04"])).toBe(false);
+  expect(wantsMarchNearby(["march-freeze"])).toBe(false);
 });
 
 it("gives a registration's status with a capital, or registered when approved or unknown", () => {
@@ -70,7 +70,7 @@ it("shows of an organisation's other parts only those it has", () => {
 
 it("gives an organisation's supporters the activities whose job it runs, whose part it has, or one of whose forms it has", () => {
   expect(supporterBadgesOf(WITH_BROADCASTS, [])).toEqual(["lumaContact", "registered"]);
-  expect(supporterBadgesOf(WITH_BROADCASTS, ["march-2027-02", "bulk-upload"])).toEqual([
+  expect(supporterBadgesOf(WITH_BROADCASTS, ["march-freeze", "bulk-upload"])).toEqual([
     "lumaContact",
     "registered",
     "march",

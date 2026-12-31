@@ -68,7 +68,7 @@ describeWithDatabase("POST /api/march/register", () => {
     });
     expect(await entries()).toEqual([
       {
-        form: "march-2027-04",
+        form: "march-freeze",
         name: "Testy McTestface",
         email: "testy@example.org",
         phone: "+447700900000",

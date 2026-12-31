@@ -220,4 +220,15 @@ describeWithDatabase("the CHECKs that list a column's values", () => {
     const rows = await queryAsOwner<{ form: string }>("SELECT DISTINCT form FROM forms ORDER BY form");
     expect(rows.map((row) => row.form)).toEqual([...FORM_NAMES].sort());
   });
+
+  // So a yes means the same whichever of the names a sign-up for the March to Freeze AI is kept under.
+  it("gives march-freeze's row for each organisation what its older form's says", async () => {
+    const meaning = (forms: string) =>
+      queryAsOwner(
+        `SELECT org_id, to_jsonb(forms) - 'form' AS means FROM forms WHERE (form, org_id) IN (${forms}) ORDER BY org_id`,
+      );
+    const older = await meaning("('march-2027-04', 1), ('march-2027-02', 2)");
+    expect(older).toHaveLength(2);
+    expect(await meaning("('march-freeze', 1), ('march-freeze', 2)")).toEqual(older);
+  });
 });

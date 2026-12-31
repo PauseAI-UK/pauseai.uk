@@ -305,7 +305,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         "{luma,pausecon-london-2027}",
         "{luma}",
         "{march-2026-11}",
-        "{march-2027-02}",
+        "{march-freeze}",
         "{march-interest-city}",
         "{paper-signup}",
         "{pausecon-london-2027}",

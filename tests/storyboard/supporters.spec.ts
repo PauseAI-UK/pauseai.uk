@@ -569,7 +569,7 @@ test("A march sign-up's page", async ({ page, flowDatabase }) => {
   await openEverything(page);
   await expect(page.getByText("LS1 1AA", { exact: true })).toBeVisible();
   // Her email and number in Updates' row, each with its reason.
-  await expect(page.getByText(FORMS["march-2027-04"].yes("16 Oct 2026"), { exact: false })).toHaveCount(2);
+  await expect(page.getByText(FORMS["march-freeze"].yes("16 Oct 2026"), { exact: false })).toHaveCount(2);
   await openHistory(page);
   const history = page.getByRole("list", { name: copy.detail.activityTitle });
   await expect(history.getByText(copy.detail.cameFrom("nl"), { exact: false })).toBeVisible();
@@ -602,13 +602,13 @@ test("A march sign-up's number, without the box", async ({ page, flowDatabase })
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Noor Number");
   const sources = copy.detail.permissions.sources;
   await expect(
-    page.getByText(copy.detail.permissions.reasons["gave-number"]("16 Oct 2026", sources["march-2027-04"]!), {
+    page.getByText(copy.detail.permissions.reasons["gave-number"]("16 Oct 2026", sources["march-freeze"]!), {
       exact: false,
     }),
   ).toBeVisible();
   // Her email and her number, each a no to Updates for the box left unticked.
   await expect(
-    page.getByText(copy.detail.permissions.reasons.declined("16 Oct 2026", sources["march-2027-04"]!), {
+    page.getByText(copy.detail.permissions.reasons.declined("16 Oct 2026", sources["march-freeze"]!), {
       exact: false,
     }),
   ).toHaveCount(2);

@@ -399,53 +399,53 @@ describeWithDatabase("permissionsFor", () => {
 
     // A number given on a march's sign-up, but not November 2026's, which asked for it for the day alone, nor
     // another form's.
-    await formEntry("a@example.com", "march-2027-04", "+447700900023", false, "2026-12-01T00:00:00Z");
+    await formEntry("a@example.com", "march-freeze", "+447700900023", false, "2026-12-01T00:00:00Z");
     await formEntry("m@example.com", "march-2026-11", "+447700900024", false, "2026-11-01T00:00:00Z");
     await formEntry("p@example.com", "paper-signup", "+447700900025", false, "2026-11-01T00:00:00Z");
     expect(await phoneAnswer("+447700900023", "events")).toEqual([
       "yes",
       "gave-number",
       "2026-12-01T00:00:00.000Z",
-      "march-2027-04",
+      "march-freeze",
     ]);
     expect(await phoneAnswer("+447700900024", "events")).toBeUndefined();
     expect(await phoneAnswer("+447700900025", "events")).toBeUndefined();
   });
 
   it("takes the box on the next march's sign-up as on the last's, and its number for texts about events either way", async () => {
-    await formEntry("a@example.com", "march-2027-04", "+447700900040", true, "2026-12-01T00:00:00Z");
-    await formEntry("b@example.com", "march-2027-04", "+447700900041", false, "2026-12-01T00:00:00Z");
+    await formEntry("a@example.com", "march-freeze", "+447700900040", true, "2026-12-01T00:00:00Z");
+    await formEntry("b@example.com", "march-freeze", "+447700900041", false, "2026-12-01T00:00:00Z");
     expect(await phoneAnswer("+447700900040", "newsletter")).toEqual([
       "yes",
       "asked",
       "2026-12-01T00:00:00.000Z",
-      "march-2027-04",
+      "march-freeze",
     ]);
     expect((await phoneAnswer("+447700900041", "newsletter"))?.slice(0, 2)).toEqual(["no", "declined"]);
     expect(await phoneAnswer("+447700900041", "events")).toEqual([
       "yes",
       "gave-number",
       "2026-12-01T00:00:00.000Z",
-      "march-2027-04",
+      "march-freeze",
     ]);
   });
 
   it("emails the newsletter to an address given on a form where giving it is the yes, ticked or not, till they unsubscribe", async () => {
     await inOrganisation(ALLIANCE_ORGANISATION, async () => {
-      await formEntry("jane@example.com", "march-2027-02", "+12025550101", false, "2026-12-01T00:00:00Z");
-      await formEntry("john@example.com", "march-2027-02", null, true, "2026-12-02T00:00:00Z");
+      await formEntry("jane@example.com", "march-freeze", "+12025550101", false, "2026-12-01T00:00:00Z");
+      await formEntry("john@example.com", "march-freeze", null, true, "2026-12-02T00:00:00Z");
       expect(await answer("jane@example.com", "newsletter")).toEqual([
         "yes",
         "gave-email",
         "2026-12-01T00:00:00.000Z",
-        "march-2027-02",
+        "march-freeze",
       ]);
       expect((await answer("john@example.com", "newsletter"))?.slice(0, 2)).toEqual(["yes", "gave-email"]);
       await optOut("jane@example.com", "2026-12-03T00:00:00Z", { list: "newsletter", source: "link" });
       expect((await answer("jane@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "unsubscribed"]);
     });
     // At PauseAI UK, the London 2027 march's address is a yes only with its box ticked.
-    await formEntry("ann@example.com", "march-2027-04", null, false, "2026-12-01T00:00:00Z");
+    await formEntry("ann@example.com", "march-freeze", null, false, "2026-12-01T00:00:00Z");
     expect((await answer("ann@example.com", "newsletter"))?.slice(0, 2)).toEqual(["no", "declined"]);
   });
 

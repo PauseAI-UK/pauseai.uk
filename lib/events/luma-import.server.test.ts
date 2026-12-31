@@ -1039,7 +1039,7 @@ describeWithDatabase("importLuma", () => {
       await importLuma("jo@pauseai.uk");
       // Signed up long ago, before the organisation had a key: registered whenever it was.
       const { id } = await addRow("form_entries", {
-        form: "march-2027-02",
+        form: "march-freeze",
         email: "jane.smith@example.com",
         created_at: sql("now() - interval '30 days'"),
       });

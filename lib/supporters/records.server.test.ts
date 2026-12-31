@@ -902,7 +902,7 @@ describeWithDatabase("listSupporters and getSupporter", () => {
         latitude: 37.7725,
         longitude: -122.4147,
       });
-      await addRow("form_entries", { form: "march-2027-02", email: "sam@example.com", name: "Sam", postcode: "94103" });
+      await addRow("form_entries", { form: "march-freeze", email: "sam@example.com", name: "Sam", postcode: "94103" });
       await linkSupporters();
       await refreshSupportersList();
       const list = (text: string) => listSupporters({ sort: "name", dir: "asc", page: 1, near: { text, miles: 25 } });
