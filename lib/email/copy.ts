@@ -30,7 +30,7 @@ export const emailCopy = {
       soft: "Bounced, for now",
       complaint: "Marked as spam",
       hold: "“On hold” in CiviCRM",
-      "not-on-whatsapp": "Not on WhatsApp",
+      unreachable: "Not on WhatsApp",
     } satisfies Record<ProblemKind | BlockKind, string>,
     // The headings the causes are under in their filter, by what was sent: an email or a text.
     channels: { email: "Email", text: "Text" },

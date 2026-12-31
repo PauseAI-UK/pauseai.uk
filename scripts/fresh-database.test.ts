@@ -449,7 +449,7 @@ describe.skipIf(process.env.NETLIFY === "true")("copying a database", () => {
         "sent ",
         "skipped blocked",
         "skipped no-permission",
-        "skipped not-on-whatsapp",
+        "skipped unreachable",
         "skipped unsubscribed",
       ]);
       expect(

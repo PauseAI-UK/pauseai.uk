@@ -177,27 +177,29 @@ export type RefusedCopy = {
  * then, while its broadcast is sending; anything else fails it. What the
  * provider said of one it couldn't deliver, or failed, is in its history.
  */
-async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> {
-  switch (unsent.why) {
-    case "blocked":
-      return skip(copy.id, "blocked");
-    case "unreachable":
-      await markUnreachable(copy.address, copy.id);
-      await skip(copy.id, "not-on-whatsapp");
-      if (copy.said) await saidOf(copy.id, copy.said, copy.at);
-      return;
-    case "stopped":
-      await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
-      return skip(copy.id, "unsubscribed");
-    case "held":
-      // Its broadcast has stopped trying: there's no later for it.
-      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
-    // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
-    case "later":
-    case "refused":
-      return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
-  }
-}
+const refusedBy =
+  (provider: Provider) =>
+  async (copy: RefusedCopy, unsent: DidNotGo): Promise<void> => {
+    switch (unsent.why) {
+      case "blocked":
+        return skip(copy.id, "blocked");
+      case "unreachable":
+        await markUnreachable(provider, copy.address, copy.id);
+        await skip(copy.id, "unreachable");
+        if (copy.said) await saidOf(copy.id, copy.said, copy.at);
+        return;
+      case "stopped":
+        await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
+        return skip(copy.id, "unsubscribed");
+      case "held":
+        // Its broadcast has stopped trying: there's no later for it.
+        return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
+      // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
+      case "later":
+      case "refused":
+        return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
+    }
+  };
 
 /**
  * Keeps on a copy's newest send that it failed at `at`, with what its
@@ -268,7 +270,7 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     // netlify/functions/run-job-background), about 16,000 an hour in all.
     gapMs: 180,
     unsuppress: unsuppressAtPostmark,
-    applyRefusal,
+    applyRefusal: refusedBy("postmark"),
     send: sendByPostmarkBroadcast,
   },
   gmail: {
@@ -279,7 +281,7 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     gapMs: GMAIL_SEND_GAP_MS,
     // A Gmail keeps no list of its own: its bounces are read from the mailbox, and blocked here alone.
     unsuppress: null,
-    applyRefusal,
+    applyRefusal: refusedBy("gmail"),
     send: sendByGmail,
   },
   whatsapp: {
@@ -288,9 +290,9 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     dailyLimit: async () => (await textBackend())?.number.dailyLimit ?? null,
     remainingToday: async () => textsLeftToday((await textBackend())?.number.dailyLimit ?? null),
     gapMs: 0,
-    // A number not on WhatsApp is kept here (whatsapp_unreachable), and WhatsApp has no list to lift it from.
+    // A number not on WhatsApp is kept here (unreachable_numbers), and WhatsApp has no list to lift it from.
     unsuppress: null,
-    applyRefusal,
+    applyRefusal: refusedBy("whatsapp"),
     send: async (to, template, purpose, copyId) => {
       const backend = await textBackend();
       // Nothing was asked of WhatsApp, which didn't answer for our number just now (reported): it may next time.

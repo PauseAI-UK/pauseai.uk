@@ -78,7 +78,7 @@ export const COPY_SKIP_REASONS = [
   "blocked",
   "unsubscribed",
   "no-permission",
-  "not-on-whatsapp",
+  "unreachable",
   "suppressed",
   "bad-number",
   "not-going",

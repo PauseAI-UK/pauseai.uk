@@ -226,7 +226,7 @@ describeWithDatabase("a refusal of a copy", () => {
     expect(await refused({ why: "blocked" })).toEqual({ status: "skipped", skip: "blocked", held: false, events: [] });
     expect(await refused({ why: "unreachable" })).toMatchObject({
       status: "skipped",
-      skip: "not-on-whatsapp",
+      skip: "unreachable",
       events: [],
     });
     // What WhatsApp said, where it says, is in its history.
@@ -235,7 +235,7 @@ describeWithDatabase("a refusal of a copy", () => {
       status: "skipped",
       events: [["failed", undeliverable]],
     });
-    expect(await query("SELECT count(*)::int AS n FROM whatsapp_unreachable")).toEqual([{ n: 1 }]);
+    expect(await query("SELECT count(*)::int AS n FROM unreachable_numbers")).toEqual([{ n: 1 }]);
     expect(await refused({ why: "stopped" })).toMatchObject({ status: "skipped", skip: "unsubscribed" });
     expect(await query("SELECT source_ref AS ref FROM opt_outs WHERE address = '+447700900123'")).toEqual([
       { ref: "refused wamid.1 all" },

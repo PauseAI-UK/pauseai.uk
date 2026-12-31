@@ -60,6 +60,6 @@ describe("problemSource", () => {
     expect(problemSource({ kind: "hard", foundInGmail: false })).toBe(from.postmark);
     expect(problemSource({ kind: "hard", foundInGmail: true })).toBe(from.gmail);
     expect(problemSource({ kind: "hold", foundInGmail: false })).toBe(from.civicrm);
-    expect(problemSource({ kind: "not-on-whatsapp", foundInGmail: false })).toBe(from.whatsapp);
+    expect(problemSource({ kind: "unreachable", foundInGmail: false })).toBe(from.whatsapp);
   });
 });

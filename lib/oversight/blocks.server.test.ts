@@ -32,10 +32,10 @@ async function refusedText(supporter: number, at: string) {
     supporter_id: supporter,
     address: NUMBER,
     status: "skipped",
-    skip_reason: "not-on-whatsapp",
+    skip_reason: "unreachable",
   });
-  await markUnreachable(NUMBER, id);
-  await query("UPDATE whatsapp_unreachable SET at = $1", [at]);
+  await markUnreachable("whatsapp", NUMBER, id);
+  await query("UPDATE unreachable_numbers SET at = $1", [at]);
   return { id, broadcast };
 }
 
@@ -62,7 +62,7 @@ describeWithDatabase("listBlocks", () => {
     expect(others.blocks[1]).toEqual({
       channel: "text",
       address: NUMBER,
-      kind: "not-on-whatsapp",
+      kind: "unreachable",
       reason: "",
       since: new Date("2026-10-03T10:00:00Z"),
       canReset: true,
@@ -113,7 +113,7 @@ describeWithDatabase("listBlocks", () => {
     await refusedText(jane, "2026-10-05T10:00:00Z");
 
     const found = async (filter: Parameters<typeof listBlocks>[1]) => addresses(await listBlocks("others", filter, 1));
-    expect(await found({ kind: "not-on-whatsapp" })).toEqual([NUMBER]);
+    expect(await found({ kind: "unreachable" })).toEqual([NUMBER]);
     expect(await found({ kind: "complaint" })).toEqual(["mailing@example.org"]);
     expect(await found({ found: "broadcast" })).toEqual([NUMBER, "broadcast@example.org"]);
     expect(await found({ found: "letter" })).toEqual(["letter@example.org"]);
@@ -204,7 +204,7 @@ describeWithDatabase("listBlocks", () => {
       supporter_id: jane,
       address: NUMBER,
       status: "skipped",
-      skip_reason: "not-on-whatsapp",
+      skip_reason: "unreachable",
     });
 
     const { blocks } = await listBlocks("others", {}, 1);

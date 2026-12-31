@@ -46,7 +46,7 @@ type ProviderFacts = {
   /** Whether a copy it took and has said nothing of since (SILENT_MINUTES) is delayed, as it would have said. */
   delayedWhenSilent: boolean;
   /** Where its blocks on an address or number are kept, which stop each later copy to it. */
-  blocks: "email_blocks" | "whatsapp_unreachable";
+  blocks: "email_blocks" | "unreachable_numbers";
   /**
    * What replies to its copies arrive by: an email's, the mailbox they're
    * sent to, read through its Gmail; a text's, WhatsApp's webhook.
@@ -92,7 +92,7 @@ export const PROVIDERS = {
     receipts: { delivered: true, read: true },
     softBounceResolves: false,
     delayedWhenSilent: false,
-    blocks: "whatsapp_unreachable",
+    blocks: "unreachable_numbers",
     repliesVia: "whatsapp",
     bouncesBy: "webhook",
     words: providersCopy.whatsapp,

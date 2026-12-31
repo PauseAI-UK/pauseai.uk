@@ -1,8 +1,10 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
+import type { Provider } from "@/lib/providers";
 
-// The numbers WhatsApp couldn't deliver to (whatsapp_unreachable). Its
+// The numbers a text's provider couldn't deliver to (unreachable_numbers),
+// each kept with the provider: WhatsApp's alone, for now. Its
 // error for that (131026) means the number isn't on WhatsApp, or the person
 // hasn't accepted WhatsApp's latest terms, or their app is too old, without
 // saying which, so a mark lasts UNREACHABLE_MONTHS: the next text after that
@@ -14,20 +16,23 @@ const UNREACHABLE_MONTHS = 2;
 /** Whether the mark `u` still stops texts. */
 const STILL_STOPS = `u.at > now() - make_interval(months => ${UNREACHABLE_MONTHS})`;
 
-/** Marks a number as not on WhatsApp, from the copy that found it, so texts skip it for UNREACHABLE_MONTHS. */
-export async function markUnreachable(number: string, copyId: number): Promise<void> {
+/**
+ * Marks a number as one `provider` can't reach, from the copy that found
+ * it, so its texts skip it for UNREACHABLE_MONTHS.
+ */
+export async function markUnreachable(provider: Provider, number: string, copyId: number): Promise<void> {
   await query(
-    `INSERT INTO whatsapp_unreachable (number, message_id) VALUES ($1, $2)
-     ON CONFLICT (org_id, number) DO UPDATE SET at = now(), message_id = excluded.message_id`,
-    [number, copyId],
+    `INSERT INTO unreachable_numbers (provider, number, message_id) VALUES ($1, $2, $3)
+     ON CONFLICT (provider, number, org_id) DO UPDATE SET at = now(), message_id = excluded.message_id`,
+    [provider, number, copyId],
   );
 }
 
-/** Which of `numbers` texts skip, as WhatsApp couldn't deliver to them in the last UNREACHABLE_MONTHS. */
-export async function unreachable(numbers: string[]): Promise<Set<string>> {
+/** Which of `numbers` texts by `provider` skip, as it couldn't deliver to them in the last UNREACHABLE_MONTHS. */
+export async function unreachable(provider: Provider, numbers: string[]): Promise<Set<string>> {
   const rows = await query<{ number: string }>(
-    `SELECT u.number FROM whatsapp_unreachable u WHERE u.number = ANY($1) AND ${STILL_STOPS}`,
-    [numbers],
+    `SELECT u.number FROM unreachable_numbers u WHERE u.provider = $1 AND u.number = ANY($2) AND ${STILL_STOPS}`,
+    [provider, numbers],
   );
   return new Set(rows.map((row) => row.number));
 }
@@ -58,8 +63,8 @@ export async function numberBlocks(numbers: string[]): Promise<NumberBlock[]> {
               FROM broadcast_messages c LEFT JOIN supporters_list l ON l.id = c.supporter_id
               WHERE c.address = u.number) x) AS supporters,
        (SELECT count(*)::int FROM broadcast_messages c
-        WHERE c.address = u.number AND c.skip_reason = 'not-on-whatsapp' AND c.id IS DISTINCT FROM u.message_id) AS refused
-     FROM whatsapp_unreachable u WHERE u.number = ANY($1)`,
+        WHERE c.address = u.number AND c.skip_reason = 'unreachable' AND c.id IS DISTINCT FROM u.message_id) AS refused
+     FROM unreachable_numbers u WHERE u.number = ANY($1)`,
     [numbers],
   );
 }
@@ -80,7 +85,7 @@ export type NumberRefusal = {
 export async function numberRefusals(numbers: string[]): Promise<NumberRefusal[]> {
   return query<NumberRefusal>(
     `SELECT u.number, u.at, json_build_object('id', c.id, 'broadcast', g.id, 'title', g.title) AS copy
-     FROM whatsapp_unreachable u JOIN broadcast_messages c ON c.id = u.message_id JOIN mailings g ON g.id = c.mailing_id
+     FROM unreachable_numbers u JOIN broadcast_messages c ON c.id = u.message_id JOIN mailings g ON g.id = c.mailing_id
      WHERE u.number = ANY($1)`,
     [numbers],
   );
@@ -94,7 +99,7 @@ export async function numberRefusals(numbers: string[]): Promise<NumberRefusal[]
 export async function forgetUnreachable(number: string, staff: string, note: string): Promise<boolean> {
   if (!note.trim()) return false;
   return transaction(async (db) => {
-    const deleted = await query("DELETE FROM whatsapp_unreachable WHERE number = $1 RETURNING number", [number], db);
+    const deleted = await query("DELETE FROM unreachable_numbers WHERE number = $1 RETURNING number", [number], db);
     if (deleted.length) await logChange(staff, "unblock address", { address: number, note }, db);
     return deleted.length > 0;
   });

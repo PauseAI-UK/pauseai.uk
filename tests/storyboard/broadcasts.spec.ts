@@ -1809,7 +1809,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcastCopy(sent.id, sent.copy)}`);
-  await expect(page.getByText(stateWords.tags["unreached:not-on-whatsapp"]!).first()).toBeVisible();
+  await expect(page.getByText(stateWords.tags["unreached:unreachable"]!).first()).toBeVisible();
   await frame(page, "Their copy, which didn't reach them");
   story("The next text, on the same template, skips the number.");
   const [next] = runSql(
@@ -1832,7 +1832,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   await runSending(request);
   story("The number is listed with the supporters' blocked addresses, and says when texts try it again.");
   await page.goto(`${BASE}${staffHref.blockedAddresses}`);
-  const row = page.getByRole("row").filter({ hasText: emailCopy.emails.kinds["not-on-whatsapp"] });
+  const row = page.getByRole("row").filter({ hasText: emailCopy.emails.kinds["unreachable"] });
   await expect(row).toBeVisible();
   await frame(page, "The number, with the blocked addresses");
   story("Staff filter the list to the numbers WhatsApp couldn't reach: its causes are under email and text.");
@@ -1841,8 +1841,8 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     .filter({ has: page.locator("summary", { hasText: emailCopy.emails.columns.kind }) });
   await openGroup(causes.locator("summary"));
   await frame(page, "The causes, by email and text");
-  await causes.getByRole("link", { name: emailCopy.emails.kinds["not-on-whatsapp"], exact: true }).click();
-  await expect(page).toHaveURL(/kind=not-on-whatsapp/);
+  await causes.getByRole("link", { name: emailCopy.emails.kinds["unreachable"], exact: true }).click();
+  await expect(page).toHaveURL(/kind=unreachable/);
   await expect(row).toBeVisible();
   await frame(page, "Only numbers not on WhatsApp");
   story(

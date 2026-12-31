@@ -488,14 +488,14 @@ describeWithDatabase("eraseSupporter", () => {
     expect(await query("SELECT state FROM waiting_room WHERE number = $1", [number])).toEqual([{ state: "let-in" }]);
     await addRow("preference_links", { token_hash: "h", address: number, expires_at: sql("now()") });
     await addRow("preference_choices", { address: number, way: "text", topic: "events", wording: "Yes" });
-    await addRow("whatsapp_unreachable", { number });
+    await addRow("unreachable_numbers", { number });
     await eraseSupporter(link.id, "ICO-11", "jo@pauseai.uk");
     expect({
       waitingRoom: await query("SELECT number FROM waiting_room"),
       chat: await query("SELECT count(*)::int AS messages FROM waiting_room_messages"),
       links: await query("SELECT address FROM preference_links"),
       yeses: await query("SELECT address FROM preference_choices"),
-      unreachable: await query("SELECT number FROM whatsapp_unreachable"),
+      unreachable: await query("SELECT number FROM unreachable_numbers"),
     }).toEqual({ waitingRoom: [], chat: [{ messages: 0 }], links: [], yeses: [], unreachable: [] });
   });
 

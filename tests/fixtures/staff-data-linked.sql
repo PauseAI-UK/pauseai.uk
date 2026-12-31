@@ -481,7 +481,7 @@ SELECT nextval(pg_get_serial_sequence('broadcast_messages', 'id')) AS id, c.* FR
     ('PauseCon room change', 'usr-seed-22', 'delivered', NULL, 'delivered', true, true),
     ('PauseCon room change', 'usr-fixture-5', 'delivered', NULL, 'delivered', false, true),
     ('PauseCon room change', 'usr-seed-12', 'failed', NULL, 'failed', false, false),
-    ('PauseCon room change', 'usr-seed-10', 'skipped', 'not-on-whatsapp', NULL, false, false),
+    ('PauseCon room change', 'usr-seed-10', 'skipped', 'unreachable', NULL, false, false),
     ('We are flyering on Saturday.', 'usr-fixture-1', 'delivered', NULL, 'delivered', true, false),
     ('We are flyering on Saturday.', 'usr-seed-22', 'failed', NULL, 'failed', false, false),
     ('We are flyering on Saturday.', 'usr-seed-9', 'skipped', 'no-permission', NULL, false, false),
@@ -597,9 +597,9 @@ UPDATE broadcast_messages c SET not_before = CASE m.title WHEN 'Thank you for co
 FROM seed_copies s JOIN mailings m ON m.id = s.mailing_id
 WHERE s.id = c.id AND s.luma_user = 'usr-seed-10' AND m.title IN ('Our next event is on Saturday.', 'Thank you for coming.');
 -- The number WhatsApp said isn't on it, which texts skip from then on.
-INSERT INTO whatsapp_unreachable (number, at, message_id)
-SELECT coalesce(c.address, '+447700900099'), s.due_at, c.id
-FROM broadcast_messages c JOIN seed_copies s USING (id) WHERE s.reason = 'not-on-whatsapp';
+INSERT INTO unreachable_numbers (provider, number, at, message_id)
+SELECT 'whatsapp', coalesce(c.address, '+447700900099'), s.due_at, c.id
+FROM broadcast_messages c JOIN seed_copies s USING (id) WHERE s.reason = 'unreachable';
 -- Robin's bounce, which blocked the address.
 WITH bounced AS (
   INSERT INTO email_problems (at, address, message_id, kind, reason, can_reset, details)

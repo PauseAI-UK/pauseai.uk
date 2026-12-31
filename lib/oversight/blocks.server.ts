@@ -11,7 +11,7 @@ import { BLOCKS_PAGE_SIZE, type BlockKind, type BlocksFilter, type FoundBy } fro
 
 // The blocked addresses and numbers, in one list: an address blocked by a
 // bounce, a complaint or a hold (email_blocks), and a number WhatsApp
-// couldn't deliver to (whatsapp_unreachable). A politician's address is on
+// couldn't deliver to (unreachable_numbers). A politician's address is on
 // the politicians' list; every other, and every number, on the other.
 
 /**
@@ -25,9 +25,12 @@ const FOUND = sql.raw(
     .join(" ")} WHEN k.kind = 'hold' THEN 'held' WHEN k.mailbox THEN 'mailbox' ELSE 'unrecorded' END`,
 );
 
-/** Who told us of the block `k` (BACKENDS), as problemSource says it for a row. */
+/**
+ * Who told us of the block `k` (BACKENDS), as problemSource says it for a
+ * row: a number's provider, kept with it, or the email's.
+ */
 const BACKEND = sql.raw(
-  `CASE WHEN k.channel = 'text' THEN 'whatsapp' WHEN k.kind = 'hold' THEN 'civicrm' WHEN k.mailbox THEN 'gmail' ELSE 'postmark' END`,
+  `coalesce(k.provider, CASE WHEN k.kind = 'hold' THEN 'civicrm' WHEN k.mailbox THEN 'gmail' ELSE 'postmark' END)`,
 );
 
 /**
@@ -39,8 +42,9 @@ const BACKEND = sql.raw(
 const REFUSED = sql.raw(`CASE WHEN k.channel = 'email'
   THEN (SELECT count(*) FROM sends s JOIN email_sends e ON e.send_id = s.id
         WHERE s.address = k.address AND s.outcome = 'refused' AND s.at >= k.at)
-  ELSE (SELECT count(*) FROM broadcast_messages c JOIN whatsapp_unreachable u ON u.number = c.address
-        WHERE c.address = k.address AND c.skip_reason = 'not-on-whatsapp' AND c.id IS DISTINCT FROM u.message_id) END`);
+  ELSE (SELECT count(*) FROM broadcast_messages c JOIN unreachable_numbers u ON u.number = c.address
+        WHERE c.address = k.address AND u.provider = k.provider AND c.skip_reason = 'unreachable'
+          AND c.id IS DISTINCT FROM u.message_id) END`);
 
 /** What each sortable column sorts the blocks `k` by. */
 const SORTS: Record<BlockSort, Sql> = {
@@ -78,7 +82,7 @@ function asBlock(number: NumberBlock): Omit<Block, "history" | "found"> {
   return {
     channel: "text",
     address: number.number,
-    kind: "not-on-whatsapp",
+    kind: "unreachable",
     reason: "",
     since: number.since,
     canReset: true,
@@ -108,9 +112,9 @@ export async function listBlocks(
   const numbers = scope === "others";
   const keys = sql`(SELECT 'email' AS channel, b.address, p.at, p.kind,
       (SELECT s.purpose FROM sends s WHERE s.message_id = p.message_id) AS purpose,
-      p.gmail_message_id IS NOT NULL AS mailbox
+      p.gmail_message_id IS NOT NULL AS mailbox, NULL AS provider
     FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id WHERE ${sql.raw(inScope("b.address", scope))}
-    ${numbers ? sql`UNION ALL SELECT 'text', u.number, u.at, 'not-on-whatsapp', 'broadcast', false FROM whatsapp_unreachable u` : sql``}) k`;
+    ${numbers ? sql`UNION ALL SELECT 'text', u.number, u.at, 'unreachable', 'broadcast', false, u.provider FROM unreachable_numbers u` : sql``}) k`;
   const number = filter.search && phoneNumber(filter.search, (await currentOrganisation()).country);
   const where = sql.where([
     ...(filter.kind ? [sql`k.kind = ${filter.kind}`] : []),

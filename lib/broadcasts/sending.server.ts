@@ -746,7 +746,7 @@ async function newToken(copy: Copy): Promise<string> {
  * ours that keeps that, where it's ours to keep; or as its number isn't on
  * WhatsApp.
  */
-type Blocked = { copy: Copy; optOut?: OptOut; reason?: "not-on-whatsapp" };
+type Blocked = { copy: Copy; optOut?: OptOut; reason?: "unreachable" };
 
 /**
  * How a broadcast's copies go, by its provider, for a run: its pace, whether
@@ -797,10 +797,14 @@ async function checkCopies(
     const off = await byChannel(broadcast.channel, {
       // An address's blocks are asked of when it's sent (sendWith in lib/email/email.server.ts).
       email: async () => new Set<string>(),
-      text: () => unreachable(going.map((copy) => copy.address)),
+      text: () =>
+        unreachable(
+          broadcast.provider,
+          going.map((copy) => copy.address),
+        ),
     })();
     for (const copy of going.filter((one) => off.has(one.address))) {
-      await skip(copy.id, "not-on-whatsapp");
+      await skip(copy.id, "unreachable");
       run.skipped++;
     }
     return going.filter((copy) => !off.has(copy.address));
@@ -862,11 +866,14 @@ async function blockedEmails(copies: Copy[], said: Suppressions): Promise<Blocke
  * WhatsApp. None is kept as an opt-out of ours: CiviCRM's import already
  * brings its flag into consent.
  */
-async function blockedNumbers(copies: Copy[], said: Suppressions): Promise<Blocked[]> {
-  const off = await unreachable(copies.map((copy) => copy.address));
+async function blockedNumbers(provider: Provider, copies: Copy[], said: Suppressions): Promise<Blocked[]> {
+  const off = await unreachable(
+    provider,
+    copies.map((copy) => copy.address),
+  );
   return copies.flatMap((copy): Blocked[] => {
     if (said.phones.get(copy.address)!.doNotSms) return [{ copy }];
-    return off.has(copy.address) ? [{ copy, reason: "not-on-whatsapp" }] : [];
+    return off.has(copy.address) ? [{ copy, reason: "unreachable" }] : [];
   });
 }
 
@@ -954,7 +961,7 @@ async function textSender(broadcast: Sending, provider: TextProvider): Promise<C
         copies.map((copy) => copy.address),
         "phone",
       ),
-    blocked: blockedNumbers,
+    blocked: (copies, said) => blockedNumbers(broadcast.provider, copies, said),
     send: async (copy) => {
       // Its words can't be made: thrown, as nothing has gone, so it's put back.
       const version = versionFor(copy);

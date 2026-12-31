@@ -673,7 +673,7 @@ export const broadcastsCopy = {
         "no-permission": "their consent ended",
         // An event message's copy, to someone who cancelled or was declined after it was scheduled.
         "not-going": "they're no longer going",
-        "not-on-whatsapp": "they're not on WhatsApp",
+        unreachable: "they're not on WhatsApp",
         "bad-number": "their number isn't written in full, with + and its country code",
         suppressed: "PauseAI Global says not to email them",
         cancelled: "we stopped the broadcast",

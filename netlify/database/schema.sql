@@ -1398,7 +1398,7 @@ CREATE TABLE public.broadcast_messages (
     CONSTRAINT broadcast_messages_check CHECK (((status = 'skipped'::text) = (skip_reason IS NOT NULL))),
     CONSTRAINT broadcast_messages_check1 CHECK (((supporter_id IS NOT NULL) OR ((address IS NULL) AND (merge_values IS NULL)))),
     CONSTRAINT broadcast_messages_check2 CHECK (((status = 'sending'::text) = (sending_since IS NOT NULL))),
-    CONSTRAINT broadcast_messages_skip_reason_check CHECK ((skip_reason = ANY (ARRAY['blocked'::text, 'unsubscribed'::text, 'no-permission'::text, 'not-on-whatsapp'::text, 'suppressed'::text, 'bad-number'::text, 'not-going'::text]))),
+    CONSTRAINT broadcast_messages_skip_reason_check CHECK ((skip_reason = ANY (ARRAY['blocked'::text, 'unsubscribed'::text, 'no-permission'::text, 'unreachable'::text, 'suppressed'::text, 'bad-number'::text, 'not-going'::text]))),
     CONSTRAINT broadcast_messages_status_check CHECK ((status = ANY (ARRAY['scheduled'::text, 'sending'::text, 'sent'::text, 'delivered'::text, 'failed'::text, 'skipped'::text, 'cancelled'::text])))
 );
 
@@ -3675,6 +3675,22 @@ CREATE TABLE public.unmatched_mail (
 ALTER TABLE ONLY public.unmatched_mail FORCE ROW LEVEL SECURITY;
 
 --
+-- Name: unreachable_numbers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.unreachable_numbers (
+    number text CONSTRAINT whatsapp_unreachable_number_not_null NOT NULL,
+    at timestamp with time zone DEFAULT now() CONSTRAINT whatsapp_unreachable_at_not_null NOT NULL,
+    message_id bigint,
+    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint CONSTRAINT whatsapp_unreachable_org_id_not_null NOT NULL,
+    provider text NOT NULL,
+    CONSTRAINT unreachable_numbers_number_check CHECK ((NOT (((number)::public.phone)::text IS DISTINCT FROM number))),
+    CONSTRAINT unreachable_numbers_provider_check CHECK ((provider = 'whatsapp'::text))
+);
+
+ALTER TABLE ONLY public.unreachable_numbers FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: waiting_room; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3910,20 +3926,6 @@ ALTER TABLE public.whatsapp_templates ALTER COLUMN id ADD GENERATED ALWAYS AS ID
     NO MAXVALUE
     CACHE 1
 );
-
---
--- Name: whatsapp_unreachable; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.whatsapp_unreachable (
-    number text NOT NULL,
-    at timestamp with time zone DEFAULT now() NOT NULL,
-    message_id bigint,
-    org_id smallint DEFAULT (COALESCE(NULLIF(current_setting('app.org'::text, true), ''::text), '1'::text))::smallint NOT NULL,
-    CONSTRAINT whatsapp_unreachable_number_check CHECK ((NOT (((number)::public.phone)::text IS DISTINCT FROM number)))
-);
-
-ALTER TABLE ONLY public.whatsapp_unreachable FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: campaign_letters id; Type: DEFAULT; Schema: public; Owner: -
@@ -5091,6 +5093,13 @@ ALTER TABLE ONLY public.unmatched_mail
     ADD CONSTRAINT unmatched_mail_pkey PRIMARY KEY (account, gmail_message_id, org_id);
 
 --
+-- Name: unreachable_numbers unreachable_numbers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unreachable_numbers
+    ADD CONSTRAINT unreachable_numbers_pkey PRIMARY KEY (provider, number, org_id);
+
+--
 -- Name: waiting_room waiting_room_entry_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5201,13 +5210,6 @@ ALTER TABLE ONLY public.whatsapp_templates
 
 ALTER TABLE ONLY public.whatsapp_templates
     ADD CONSTRAINT whatsapp_templates_pkey PRIMARY KEY (id);
-
---
--- Name: whatsapp_unreachable whatsapp_unreachable_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.whatsapp_unreachable
-    ADD CONSTRAINT whatsapp_unreachable_pkey PRIMARY KEY (number, org_id);
 
 --
 -- Name: ask_statuses_ask; Type: INDEX; Schema: public; Owner: -
@@ -7070,6 +7072,20 @@ ALTER TABLE ONLY public.unmatched_mail
     ADD CONSTRAINT unmatched_mail_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
+-- Name: unreachable_numbers unreachable_numbers_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unreachable_numbers
+    ADD CONSTRAINT unreachable_numbers_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (message_id);
+
+--
+-- Name: unreachable_numbers unreachable_numbers_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unreachable_numbers
+    ADD CONSTRAINT unreachable_numbers_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
+
+--
 -- Name: waiting_room waiting_room_entry_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -7173,20 +7189,6 @@ ALTER TABLE ONLY public.whatsapp_templates
 
 ALTER TABLE ONLY public.whatsapp_templates
     ADD CONSTRAINT whatsapp_templates_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
-
---
--- Name: whatsapp_unreachable whatsapp_unreachable_message_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.whatsapp_unreachable
-    ADD CONSTRAINT whatsapp_unreachable_message_id_fkey FOREIGN KEY (message_id, org_id) REFERENCES public.broadcast_messages(id, org_id) ON DELETE SET NULL (message_id);
-
---
--- Name: whatsapp_unreachable whatsapp_unreachable_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.whatsapp_unreachable
-    ADD CONSTRAINT whatsapp_unreachable_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.organisations(id);
 
 --
 -- Name: ask_kind_statuses; Type: ROW SECURITY; Schema: public; Owner: -
@@ -8071,6 +8073,12 @@ CREATE POLICY own_organisation ON public.text_pictures USING ((org_id = (current
 CREATE POLICY own_organisation ON public.unmatched_mail USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
+-- Name: unreachable_numbers own_organisation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY own_organisation ON public.unreachable_numbers USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
+
+--
 -- Name: waiting_room own_organisation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -8111,12 +8119,6 @@ CREATE POLICY own_organisation ON public.whatsapp_template_variants USING ((org_
 --
 
 CREATE POLICY own_organisation ON public.whatsapp_templates USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
-
---
--- Name: whatsapp_unreachable own_organisation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY own_organisation ON public.whatsapp_unreachable USING ((org_id = (current_setting('app.org'::text))::smallint)) WITH CHECK ((org_id = (current_setting('app.org'::text))::smallint));
 
 --
 -- Name: politician_addresses; Type: ROW SECURITY; Schema: public; Owner: -
@@ -8269,6 +8271,12 @@ ALTER TABLE public.text_pictures ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.unmatched_mail ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: unreachable_numbers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unreachable_numbers ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: waiting_room; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -8309,12 +8317,6 @@ ALTER TABLE public.whatsapp_template_variants ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.whatsapp_templates ENABLE ROW LEVEL SECURITY;
-
---
--- Name: whatsapp_unreachable; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.whatsapp_unreachable ENABLE ROW LEVEL SECURITY;
 
 --
 -- PostgreSQL database dump complete

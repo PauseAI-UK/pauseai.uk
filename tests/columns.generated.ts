@@ -963,6 +963,13 @@ export type Insert = {
     subject?: string | null;
     org_id?: number;
   };
+  unreachable_numbers: {
+    number: string;
+    at?: string | Date;
+    message_id?: number | null;
+    org_id?: number;
+    provider: string;
+  };
   waiting_room: {
     id?: number;
     number: string;
@@ -1042,12 +1049,6 @@ export type Insert = {
     conditional_variant_id?: number | null;
     created_by?: string | null;
     created_at?: string | Date;
-    org_id?: number;
-  };
-  whatsapp_unreachable: {
-    number: string;
-    at?: string | Date;
-    message_id?: number | null;
     org_id?: number;
   };
 };

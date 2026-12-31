@@ -465,7 +465,7 @@ copy goes.
 
 **Where:** `mailings`, `broadcast_messages`, `broadcast_message_events`,
 `sends`, `send_events`, `whatsapp_templates`, `whatsapp_template_variants`,
-`broadcast_headers`, `text_pictures`, `whatsapp_unreachable`.
+`broadcast_headers`, `text_pictures`, `unreachable_numbers`.
 
 **Kept:** Kept with the rest of the history. Erasure deletes the copy's
 address, name, place and values, keeping that one was sent, so the broadcast's

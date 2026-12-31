@@ -32,7 +32,7 @@ describe("EmailBlockFilters", () => {
   it("offers numbers not on WhatsApp, and WhatsApp as who told us, only on a list with numbers", () => {
     const options = (numbers: boolean, at: number) =>
       emailBlockFilters(numbers)[at].options.map((option) => option.value);
-    expect(options(true, 0)).toEqual(["hard", "complaint", "hold", "not-on-whatsapp"]);
+    expect(options(true, 0)).toEqual(["hard", "complaint", "hold", "unreachable"]);
     expect(options(false, 0)).toEqual(["hard", "complaint", "hold"]);
     expect(options(true, 1)).toEqual(["postmark", "gmail", "civicrm", "whatsapp"]);
     expect(options(false, 1)).toEqual(["postmark", "gmail", "civicrm"]);

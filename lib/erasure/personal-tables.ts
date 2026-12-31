@@ -305,7 +305,7 @@ export const PERSONAL_TABLES = {
     onErasure: { rows: "deleted" },
     except: [],
   },
-  whatsapp_unreachable: {
+  unreachable_numbers: {
     holds: "That a number of theirs isn't on WhatsApp",
     found: { by: "address", email: null, number: "number" },
     onErasure: { rows: "deleted" },

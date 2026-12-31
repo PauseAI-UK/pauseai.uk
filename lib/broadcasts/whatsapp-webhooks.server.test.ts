@@ -169,11 +169,11 @@ describeWithDatabase("WhatsApp's webhook", () => {
     expect(await recordWhatsAppWebhook(failed)).toBe(1);
     expect(await copyOf(id)).toEqual({
       status: "skipped",
-      skip: "not-on-whatsapp",
+      skip: "unreachable",
       held: false,
       events: [{ kind: "failed", details: { code: 131026, title: "Message undeliverable" } }],
     });
-    expect(await query("SELECT number, message_id::int AS copy FROM whatsapp_unreachable")).toEqual([
+    expect(await query("SELECT number, message_id::int AS copy FROM unreachable_numbers")).toEqual([
       { number: "+447700900123", copy: id },
     ]);
   });

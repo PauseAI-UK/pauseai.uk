@@ -158,7 +158,7 @@ const DEFAULTS = {
   watchers: { email: "jo@pauseai.uk", why: "created" },
   whatsapp_template_variants: { body: {}, status: "approved" },
   sends: { purpose: "mailing", outcome: "sent", provider: "postmark", went_as: "email" },
-  whatsapp_unreachable: { number: "+447700900001" },
+  unreachable_numbers: { provider: "whatsapp", number: "+447700900001" },
 } satisfies { [T in Table]?: Pick<Partial_<T>, Required<T>> };
 
 /** The columns `T`'s defaults give. */

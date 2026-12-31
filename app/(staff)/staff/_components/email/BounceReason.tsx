@@ -9,7 +9,7 @@ import { emailCopy } from "./copy";
 export function problemSource({ kind, foundInGmail }: { kind: string; foundInGmail: boolean }): string {
   const from = emailCopy.emails.from;
   if (kind === "hold") return from.civicrm;
-  if (kind === "not-on-whatsapp") return from.whatsapp;
+  if (kind === "unreachable") return from.whatsapp;
   return foundInGmail ? from.gmail : from.postmark;
 }
 

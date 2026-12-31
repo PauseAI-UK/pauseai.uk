@@ -853,8 +853,8 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["failed", null],
       ["failed", null],
       ["failed", null],
-      ["skipped", "not-on-whatsapp"],
-      ["skipped", "not-on-whatsapp"],
+      ["skipped", "unreachable"],
+      ["skipped", "unreachable"],
       ["cancelled", null],
       ["delivered", null],
       ["sent", null],
@@ -874,7 +874,7 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
     await event(copies[2], "failed", { unfinished: true });
     await event(copies[3], "failed", { reason: "Recipient address rejected" });
     // Found not on WhatsApp by this one, and known before.
-    await addRow("whatsapp_unreachable", { number: "+447700900005", message_id: copies[4] });
+    await addRow("unreachable_numbers", { number: "+447700900005", message_id: copies[4] });
     await addRow("broadcast_replies", {
       message_id: copies[7],
       received_at: sql("now()"),
@@ -898,8 +898,8 @@ describeWithDatabase("the pages of broadcasts to supporters", () => {
       ["unreached", "bounced"],
       ["error", "unfinished"],
       ["error", "gmail"],
-      ["unreached", "not-on-whatsapp"],
-      ["not-sent", "not-on-whatsapp"],
+      ["unreached", "unreachable"],
+      ["not-sent", "unreachable"],
       ["not-sent", "cancelled"],
       ["look", null],
       ["sent", null],

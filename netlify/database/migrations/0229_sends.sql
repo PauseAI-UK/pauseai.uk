@@ -170,3 +170,22 @@ ALTER TABLE broadcast_answers DROP COLUMN provider_message_id;
 UPDATE waiting_room_messages SET provider_message_id = NULL WHERE ours;
 ALTER TABLE waiting_room_messages ADD CONSTRAINT waiting_room_messages_theirs_id
   CHECK (NOT ours OR provider_message_id IS NULL);
+
+-- A number a text's provider couldn't reach is kept with that provider, as
+-- one WhatsApp can't reach may take another's texts.
+ALTER TABLE whatsapp_unreachable RENAME TO unreachable_numbers;
+ALTER TABLE unreachable_numbers RENAME CONSTRAINT whatsapp_unreachable_number_check TO unreachable_numbers_number_check;
+ALTER TABLE unreachable_numbers RENAME CONSTRAINT whatsapp_unreachable_message_id_fkey
+  TO unreachable_numbers_message_id_fkey;
+ALTER TABLE unreachable_numbers RENAME CONSTRAINT whatsapp_unreachable_org_id_fkey TO unreachable_numbers_org_id_fkey;
+ALTER TABLE unreachable_numbers ADD COLUMN provider text NOT NULL DEFAULT 'whatsapp'
+  CONSTRAINT unreachable_numbers_provider_check CHECK (provider IN ('whatsapp'));
+ALTER TABLE unreachable_numbers ALTER COLUMN provider DROP DEFAULT;
+ALTER TABLE unreachable_numbers DROP CONSTRAINT whatsapp_unreachable_pkey,
+  ADD CONSTRAINT unreachable_numbers_pkey PRIMARY KEY (provider, number, org_id);
+
+-- A copy skipped for a number its provider can't reach, whichever provider.
+ALTER TABLE broadcast_messages DROP CONSTRAINT broadcast_messages_skip_reason_check;
+UPDATE broadcast_messages SET skip_reason = 'unreachable' WHERE skip_reason = 'not-on-whatsapp';
+ALTER TABLE broadcast_messages ADD CONSTRAINT broadcast_messages_skip_reason_check CHECK (skip_reason IN ('blocked',
+  'unsubscribed', 'no-permission', 'unreachable', 'suppressed', 'bad-number', 'not-going'));

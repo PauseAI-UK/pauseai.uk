@@ -83,7 +83,7 @@ const refusedCopy = { id: 41, broadcast: 9, title: "Join us in Manchester" };
 export const exampleNumber: Block = {
   channel: "text",
   address: "+447700900123",
-  kind: "not-on-whatsapp",
+  kind: "unreachable",
   reason: "",
   since: new Date("2026-10-14T08:03:00Z"),
   canReset: true,

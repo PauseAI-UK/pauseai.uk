@@ -123,7 +123,7 @@ const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((ja
   open_letter_requests: { rows: () => "t.token_hash = 'jane-letter'", except: [] },
   open_letter_signatures: { rows: () => "t.college = 'Newnham'", except: [] },
   preference_choices: { rows: () => "t.wording = 'Yes, Jane'", except: [] },
-  whatsapp_unreachable: { rows: () => `t.number = '${FORM_NUMBER}'`, except: [] },
+  unreachable_numbers: { rows: () => `t.number = '${FORM_NUMBER}'`, except: [] },
   waiting_room: { rows: (jane) => `t.id = ${jane.waiting}`, except: [] },
   waiting_room_messages: { rows: (jane) => `t.person_id = ${jane.waiting}`, except: [] },
   unmatched_mail: { rows: () => "t.gmail_message_id = 'jane-unmatched'", except: [] },
@@ -272,7 +272,7 @@ async function janeEverywhere(): Promise<Seeded> {
     { address: EMAIL, way: "email", topic: "volunteering", wording: "Yes, Jane" },
     { address: LUMA_NUMBER, way: "text", topic: "events", wording: "Yes, Jane" },
   );
-  await addRow("whatsapp_unreachable", { number: FORM_NUMBER });
+  await addRow("unreachable_numbers", { number: FORM_NUMBER });
   // She wrote to our WhatsApp number, answering no text of ours: a chat in the waiting room.
   await keepStray({
     number: FORM_NUMBER,

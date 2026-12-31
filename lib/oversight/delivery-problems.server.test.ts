@@ -266,8 +266,8 @@ describeWithDatabase("unblock", () => {
   });
 
   it("forgets that WhatsApp couldn't reach a number, so the next text tries it", async () => {
-    await addRow("whatsapp_unreachable", { number: "+447700900001" });
+    await addRow("unreachable_numbers", { number: "+447700900001" });
     expect(await unblock("+447700900001", "samuel.whitlock@pauseai.uk", "On WhatsApp now")).toBe(true);
-    expect(await query("SELECT * FROM whatsapp_unreachable")).toEqual([]);
+    expect(await query("SELECT * FROM unreachable_numbers")).toEqual([]);
   });
 });

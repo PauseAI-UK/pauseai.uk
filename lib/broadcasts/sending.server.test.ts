@@ -1562,12 +1562,12 @@ describeWithDatabase("sending texts", () => {
       [id],
     );
     expect(await startDueBroadcasts()).toEqual([id]);
-    await addRow("whatsapp_unreachable", { number: "+447700900126" });
+    await addRow("unreachable_numbers", { number: "+447700900126" });
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, skipped: 1 });
     expect(sent.map((one) => one.to)).toEqual(["447700900123"]);
     expect(await copies()).toMatchObject([
       { address: "+447700900123", status: "sent" },
-      { address: "+447700900126", status: "skipped", skip: "not-on-whatsapp" },
+      { address: "+447700900126", status: "skipped", skip: "unreachable" },
     ]);
   });
 
@@ -1605,7 +1605,7 @@ describeWithDatabase("sending texts", () => {
       recordedBy: "jo@pauseai.uk",
       how: "At the march",
     });
-    await addRow("whatsapp_unreachable", { number: "+447700900126" });
+    await addRow("unreachable_numbers", { number: "+447700900126" });
     expect(await sendDueBroadcasts(LATER)).toMatchObject({ sent: 1, skipped: 3 });
     expect((asked as { phone: string[] }).phone.toSorted()).toEqual([
       "+447700900123",
@@ -1616,7 +1616,7 @@ describeWithDatabase("sending texts", () => {
       { address: "+447700900123", status: "sent" },
       { address: "+447700900124", status: "skipped", skip: "suppressed" },
       { address: "+447700900125", status: "skipped", skip: "unsubscribed" },
-      { address: "+447700900126", status: "skipped", skip: "not-on-whatsapp" },
+      { address: "+447700900126", status: "skipped", skip: "unreachable" },
     ]);
     // CiviCRM's flag is CiviCRM's: none of ours is kept for it.
     expect(await query("SELECT 1 FROM opt_outs WHERE address = '+447700900124'")).toEqual([]);
@@ -1639,13 +1639,13 @@ describeWithDatabase("sending texts", () => {
     // The one that fails doesn't hold up the rest.
     expect(await inRun(() => sendDueBroadcasts(LATER))).toMatchObject({ sent: 1, skipped: 2, failed: 1 });
     expect(await copies()).toMatchObject([
-      { address: "+447700900120", status: "skipped", skip: "not-on-whatsapp" },
+      { address: "+447700900120", status: "skipped", skip: "unreachable" },
       { address: "+447700900121", status: "skipped", skip: "unsubscribed" },
       { address: "+447700900122", status: "scheduled" },
       { address: "+447700900123", status: "sent" },
       { address: "+447700900124", status: "failed" },
     ]);
-    expect(await query("SELECT number FROM whatsapp_unreachable")).toEqual([{ number: "+447700900120" }]);
+    expect(await query("SELECT number FROM unreachable_numbers")).toEqual([{ number: "+447700900120" }]);
     // The stop is of every text, by WhatsApp, and stays ours: CiviCRM isn't told.
     expect(await query("SELECT list, source FROM opt_outs WHERE address = '+447700900121' ORDER BY list")).toEqual([
       { list: "all", source: "whatsapp" },
