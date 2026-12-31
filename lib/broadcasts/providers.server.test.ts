@@ -246,6 +246,18 @@ describeWithDatabase("a refusal of a copy", () => {
     ]);
   });
 
+  it("skips an email refused as stopped, keeping no stop of texts", async () => {
+    const id = await copy();
+    await COPY_PROVIDERS.postmark.applyRefusal(
+      { id, address: "+447700900123", sending: true, at: new Date(), ref: "pm-1", said: null },
+      { why: "stopped" },
+    );
+    expect(await query("SELECT skip_reason AS skip FROM broadcast_messages WHERE id = $1", [id])).toEqual([
+      { skip: "unsubscribed" },
+    ]);
+    expect(await query("SELECT count(*)::int AS n FROM opt_outs WHERE address = '+447700900123'")).toEqual([{ n: 0 }]);
+  });
+
   it("holds one a day while its broadcast is sending, and fails it once it isn't", async () => {
     expect(await refused({ why: "held" })).toEqual({ status: "scheduled", skip: null, held: true, events: [] });
     expect(await refused({ why: "held" }, false)).toEqual({

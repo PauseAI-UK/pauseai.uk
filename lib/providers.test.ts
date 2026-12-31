@@ -13,7 +13,9 @@ import {
   providersOn,
   providersWhere,
   sqlList,
+  stopLineOf,
   TEXT_PROVIDERS,
+  writerOffers,
 } from "./providers";
 
 describe("the providers", () => {
@@ -29,6 +31,13 @@ describe("the providers", () => {
 
   it("open a chat with a number by WhatsApp", () => {
     expect(TEXT_PROVIDERS.whatsapp.chatLink("+447700900123")).toBe("https://wa.me/447700900123");
+  });
+
+  it("give a text's writer and its stop line by its text provider, and an email's provider neither", () => {
+    expect(writerOffers("whatsapp")).toBe(TEXT_PROVIDERS.whatsapp.writer);
+    expect(() => writerOffers("postmark")).toThrow("postmark sends no texts");
+    expect(stopLineOf("whatsapp")).toBe(TEXT_PROVIDERS.whatsapp.stopLine);
+    expect(stopLineOf("gmail")).toBeNull();
   });
 
   it("let a broadcast's writer choose only one of its own channel's", () => {
