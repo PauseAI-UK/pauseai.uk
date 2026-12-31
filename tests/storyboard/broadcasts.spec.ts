@@ -192,8 +192,8 @@ async function sentBroadcast(
   await runSending(request);
   const copies = runSql(
     database,
-    `SELECT id || '|' || address || '|' || coalesce(provider_message_id, '') FROM broadcast_messages
-     WHERE mailing_id = ${id} ORDER BY id`,
+    `SELECT c.id || '|' || c.address || '|' || coalesce((SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1), '') FROM broadcast_messages c
+     WHERE c.mailing_id = ${id} ORDER BY c.id`,
   ).map((line) => line.split("|"));
   if (channel === "text") {
     const [first, second] = copies;
@@ -1008,7 +1008,7 @@ async function textSent(request: APIRequestContext, database: string) {
   await runSending(request);
   const [copy, number, wamid] = runSql(
     database,
-    `SELECT id || '|' || substr(address, 2) || '|' || provider_message_id FROM broadcast_messages WHERE mailing_id = ${id}`,
+    `SELECT c.id || '|' || substr(c.address, 2) || '|' || (SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1) FROM broadcast_messages c WHERE c.mailing_id = ${id}`,
   )[0].split("|");
   return { id, copy, number, wamid };
 }
@@ -1719,7 +1719,7 @@ async function textAnswered(page: Page, request: APIRequestContext, database: st
   await page.getByRole("textbox", { name: copy.replies.answerLabel }).fill("Yes, there's a lift by the main doors.");
   await page.getByRole("button", { name: copy.replies.send }).click();
   await expect(page.getByText(copy.replies.sentBy(staffEmail()))).toBeVisible();
-  const [answer] = runSql(database, "SELECT provider_message_id FROM broadcast_answers");
+  const [answer] = runSql(database, "SELECT message_id FROM sends WHERE broadcast_answer_id IS NOT NULL");
   return { ...sent, answer: answer! };
 }
 
@@ -2033,17 +2033,18 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id,
-         not_before)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, not_before)
        SELECT ${sent.id}, p.id, '+4477009004' || lpad(p.n::text, 2, '0'),
          CASE WHEN p.n = 1 THEN 'delivered' ELSE 'scheduled' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
          CASE WHEN p.n = 1 THEN now() - interval '50 minutes' END,
-         CASE WHEN p.n = 1 THEN 'wamid.flow-partly-1' END,
          CASE WHEN p.n = 2 THEN now() + interval '1 day' END
-       FROM people p RETURNING id, status)
-     INSERT INTO broadcast_message_events (message_id, kind, at)
-     SELECT id, 'delivered', now() - interval '49 minutes' FROM c WHERE status = 'delivered'`,
+       FROM people p RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, from_address, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'whatsapp', 'whatsapp', '+447700900000', address, 'sent', 'wamid.flow-partly-1', id
+       FROM c WHERE sent_at IS NOT NULL RETURNING id)
+     INSERT INTO send_events (send_id, kind, at) SELECT id, 'delivered', now() - interval '49 minutes' FROM s`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(sent.id)}`);
@@ -2431,17 +2432,21 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com',
          CASE WHEN p.n = 1 THEN 'delivered' WHEN p.n = 7 THEN 'scheduled' ELSE 'sent' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         CASE WHEN p.n < 7 THEN '2026-10-16T11:40:00Z'::timestamptz END,
-         CASE WHEN p.n < 7 THEN 'pm-silent-' || p.n END
-       FROM people p WHERE p.n <= 7 RETURNING id, status, address)
-     INSERT INTO broadcast_message_events (message_id, kind, at, details)
-     SELECT id, CASE WHEN status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-16T11:40:02Z',
-       CASE WHEN status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
-     FROM c WHERE status = 'delivered' OR address = 'person2@example.com'`,
+         CASE WHEN p.n < 7 THEN '2026-10-16T11:40:00Z'::timestamptz END
+       FROM people p WHERE p.n <= 7 RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'postmark', 'email', address, 'sent', 'pm-silent-' || split_part(split_part(address, '@', 1), 'person', 2), id
+       FROM c WHERE sent_at IS NOT NULL RETURNING id, provider, broadcast_message_id),
+     e AS (INSERT INTO email_sends (send_id, provider) SELECT id, provider FROM s)
+     INSERT INTO send_events (send_id, kind, at, details)
+     SELECT s.id, CASE WHEN c.status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-16T11:40:02Z',
+       CASE WHEN c.status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
+     FROM s JOIN c ON c.id = s.broadcast_message_id WHERE c.status = 'delivered' OR c.address = 'person2@example.com'`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(id!)}`);
@@ -2487,15 +2492,20 @@ test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com', CASE WHEN p.n = 1 THEN 'delivered' ELSE 'sent' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         '2026-10-15T14:40:00Z', 'pm-give-up-' || p.n
-       FROM people p RETURNING id, status)
-     INSERT INTO broadcast_message_events (message_id, kind, at, details)
-     SELECT id, CASE WHEN status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-15T14:40:02Z',
-       CASE WHEN status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
-     FROM c`,
+         '2026-10-15T14:40:00Z'
+       FROM people p RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'postmark', 'email', address, 'sent', 'pm-give-up-' || split_part(split_part(address, '@', 1), 'person', 2), id
+       FROM c RETURNING id, provider, broadcast_message_id),
+     e AS (INSERT INTO email_sends (send_id, provider) SELECT id, provider FROM s)
+     INSERT INTO send_events (send_id, kind, at, details)
+     SELECT s.id, CASE WHEN c.status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-15T14:40:02Z',
+       CASE WHEN c.status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
+     FROM s JOIN c ON c.id = s.broadcast_message_id`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(id!)}`);
@@ -2620,7 +2630,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   // The text's reply, as WhatsApp's webhook brings it, answering the copy that reached them.
   const [number, wamid] = runSql(
     flowDatabase,
-    `SELECT substr(address, 2) || '|' || provider_message_id FROM broadcast_messages WHERE id = ${text.copy}`,
+    `SELECT substr(c.address, 2) || '|' || (SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1) FROM broadcast_messages c WHERE c.id = ${text.copy}`,
   )[0].split("|");
   await postWhatsAppWebhook(
     request,
