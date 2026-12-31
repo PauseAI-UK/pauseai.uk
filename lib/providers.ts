@@ -221,6 +221,12 @@ export function textProvider(provider: ProviderOf<"text">): TextProviderFacts {
   return TEXT_PROVIDERS[provider];
 }
 
+/** What a broadcast's writer offers for a text by `provider` (TEXT_PROVIDERS): only a text's writer asks. */
+export function writerOffers(provider: Provider): TextFeatures {
+  if (!isTextProvider(provider)) throw new Error(`${provider} sends no texts`);
+  return TEXT_PROVIDERS[provider].writer;
+}
+
 /** The line at the foot of each text by `provider` that says how to stop; none for an email's. */
 export function stopLineOf(provider: Provider): string | null {
   return isTextProvider(provider) ? TEXT_PROVIDERS[provider].stopLine : null;

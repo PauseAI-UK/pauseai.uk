@@ -13,7 +13,8 @@ import {
   type MailingRecipientValues,
 } from "@/lib/mailings/doc";
 import { SENDING_DAYS, WAIT_DAYS } from "./days";
-import { byChannel, type Channel, type Provider } from "@/lib/providers";
+import { byChannel, writerOffers, type Channel, type Provider } from "@/lib/providers";
+import { templateText } from "./whatsapp-template";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import type { Country } from "@/lib/organisations";
@@ -63,9 +64,6 @@ export const SITE_ACTOR = "pauseai.uk";
 
 /** The emoji staff can put on someone's message to us on WhatsApp. */
 export const REACTIONS = ["👍", "❤️", "🙏"] as const;
-
-/** How long after someone's message WhatsApp still delivers an emoji we put on it. */
-export const REACTION_DAYS = 30;
 
 /**
  * What the recipients on a broadcast's page sort by, each with the
@@ -726,6 +724,7 @@ export type BroadcastScheduleProblem =
   | "no-place"
   | "place-words"
   | "no-picture"
+  | "too-long"
   | ButtonProblem
   | "not-connected"
   | "too-slow"
@@ -739,6 +738,8 @@ export type BroadcastScheduleProblem =
 /** A broadcast as far as scheduling it goes. */
 export type SchedulingBroadcast = {
   channel: BroadcastChannel;
+  /** What sends it, whose limits a text's words are held to (writerOffers). */
+  provider: Provider;
   subject: string;
   /** A text's, which new words are called by as a template. */
   title: string;
@@ -960,6 +961,8 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
     // A place with no name or address, which WhatsApp may not take, as its docs don't say (placeWords).
     ["place-words", versions.some((one) => one.header === "location" && one.place && !placeWords(one.place))],
     ["no-picture", versions.some((one) => one.header === "image" && !one.pictureId)],
+    // New words longer than the provider takes, counted as they go, each field as its parameter (templateText).
+    ["too-long", fresh.some((one) => templateText(one.body).length > writerOffers(broadcast.provider).mostCharacters)],
     ...BUTTON_PROBLEMS.map((problem): [BroadcastScheduleProblem, boolean] => [
       problem,
       versions.some((one) => buttonProblems(one.buttons).includes(problem)),

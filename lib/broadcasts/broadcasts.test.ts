@@ -1,5 +1,5 @@
 import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
-import type { Provider } from "@/lib/providers";
+import { TEXT_PROVIDERS, type Provider } from "@/lib/providers";
 import type { StopReason } from "./statuses";
 import { describe, expect, it, vi } from "vitest";
 import { daysInWords, SENDING_DAYS } from "./days";
@@ -711,6 +711,7 @@ describe("a broadcast's finish", () => {
 describe("broadcastScheduleProblems", () => {
   const good: SchedulingBroadcast = {
     channel: "email",
+    provider: "postmark",
     subject: "Hello",
     title: "Hello",
     body: WORDS,
@@ -766,10 +767,16 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants a text to have a template and no subject", () => {
-    expect(broadcastScheduleProblems({ ...good, channel: "text", subject: "" })).toEqual([]);
-    expect(broadcastScheduleProblems({ ...good, channel: "text", subject: "", body: EMPTY_MAILING_DOC })).toEqual([
-      "no-template",
-    ]);
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", subject: "" })).toEqual([]);
+    expect(
+      broadcastScheduleProblems({
+        ...good,
+        channel: "text",
+        provider: "whatsapp",
+        subject: "",
+        body: EMPTY_MAILING_DOC,
+      }),
+    ).toEqual(["no-template"]);
   });
 
   it("lets words go for approval with nothing stopping them but the time", () => {
@@ -778,8 +785,10 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants new words for a text named, as they're a template's", () => {
-    expect(broadcastScheduleProblems({ ...good, channel: "text", approved: false, title: " " })).toEqual(["no-name"]);
-    expect(broadcastScheduleProblems({ ...good, channel: "text", title: "" })).toEqual([]);
+    expect(
+      broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", approved: false, title: " " }),
+    ).toEqual(["no-name"]);
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", title: "" })).toEqual([]);
   });
 
   it("puts WhatsApp's code for a rejection in plain words, or gives one it doesn't know as it is", () => {
@@ -797,7 +806,7 @@ describe("broadcastScheduleProblems", () => {
       content: [{ type: "paragraph", content }],
     });
     const problems = (body: MailingDoc, approved = false) =>
-      broadcastScheduleProblems({ ...good, channel: "text", approved, body });
+      broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", approved, body });
     expect(problems(words(text("Hi "), field("firstName"), text(", see you there.")))).toEqual([]);
     expect(problems(words(field("firstName"), text(", see you there.")))).toEqual(["field-edge"]);
     expect(problems(words(text("See you there, "), field("firstName")))).toEqual(["field-edge"]);
@@ -819,11 +828,12 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("schedules a text whose words WhatsApp hasn't approved, as scheduling sends them for approval", () => {
-    expect(broadcastScheduleProblems({ ...good, channel: "text", approved: false })).toEqual([]);
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", approved: false })).toEqual([]);
     expect(
       broadcastScheduleProblems({
         ...good,
         channel: "text",
+        provider: "whatsapp",
         approved: false,
         numbered: false,
         recipients: 0,
@@ -856,10 +866,10 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("won't send for approval new words an approved template has already, but a chosen template is fine", () => {
-    expect(broadcastScheduleProblems({ ...good, channel: "text", approved: false, sameWords: true })).toEqual([
-      "same-words",
-    ]);
-    expect(broadcastScheduleProblems({ ...good, channel: "text", sameWords: true })).toEqual([]);
+    expect(
+      broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", approved: false, sameWords: true }),
+    ).toEqual(["same-words"]);
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", sameWords: true })).toEqual([]);
   });
 
   it("finds new words a template has already (sameWords): the very words, fields and all, ignoring space at the ends", () => {
@@ -925,7 +935,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants a text whose top is a map to have a place, but not one without a top, nor an email", () => {
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     const place = { name: "Padella", address: "6 Southwark St", latitude: 51.5, longitude: -0.09 };
     expect(broadcastScheduleProblems({ ...text, header: "location" })).toEqual(["no-place"]);
     expect(broadcastScheduleProblems({ ...text, header: "location", place })).toEqual([]);
@@ -933,7 +943,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants a text's place to have a name and an address, and its version's", () => {
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     const place = { name: "Padella", address: "6 Southwark St", latitude: 51.5, longitude: -0.09 };
     expect(broadcastScheduleProblems({ ...text, header: "location", place: { ...place, name: " " } })).toEqual([
       "place-words",
@@ -955,8 +965,20 @@ describe("broadcastScheduleProblems", () => {
     ).toEqual(["place-words"]);
   });
 
+  it("holds a text's new words to the most characters its provider takes, but not approved ones", () => {
+    const most = TEXT_PROVIDERS.whatsapp.writer.mostCharacters;
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const, approved: false };
+    const long = (n: number): MailingDoc => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(n) }] }],
+    });
+    expect(broadcastScheduleProblems({ ...text, body: long(most + 1) })).toEqual(["too-long"]);
+    expect(broadcastScheduleProblems({ ...text, body: long(most) })).toEqual([]);
+    expect(broadcastScheduleProblems({ ...text, approved: true, body: long(most + 1) })).toEqual([]);
+  });
+
   it("wants a text whose top is a picture to have one, but not an email", () => {
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     expect(broadcastScheduleProblems({ ...text, header: "image" })).toEqual(["no-picture"]);
     expect(
       broadcastScheduleProblems({ ...text, header: "image", pictureId: "00000000-0000-4000-8000-000000000001" }),
@@ -965,7 +987,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants each of a text's buttons to have words, 25 characters at most, but an email's are no matter", () => {
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     expect(broadcastScheduleProblems({ ...text, buttons: [{ text: "Coming" }] })).toEqual([]);
     expect(broadcastScheduleProblems({ ...text, buttons: [{ text: "Coming" }, { text: " " }] })).toEqual([
       "button-no-words",
@@ -975,7 +997,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants each of a text's link buttons to open a web page, two at most, and no reply buttons with them", () => {
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     const link = { text: "Read", url: "https://pauseai.uk/news" };
     expect(broadcastScheduleProblems({ ...text, buttons: [link, link] })).toEqual([]);
     expect(broadcastScheduleProblems({ ...text, buttons: [{ text: "Coming" }, link, link] })).toEqual([
@@ -989,7 +1011,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("asks for a template while none is chosen, and for words once one is, or New template is open", () => {
-    const text = { ...good, channel: "text" as const, body: EMPTY_MAILING_DOC };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const, body: EMPTY_MAILING_DOC };
     expect(broadcastScheduleProblems(text)).toEqual(["no-template"]);
     expect(broadcastScheduleProblems({ ...text, writing: true })).toEqual(["no-words"]);
   });
@@ -1011,7 +1033,7 @@ describe("broadcastScheduleProblems", () => {
     expect(broadcastScheduleProblems({ ...good, body: mpName })).toEqual(["mp-field-without-mp"]);
     // Its filter finds only those with an MP, as the MP filter's Any MP does.
     expect(broadcastScheduleProblems({ ...good, body: mpName, onlyWithMp: true })).toEqual([]);
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     const version = {
       body: mpName,
       approved: true,
@@ -1029,7 +1051,7 @@ describe("broadcastScheduleProblems", () => {
 
   it("checks a text's second version as it does its first", () => {
     const field = (name: string): MailingInline => ({ type: "field", attrs: { field: name } });
-    const text = { ...good, channel: "text" as const };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const };
     type Version = NonNullable<SchedulingBroadcast["textVersion"]>;
     const version: Version = {
       condition: "has:firstName",
@@ -1061,7 +1083,7 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("stops two versions with the same new words but another top or buttons, which WhatsApp would reject as a duplicate", () => {
-    const text = { ...good, channel: "text" as const, approved: false };
+    const text = { ...good, channel: "text" as const, provider: "whatsapp" as const, approved: false };
     type Version = NonNullable<SchedulingBroadcast["textVersion"]>;
     const version: Version = {
       condition: "has:firstName",
@@ -1095,7 +1117,9 @@ describe("broadcastScheduleProblems", () => {
   });
 
   it("wants a WhatsApp number for a text to come from, but not for an email", () => {
-    expect(broadcastScheduleProblems({ ...good, channel: "text", numbered: false })).toEqual(["no-number"]);
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", numbered: false })).toEqual([
+      "no-number",
+    ]);
     expect(broadcastScheduleProblems({ ...good, numbered: false })).toEqual([]);
   });
 
@@ -1103,7 +1127,9 @@ describe("broadcastScheduleProblems", () => {
     const gmail = { ...good, remaining: 1000, daily: 1800 };
     expect(broadcastScheduleProblems({ ...gmail, ready: false })).toEqual(["not-connected"]);
     // A text whose WhatsApp isn't set up says so by its number (no-number).
-    expect(broadcastScheduleProblems({ ...good, channel: "text", ready: false })).not.toContain("not-connected");
+    expect(broadcastScheduleProblems({ ...good, channel: "text", provider: "whatsapp", ready: false })).not.toContain(
+      "not-connected",
+    );
     expect(broadcastScheduleProblems(gmail)).toEqual([]);
     // What's left today, then a day's limit each day after.
     const most = 1000 + (SENDING_DAYS - 1) * 1800;

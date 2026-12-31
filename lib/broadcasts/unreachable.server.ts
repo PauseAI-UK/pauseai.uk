@@ -1,24 +1,28 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
-import type { Provider } from "@/lib/providers";
+import { isTextProvider, providersOn, textProvider, type Provider } from "@/lib/providers";
 
 // The numbers a text's provider couldn't deliver to (unreachable_numbers),
-// each kept with the provider: WhatsApp's alone, for now. Its
-// error for that (131026) means the number isn't on WhatsApp, or the person
+// each kept with the provider. A mark lasts the provider's months
+// (unreachableMonths, lib/providers.ts): the next text after that tries the
+// number again, and marks it again if the provider still refuses. WhatsApp's
+// error for it (131026) means the number isn't on WhatsApp, or the person
 // hasn't accepted WhatsApp's latest terms, or their app is too old, without
-// saying which, so a mark lasts UNREACHABLE_MONTHS: the next text after that
-// tries the number again, and marks it again if WhatsApp still refuses.
+// saying which, any of which may change.
 
-/** How long a number's mark stops texts to it. */
-const UNREACHABLE_MONTHS = 2;
+/** How many months the mark `u` stops texts for, by its provider's. */
+const MONTHS = `CASE u.provider ${providersOn("text")
+  .filter(isTextProvider)
+  .map((provider) => `WHEN '${provider}' THEN ${textProvider(provider).unreachableMonths}`)
+  .join(" ")} END`;
 
 /** Whether the mark `u` still stops texts. */
-const STILL_STOPS = `u.at > now() - make_interval(months => ${UNREACHABLE_MONTHS})`;
+const STILL_STOPS = `u.at > now() - make_interval(months => ${MONTHS})`;
 
 /**
  * Marks a number as one `provider` can't reach, from the copy that found
- * it, so its texts skip it for UNREACHABLE_MONTHS.
+ * it, so its texts skip it for its months (MONTHS).
  */
 export async function markUnreachable(provider: Provider, number: string, copyId: number): Promise<void> {
   await query(
@@ -28,7 +32,7 @@ export async function markUnreachable(provider: Provider, number: string, copyId
   );
 }
 
-/** Which of `numbers` texts by `provider` skip, as it couldn't deliver to them in the last UNREACHABLE_MONTHS. */
+/** Which of `numbers` texts by `provider` skip, as it couldn't deliver to them within its months (MONTHS). */
 export async function unreachable(provider: Provider, numbers: string[]): Promise<Set<string>> {
   const rows = await query<{ number: string }>(
     `SELECT u.number FROM unreachable_numbers u WHERE u.provider = $1 AND u.number = ANY($2) AND ${STILL_STOPS}`,
@@ -55,7 +59,7 @@ export type NumberBlock = {
 /** The marks on `numbers`, as NumberBlock, in no order. */
 export async function numberBlocks(numbers: string[]): Promise<NumberBlock[]> {
   return query<NumberBlock>(
-    `SELECT u.number, u.at AS since, u.at + make_interval(months => ${UNREACHABLE_MONTHS}) AS "triesFrom",
+    `SELECT u.number, u.at AS since, u.at + make_interval(months => ${MONTHS}) AS "triesFrom",
        (SELECT json_build_object('id', c.id, 'broadcast', g.id, 'title', g.title)
         FROM broadcast_messages c JOIN mailings g ON g.id = c.mailing_id WHERE c.id = u.message_id) AS copy,
        (SELECT coalesce(json_agg(json_build_object('id', x.id, 'name', x.name) ORDER BY x.name COLLATE english NULLS LAST, x.id), '[]')

@@ -30,7 +30,7 @@ import { EMPTY_MAILING_DOC, isBlankMailing } from "@/lib/mailings/doc";
 import { now } from "@/lib/now";
 import { broadcastSenderOf } from "@/lib/organisations";
 import { phoneWords } from "@/lib/phone";
-import { byChannel } from "@/lib/providers";
+import { byChannel, writerOffers } from "@/lib/providers";
 import { staffTime } from "@/lib/staff-time";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { Channel } from "@/lib/supporters/contact-permissions";
@@ -232,13 +232,22 @@ export default function BroadcastWriter({
       from: { name: TEXT_SENDER_NAME, address: textFrom, line: TEXT_SENDER_NAME },
       cost: textCost(atOnce, organisation),
       fromCard: <TextFrom number={data.textNumber} remaining={remaining} days={days} />,
-      writeCard: <TemplateWriter text={text} draftTemplate={draft.template?.id} data={data} restored={restored} />,
+      writeCard: (
+        <TemplateWriter
+          text={text}
+          offers={writerOffers(values.provider)}
+          draftTemplate={draft.template?.id}
+          data={data}
+          restored={restored}
+        />
+      ),
     },
   });
   const toSubmit = parts.text?.toSubmit ?? 0;
   const textVersion = parts.text && values.textVersion;
   const problems = broadcastScheduleProblems({
     channel: draft.channel,
+    provider: values.provider,
     subject: values.subject,
     title: values.title,
     body: parts.written ? body : EMPTY_MAILING_DOC,

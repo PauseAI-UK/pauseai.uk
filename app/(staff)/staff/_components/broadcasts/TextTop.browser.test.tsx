@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import type { TextHeader, TextPlace } from "@/lib/broadcasts/text-parts";
+import { TEXT_PROVIDERS, type TextFeatures } from "@/lib/providers";
 import TextTop, { pictureSource, type FindPlaces, type UploadPicture } from "./TextTop";
 import { examplePictureId, examplePlace } from "./BroadcastWriter.examples";
 import { TextTopExample } from "./TextTop.gallery.client";
@@ -23,7 +24,9 @@ async function renderTop({
   kept = { pictureId: examplePictureId },
   fixed,
   disabled,
+  offers = TEXT_PROVIDERS.whatsapp.writer,
 }: {
+  offers?: Pick<TextFeatures, "picture" | "map" | "linkCard">;
   header?: TextHeader | null;
   place?: TextPlace | null;
   pictureId?: string | null;
@@ -45,6 +48,7 @@ async function renderTop({
       onChange={onChange}
       findPlaces={findPlaces}
       uploadPicture={uploadPicture}
+      offers={offers}
       fixed={fixed}
       disabled={disabled}
     />,
@@ -76,6 +80,7 @@ function dropFiles(...dropped: File[]) {
 const choosePicture = () => page.getByRole("button", { name: pictures.choose });
 
 const kind = (name: string) => page.getByRole("radio", { name });
+
 const box = () => page.getByLabelText(words.find);
 const find = () => page.getByRole("button", { name: words.findButton });
 
@@ -93,6 +98,18 @@ describe("TextTop", () => {
     await renderTop({ header: null, link: "https://pauseai.uk/march" });
     await expect.element(kind(copy.textTop.linkPreview)).toHaveAttribute("aria-checked", "true");
     expect(kind(copy.textTop.none).query()).toBeNull();
+  });
+
+  it("offers only the tops its provider has: no picture, no map, and no card of the words' link", async () => {
+    await renderTop({
+      header: null,
+      link: "https://pauseai.uk/march",
+      offers: { picture: false, map: false, linkCard: false },
+    });
+    await expect.element(kind(copy.textTop.none)).toHaveAttribute("aria-checked", "true");
+    expect(kind(copy.textTop.linkPreview).query()).toBeNull();
+    expect(kind(copy.textTop.picture).query()).toBeNull();
+    expect(kind(copy.textTop.place).query()).toBeNull();
   });
 
   it("goes back to the link's preview from a map", async () => {
@@ -201,6 +218,7 @@ describe("TextTop", () => {
         onChange={() => {}}
         findPlaces={async () => []}
         uploadPicture={async () => undefined}
+        offers={TEXT_PROVIDERS.whatsapp.writer}
       />,
     );
     await expect.element(page.getByLabelText(words.name)).toHaveValue(examplePlace.name);
@@ -250,6 +268,7 @@ describe("TextTop's picture", () => {
         onChange={onChange}
         findPlaces={async () => []}
         uploadPicture={async () => undefined}
+        offers={TEXT_PROVIDERS.whatsapp.writer}
       />,
     );
     await expect.element(kind(copy.textTop.picture)).toHaveAttribute("aria-checked", "true");

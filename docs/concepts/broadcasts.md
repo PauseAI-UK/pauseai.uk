@@ -93,9 +93,10 @@ rules the pages share with it are in `lib/broadcasts/broadcasts.ts`.
   copy ("How a copy went" in `docs/concepts/letters.md`). Gmail says nothing
   of what arrives. Marking an email as spam opts the person out of every bulk
   email. A message to us that says "stop" opts them out of the topics its
-  text went under (`lib/broadcasts/whatsapp-webhooks.server.ts`). A number
-  WhatsApp can't deliver to is skipped only for a while, as its error doesn't
-  say whether it will last (`lib/broadcasts/unreachable.server.ts`).
+  text went under (`lib/broadcasts/text-reports.server.ts`, which files what
+  every text provider reports). A number WhatsApp can't deliver to is skipped
+  only for a while, as its error doesn't say whether it will last
+  (`lib/broadcasts/unreachable.server.ts`).
 
 - **Replies and answers** (`lib/broadcasts/replies.server.ts`,
   `lib/broadcasts/answers.server.ts`). A person's reply waits for staff, who

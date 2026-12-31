@@ -36,8 +36,8 @@ export const emailCopy = {
     channels: { email: "Email", text: "Text" },
     // The reason kept for a hold, as CiviCRM gives none.
     holdReason: "Usually as its emails to it bounced",
-    // A number's reason: WhatsApp couldn't deliver a text, and when texts try it again, after UNREACHABLE_MONTHS
-    // (lib/broadcasts/unreachable.server.ts); once that's past, the next text does.
+    // A number's reason: WhatsApp couldn't deliver a text, and when texts try it again, after its provider's months
+    // (unreachableMonths, lib/providers.ts); once that's past, the next text does.
     triesFrom: (date: string) => `WhatsApp unable to deliver to it. Will try it again from ${date}.`,
     triesNext: "WhatsApp unable to deliver to it. Will try again on next message to it.",
     columns: {

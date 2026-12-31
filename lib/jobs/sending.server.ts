@@ -7,7 +7,8 @@ import { sendLetterQueue } from "@/lib/letters/queue.server";
 import { uncertainLetters } from "@/lib/letters/sending.server";
 import { reportUncertain, sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
-import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
+import { textsBy } from "@/lib/broadcasts/providers.server";
+import { isTextProvider, providersOn } from "@/lib/providers";
 import { sweepEveryKind } from "./notification-sweep.server";
 
 const JOB = "send-mailings";
@@ -38,8 +39,9 @@ export async function runSending(startedBy: string): Promise<SendingResult> {
       const queue = await sendLetterQueue(until);
       const started = await startDueMailings();
       const result: SendingResult = { started, ...(await sendDueLetters({ until })), queue };
-      // What WhatsApp has decided of our templates first, so a text on one it has paused doesn't go.
-      await checkTemplates();
+      // What each text provider has decided first, as WhatsApp of our templates, so a text on one it has paused
+      // doesn't go.
+      for (const provider of providersOn("text").filter(isTextProvider)) await textsBy(provider).beforeSending();
       const broadcasts = { started: await startDueBroadcasts(), ...(await sendDueBroadcasts(until)) };
       result.broadcasts = broadcasts;
       const anything =

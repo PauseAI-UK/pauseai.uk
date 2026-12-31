@@ -24,7 +24,7 @@ import { OPT_OUT_LISTS, type OptOutList } from "./opt-out-lists";
  * mail app's Unsubscribe button; a spam complaint; staff, for a reply or
  * anything else the person told them; the contact preferences page;
  * CiviCRM's suppression check before a broadcast; or a text's provider,
- * by its name: WhatsApp's stops (whatsapp-stops.server.ts).
+ * by its name: its stops (text-stops.server.ts).
  */
 export type OptOutSource =
   | "luma-webhook"

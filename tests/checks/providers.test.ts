@@ -212,3 +212,48 @@ describe("sending a message", () => {
     expect(unkeptSends("lib/email/email.server.ts", code[0])).toEqual([]);
   });
 });
+
+/**
+ * What may call WhatsApp's API (lib/server/outside-services/whatsapp.server.ts):
+ * WhatsApp's own modules, which its entry in COPY_PROVIDERS and its webhook
+ * use; the waiting room, which is WhatsApp's alone, as it sends a WhatsApp
+ * community's link; WhatsApp's alerts to staff, which link to WhatsApp
+ * Manager; and the Keys page, which asks each service with its key.
+ * Everything else asks a text provider by its entry, so texts by another
+ * provider need nothing changed there.
+ */
+const CALLS_WHATSAPP = [
+  /^lib\/broadcasts\/whatsapp-[a-z-]+\.server\.ts$/,
+  /^lib\/broadcasts\/providers\.server\.ts$/,
+  /^lib\/broadcasts\/waiting-room[a-z-]*\.server\.ts$/,
+  /^lib\/broadcasts\/broadcast-notifications\.server\.ts$/,
+  /^lib\/keys\/checks\.server\.ts$/,
+];
+
+/** Whether `code` in `file` calls WhatsApp's API where it may not (CALLS_WHATSAPP). */
+function callsWhatsApp(file: string, code: string): boolean {
+  return (
+    /from "@\/lib\/server\/outside-services\/whatsapp\.server"/.test(code) &&
+    !CALLS_WHATSAPP.some((allowed) => allowed.test(file))
+  );
+}
+
+describe("calling WhatsApp", () => {
+  it("is done only by WhatsApp's own code", () => {
+    const files = SITE.flatMap(siteFiles).filter((file) => !SERVICES.some((dir) => file.startsWith(dir)));
+    expect(
+      files.filter((file) => callsWhatsApp(file, readFileSync(file, "utf8"))),
+      "Ask the text provider's entry (textsBy in lib/broadcasts/providers.server.ts) rather than calling WhatsApp, " +
+        "so texts by another provider work there too.",
+    ).toEqual([]);
+  });
+
+  it("would spot a call from elsewhere", () => {
+    const code = 'import { sendText } from "@/lib/server/outside-services/whatsapp.server";';
+    expect(callsWhatsApp("lib/broadcasts/answers.server.ts", code)).toBe(true);
+    expect(callsWhatsApp("lib/broadcasts/whatsapp-texts.server.ts", code)).toBe(false);
+    expect(callsWhatsApp("lib/broadcasts/answers.server.ts", 'import { textsBy } from "./providers.server";')).toBe(
+      false,
+    );
+  });
+});

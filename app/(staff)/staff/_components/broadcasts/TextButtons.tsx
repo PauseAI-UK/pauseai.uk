@@ -23,18 +23,21 @@ const copy = broadcastsCopy.broadcastPages.replyButtons;
  * one kind, three at most, and no more than two links (MOST_TEXT_BUTTONS),
  * so once there's one, only its kind's. Their words and addresses are the
  * template's, so only new words can change them (`fixed` shows them as they
- * are, and nothing for none).
+ * are, and nothing for none), and nothing at all where its provider has none.
  */
 export default function TextButtons({
   buttons,
   onChange,
+  offered,
   fixed = false,
 }: {
   buttons: TextButton[];
   onChange: (buttons: TextButton[]) => void;
+  /** Whether its provider has buttons (writerOffers): none where it hasn't. */
+  offered: boolean;
   fixed?: boolean;
 }) {
-  if (fixed && !buttons.length) return null;
+  if (!offered || (fixed && !buttons.length)) return null;
   const set = (i: number, button: TextButton) => onChange(buttons.map((one, j) => (j === i ? button : one)));
   const links = buttons.filter((button) => button.url !== undefined).length;
   const replies = buttons.length - links;
