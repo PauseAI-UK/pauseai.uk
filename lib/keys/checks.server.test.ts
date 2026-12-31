@@ -7,6 +7,7 @@ import { describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { forgetKeys, keySource } from "@/lib/server/organisation-keys.server";
 import { luma } from "@/lib/server/outside-services/luma-api.server";
 import { checkKey, keyCards, setUpKey } from "./checks.server";
+import { managerLink } from "@/lib/server/outside-services/whatsapp.server";
 
 const CALENDAR = "https://public-api.luma.com/v1/calendars/get";
 
@@ -54,6 +55,30 @@ describe("checking a key", () => {
 
   it("asks nothing about a webhook's secret", async () => {
     expect(await checkKey("luma-webhook")).toBeUndefined();
+  });
+
+  it("asks WhatsApp for our number with the token and the account ID beside it, written the country's way", async () => {
+    vi.stubEnv("WHATSAPP_TOKEN", "w");
+    vi.stubEnv("WHATSAPP_ACCOUNT_ID", "a-1");
+    let auth: string | null = null;
+    server.use(
+      http.get(/graph\.facebook\.com\/[^/]+\/a-1\/phone_numbers$/, ({ request }) => {
+        auth = request.headers.get("authorization");
+        return HttpResponse.json({ data: [{ id: "p-1", display_phone_number: "+44 7700 900000" }] });
+      }),
+      http.get(/graph\.facebook\.com\/[^/]+\/p-1$/, () =>
+        HttpResponse.json({ id: "p-1", whatsapp_business_manager_messaging_limit: "TIER_1K" }),
+      ),
+    );
+    expect(await checkKey("whatsapp")).toEqual({ works: true, said: "07700 900000", link: managerLink("a-1") });
+    expect(auth).toBe("Bearer w");
+  });
+
+  it("takes WhatsApp's token without an account ID beside it as refused, and asks nothing with the account ID alone", async () => {
+    vi.stubEnv("WHATSAPP_TOKEN", "w");
+    vi.stubEnv("WHATSAPP_ACCOUNT_ID", "");
+    expect(await checkKey("whatsapp")).toEqual({ works: false, kind: "unauthorised" });
+    expect(await checkKey("whatsapp-account")).toBeUndefined();
   });
 });
 
@@ -193,6 +218,16 @@ describeWithDatabase("the Keys page's cards", () => {
         ],
         setup: ["outbound", "broadcast", "unsubscribes", "outbound-webhook", "broadcast-webhook"].map(ok),
         made: [{ service: "postmark-webhook", key: "webhook:pw" }],
+      },
+      // Its texts go by WhatsApp, whose keys aren't set: nothing set up on its side to check.
+      {
+        outside: "whatsapp",
+        views: [
+          { service: "whatsapp", source: { from: "none" } },
+          { service: "whatsapp-account", source: { from: "none" } },
+        ],
+        setup: [],
+        made: [],
       },
     ]);
   });

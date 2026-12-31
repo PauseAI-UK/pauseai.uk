@@ -64,6 +64,21 @@ export const keysCopy = {
         other: "Postmark couldn't be reached to check the token",
       },
     },
+    whatsapp: {
+      name: "WhatsApp",
+      // WhatsApp sends every text, so no one job uses it, and there's no link.
+      usedBy: "⁂ Sends our texts, and the waiting room's messages, from our WhatsApp number.",
+      find: "⁂ On Meta, open [Business settings](list).",
+      stands: {
+        works: "⁂ Connected to our number {named}",
+        allSet: "⁂ Connected to our number {named}",
+        none: "⁂ No access token yet, so nothing can be texted",
+        unauthorised: "⁂ WhatsApp refuses this token, or the account ID is missing or wrong",
+        "rate-limited": "⁂ WhatsApp is too busy to say whether the token works. Try again in a minute",
+        unreadable: "⁂ WhatsApp answered, but the site couldn't understand the response",
+        other: "⁂ WhatsApp couldn't be reached to check the token",
+      },
+    },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
    * How to get each key, in the bubble the "i" beside its name opens, after
@@ -91,6 +106,18 @@ export const keysCopy = {
           "Do the same in the broadcast stream, ticking **Delivery** as well.",
         ],
       },
+      whatsapp: {
+        name: "⁂ How to get WhatsApp's access token",
+        steps: [
+          "⁂ Under **Users**, open **System users**, and choose ours.",
+          "⁂ Make sure it has our WhatsApp account among its **Assigned assets**.",
+          "⁂ Press **Generate token**, tick **whatsapp_business_messaging** and **whatsapp_business_management**, and set the token here.",
+        ],
+      },
+      "whatsapp-account": {
+        name: "⁂ How to find WhatsApp's account ID",
+        steps: ["⁂ Under **Accounts**, open **WhatsApp accounts**, choose ours, and set its ID here."],
+      },
     } satisfies Record<KeyService, { name: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.
     copyAddress: "Copy webhook URL",
@@ -109,6 +136,8 @@ export const keysCopy = {
     "luma-webhook": "Webhook secret",
     postmark: "Server API token",
     "postmark-webhook": "Webhook password",
+    whatsapp: "⁂ Access token",
+    "whatsapp-account": "⁂ WhatsApp account ID",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
   source: {

@@ -42,6 +42,8 @@ const FROM_ENVIRONMENT: { [Service in KeyService]: () => string | undefined } = 
     const { postmarkWebhookUser: user, postmarkWebhookPassword: password } = config;
     return user && password ? `${user}:${password}` : undefined;
   },
+  whatsapp: () => config.whatsappToken,
+  "whatsapp-account": () => config.whatsappAccountId,
 };
 
 /** The key in the environment for `service`, as config reads it. */

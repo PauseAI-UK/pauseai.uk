@@ -152,10 +152,14 @@ export function firstProvider(organisation: Pick<Organisation, "texts">, channel
   return firstProviders(organisation)[channel];
 }
 
-/** What each text provider does besides: the link that opens a chat with a number by it. */
+/**
+ * What each text provider does besides: the link that opens a chat with a
+ * number by it, and the outside service whose keys, on the Keys page, it
+ * sends with (lib/keys/keys.ts).
+ */
 export const TEXT_PROVIDERS = {
-  whatsapp: { chatLink: (number: string) => `https://wa.me/${number.replace(/\D/g, "")}` },
-} as const satisfies Record<ProviderOf<"text">, { chatLink(number: string): string }>;
+  whatsapp: { chatLink: (number: string) => `https://wa.me/${number.replace(/\D/g, "")}`, keys: "whatsapp" },
+} as const satisfies Record<ProviderOf<"text">, { chatLink(number: string): string; keys: string }>;
 
 /** Whether `value` is a provider of `channel`'s, as a broadcast's writer may choose. */
 export function isProviderOn(channel: Channel, value: unknown): value is Provider {

@@ -42,6 +42,8 @@ const ADDRESSES: { [Service in KeyService]: ((organisation: Organisation) => str
   "luma-webhook": null,
   postmark: null,
   "postmark-webhook": (organisation) => postmarkWebhookAddress(organisation),
+  whatsapp: null,
+  "whatsapp-account": null,
 };
 
 /** The action that sets up a key its service gives. */

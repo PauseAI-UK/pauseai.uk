@@ -27,6 +27,7 @@ import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { messageFrom, postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -403,21 +404,18 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
   await frame(page, "Those who declined, in office or not");
 });
 
-test("Sent messages", async ({ page, flowDatabase }) => {
+test("Sent messages", async ({ page, request, flowDatabase }) => {
   opensClosedPages();
   story(
     "Sent messages lists every email and text the site has sent: what it was, who it was to and from, by which provider, and how it went.",
   );
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 42));
-  addRowTo(flowDatabase, "sends", {
-    purpose: "waiting-room",
-    provider: "whatsapp",
-    went_as: "whatsapp",
-    from_address: "+447700900000",
-    address: "+447700900123",
-    outcome: "sent",
-    message_id: "wamid.sent-messages",
-  });
+  // A number we never texted replies "stop", which the site answers by WhatsApp.
+  await postWhatsAppWebhook(
+    request,
+    BASE,
+    messageFrom("447700900123", "wamid.sent-messages-stop", "wamid.never-sent", { text: "stop" }),
+  );
   await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}${staffHref.sentEmails}`);
   await expect(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();

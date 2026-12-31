@@ -31,7 +31,8 @@ export const JOB_TABLES: Record<string, string> = {
   sends: "sending",
   email_sends: "sending",
   broadcast_messages: "sending",
-  broadcast_message_events: "sending, and Postmark's and WhatsApp's webhooks",
+  broadcast_message_events: "Postmark's and WhatsApp's webhooks, and reading Gmail",
+  send_events: "Postmark's and WhatsApp's webhooks, and reading Gmail",
 };
 
 /** The tables a Vitest test may not write: those the Luma import's fake gives it as cheaply. */
@@ -61,7 +62,7 @@ const EXCEPTIONS = new Map<string, string>([
     "sends stopped part-way over hours: Postmark silent for twenty minutes, WhatsApp holding a copy a day",
   ],
   [
-    "tests/storyboard/broadcasts.spec.ts  broadcast_message_events",
+    "tests/storyboard/broadcasts.spec.ts  send_events",
     "what Postmark and WhatsApp said of those sends part-way, at their times",
   ],
   ["tests/storyboard/broadcasts.spec.ts  sends", "the day's thousands of sends before hello@'s daily limit"],
@@ -71,6 +72,11 @@ const EXCEPTIONS = new Map<string, string>([
     "the letters inbox's thousands of sends for its daily limit; and a letter from before the letters inbox, sent by Postmark from its own address, which nothing sends now",
   ],
   ["tests/storyboard/replies.spec.ts  email_sends", "as its sends"],
+  [
+    "tests/storyboard/waiting-room.spec.ts  sends",
+    "a link WhatsApp took, then failed as the day to reply was over, which sending checks for before a link goes, so nothing sends one now",
+  ],
+  ["tests/storyboard/waiting-room.spec.ts  send_events", "what WhatsApp said of that link"],
   [
     "tests/storyboard/email-settings.spec.ts  broadcast_messages",
     "a copy sent two months ago, older than a flow's fixed clock reaches",
