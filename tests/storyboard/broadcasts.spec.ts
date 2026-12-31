@@ -887,8 +887,8 @@ test("A Google Maps link first in a text", async ({ page, request, flowDatabase 
   await frame(page, "No warning, the march's page first", { window: true });
 });
 
-test("WhatsApp won't take a new template", async ({ page, request, flowDatabase }) => {
-  story("Staff write a new template for a text and send it for approval, but it's longer than WhatsApp allows.");
+test("Words too long for WhatsApp", async ({ page, request, flowDatabase }) => {
+  story("Staff write a new template for a text, longer than WhatsApp takes.");
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
   await startFromList(page, TEXT, TEXTABLE);
@@ -897,14 +897,12 @@ test("WhatsApp won't take a new template", async ({ page, request, flowDatabase 
   await page.keyboard.insertText("The march meets at 11:00 at Parliament Square. ".repeat(25).trim());
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
+  story("Under Send for approval, the writer says to shorten them, and the button is off till they're short enough.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
-  await preview.getByRole("button", { name: copy.submitTemplate }).click();
-  story(
-    "WhatsApp refuses it. A red alert under the button gives its reason, and the template stays, to change and send again.",
-  );
-  await expect(preview.getByRole("alert")).toBeVisible();
-  await inView(preview.getByRole("alert"));
-  await frame(page, "WhatsApp's refusal, under the button", { window: true });
+  await expect(preview.getByText(copy.problems["too-long"])).toBeVisible();
+  await expect(preview.getByRole("button", { name: copy.submitTemplate })).toBeDisabled();
+  await inView(preview.getByText(copy.problems["too-long"]));
+  await frame(page, "Words too long, under Send for approval", { window: true });
 });
 
 test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
@@ -1802,8 +1800,8 @@ test("WhatsApp's keys", async ({ page, flowDatabase }) => {
   );
   addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
   await logInAsStaff(page, BASE, staffEmail(), staffHref.keys);
-  const card = page.locator("#keys-whatsapp");
-  await expect(card.getByText("07700 900000", { exact: false })).toBeVisible();
+  const card = page.getByRole("region", { name: /^WhatsApp/ });
+  await expect(card.getByRole("link", { name: "07700 900000" })).toBeVisible();
   await inView(card);
   await frame(page, "WhatsApp's card, connected to our number");
 });
