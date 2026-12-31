@@ -92,6 +92,15 @@ async function eraseFromFinishedBroadcasts(person: Theirs, db: Queryable): Promi
   }
 }
 
+/**
+ * What's left of an event's details once everything in them that is words
+ * goes: a provider's reason for a failure, or a bounce's, can quote their
+ * address. A number or a flag stays, such as that a send never finished,
+ * which the copy's state is read from.
+ */
+const NUMBERS_AND_FLAGS = sql`(SELECT coalesce(jsonb_object_agg(d.key, d.value), '{}') FROM jsonb_each(e.details) d
+  WHERE jsonb_typeof(d.value) IN ('number', 'boolean'))`;
+
 /** Erases supporter `id`, as `by`, under the request's `reference`. Undefined if there's no such supporter. */
 export async function eraseSupporter(id: number, reference: string, by: string): Promise<ErasureResult | undefined> {
   return transaction(async (db) => {
@@ -130,16 +139,17 @@ export async function eraseSupporter(id: number, reference: string, by: string):
       db,
     );
     // What became of each copy they were sent keeps what happened and when, without anything in its details that
-    // is words: a provider's reason for a failure, or a bounce's, can quote their address. A number or a flag there
-    // stays, such as that a send never finished, which the copy's state is read from. Before their copies lose
-    // their supporter.
-    await query(
-      sql`UPDATE broadcast_message_events e
-          SET details = (SELECT coalesce(jsonb_object_agg(d.key, d.value), '{}') FROM jsonb_each(e.details) d
-                         WHERE jsonb_typeof(d.value) IN ('number', 'boolean'))
-          WHERE e.message_id IN ${copiesOfTheirs}`,
-      db,
-    );
+    // is words (NUMBERS_AND_FLAGS). Before their copies lose their supporter.
+    const sendsOfTheirCopies = sql`(SELECT id FROM sends WHERE broadcast_message_id IN ${copiesOfTheirs})`;
+    for (const statement of [
+      sql`UPDATE broadcast_message_events e SET details = ${NUMBERS_AND_FLAGS} WHERE e.message_id IN ${copiesOfTheirs}`,
+      sql`UPDATE send_events e SET details = ${NUMBERS_AND_FLAGS} WHERE e.send_id IN ${sendsOfTheirCopies}`,
+      // Each copy's send stays, as what became of it does, without their address or what its subject says of them.
+      sql`UPDATE email_sends SET subject = NULL WHERE send_id IN ${sendsOfTheirCopies}`,
+      sql`UPDATE sends SET address = NULL WHERE id IN ${sendsOfTheirCopies}`,
+    ]) {
+      await query(statement, db);
+    }
     // What's kept under an address or number of theirs: their links and yeses on the contact preferences page,
     // that a number isn't on WhatsApp, their place in the WhatsApp waiting room, and the sender and subject of
     // their mail that matched no politician.
@@ -162,20 +172,22 @@ export async function eraseSupporter(id: number, reference: string, by: string):
       sql`SELECT r.blob_key AS "blobKey", r.gmail_message_id AS "gmailId" FROM letter_replies r
             JOIN letters_from_supporters s ON s.id = r.letter_id
           WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL
-          UNION ALL SELECT NULL, e.message_id FROM email_sends e JOIN letters_from_supporters s ON s.id = e.letter_id
-          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.backend = 'gmail'`,
+          UNION ALL SELECT NULL, e.message_id FROM sends e JOIN letters_from_supporters s ON s.id = e.letter_id
+          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.provider = 'gmail'`,
       db,
     );
     // A letter's row stays, as a record it went to that MP, without what could say who wrote it. While the
     // letters are still here to find their sends by: deleting a letter takes it off each of its sends.
     await query(
-      sql`UPDATE email_sends SET from_address = NULL, subject = NULL WHERE letter_id IN ${lettersOfTheirs}`,
+      sql`UPDATE email_sends SET subject = NULL
+          WHERE send_id IN (SELECT id FROM sends WHERE letter_id IN ${lettersOfTheirs})`,
       db,
     );
+    await query(sql`UPDATE sends SET from_address = NULL WHERE letter_id IN ${lettersOfTheirs}`, db);
     const oneOffs = await eraseOneOffs(person.emails, db);
     const formLetterReplies = await eraseRepliesToFormLetters(person.entries, db);
     await query(
-      sql`DELETE FROM email_sends WHERE purpose IN ('letter-copy', 'relay', 'supporter-notice')
+      sql`DELETE FROM sends WHERE purpose IN ('letter-copy', 'relay', 'supporter-notice')
           AND letter_id IN ${lettersOfTheirs}`,
       db,
     );
@@ -188,17 +200,17 @@ export async function eraseSupporter(id: number, reference: string, by: string):
     // Their proxies: mail to one now is not understood.
     const proxies = await query(sql`DELETE FROM proxies WHERE id = ANY(${proxyIds}::bigint[]) RETURNING id`, db);
     // The replies forwarded to them, found as sends to their address with no letter. That finds theirs only now
-    // their letters are deleted, which takes the letter off each of its sends (email_sends.letter_id is ON DELETE
+    // their letters are deleted, which takes the letter off each of its sends (sends.letter_id is ON DELETE
     // SET NULL). A reply's copy to the shared inbox has no letter now either, and stays: its address isn't theirs.
     await query(
-      sql`DELETE FROM email_sends WHERE purpose = 'forwarded-reply' AND letter_id IS NULL AND address = ANY(${emails})`,
+      sql`DELETE FROM sends WHERE purpose = 'forwarded-reply' AND letter_id IS NULL AND address = ANY(${emails})`,
       db,
     );
-    // What we emailed them ourselves, by address or as a broadcast's copy, isn't kept in the log of sends
-    // (erasedByAddress, lib/email/purposes.ts).
+    // What we sent them ourselves, to an address or number of theirs, isn't kept in the log of sends
+    // (erasedByAddress, lib/email/purposes.ts), but for a broadcast's copies, whose sends lost their address above.
     await query(
-      sql`DELETE FROM email_sends WHERE purpose = ANY(${purposesWhere("erasedByAddress")}::text[])
-          AND (address = ANY(${emails}) OR broadcast_message_id IN ${copiesOfTheirs})`,
+      sql`DELETE FROM sends WHERE purpose = ANY(${purposesWhere("erasedByAddress")}::text[])
+          AND (address = ANY(${emails}) OR address = ANY(${numbers}))`,
       db,
     );
     // Their CiviCRM contacts, linked or by any of their addresses, kept in civicrm_erased.

@@ -75,6 +75,7 @@ import {
 } from "./statuses";
 import type { TextPlace } from "./text-parts";
 import { pictureAddress } from "./text-pictures.server";
+import { copyHasEvent } from "./copy-events";
 
 // Sending broadcasts to supporters, in the send-mailings run every 15 minutes, as
 // mailings to politicians go. A broadcast that's due starts: who it goes to
@@ -556,8 +557,7 @@ const TAKE = 20;
  * likely to fail again, so they can't stop it before the rest have gone.
  */
 async function nextCopies(id: number, limit: number): Promise<Copy[]> {
-  const failedBefore = (copy: string) =>
-    `EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = ${copy}.id AND e.kind = 'failed')`;
+  const failedBefore = (copy: string) => copyHasEvent(copy, "e.kind = 'failed'");
   const copies = await query<Copy & { failedBefore: boolean }>(
     `WITH next AS (
        SELECT id FROM broadcast_messages b WHERE mailing_id = $1 AND status = 'scheduled' AND address IS NOT NULL
@@ -690,8 +690,9 @@ async function failLeftSending(run: BroadcastRun): Promise<void> {
 type KeptResult = Exclude<ChannelResult, { why: "later" }>;
 
 /**
- * Keeps what became of a copy sent: its provider's ID for it, and the
- * Message-ID it went with, where the provider gave it another. One its
+ * Keeps what became of a copy sent: that it went, and the Message-ID it
+ * went with, where the provider gave it another. Its send, with the
+ * provider's ID for it, is in the send log, which its send kept. One its
  * provider refused is as its refusal says (applyRefusal, which its webhook
  * shares), and counted as skipped or failed.
  */
@@ -703,11 +704,10 @@ async function keepSent(
 ): Promise<void> {
   if (result.sent) {
     await query(
-      `WITH copy AS (UPDATE broadcast_messages SET status = 'sent', provider_message_id = $2, sent_at = now(),
-                       sending_since = NULL, rfc_message_id = coalesce($3, rfc_message_id)
-                     WHERE id = $1 RETURNING id)
-       INSERT INTO broadcast_message_events (message_id, kind) SELECT id, 'sent' FROM copy`,
-      [copyId, result.id, result.messageId ?? null],
+      `UPDATE broadcast_messages SET status = 'sent', sent_at = now(), sending_since = NULL,
+         rfc_message_id = coalesce($2, rfc_message_id)
+       WHERE id = $1`,
+      [copyId, result.messageId ?? null],
     );
     run.sent++;
     return;
@@ -976,6 +976,7 @@ async function textSender(broadcast: Sending, provider: TextProvider): Promise<C
           ...(version.header === "image" && version.pictureId && { picture: pictureAddress(site, version.pictureId) }),
         },
         "broadcast",
+        copy.id,
       );
     },
   };

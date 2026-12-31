@@ -21,6 +21,7 @@ const chat = (...said: [from: boolean | string, body: string | null][]): ChatMes
     kind: body ? null : "voice",
     body,
     sentBy: from === false ? null : from === true ? SITE_ACTOR : from,
+    receipt: from === false ? null : { kind: "read" },
   }));
 
 export const exampleLink: CommunityLink = { link: LINK, setBy: "jo@pauseai.uk", setAt: at(0) };

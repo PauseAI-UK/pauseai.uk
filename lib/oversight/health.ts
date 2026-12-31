@@ -14,7 +14,7 @@ import type { StaffPartId } from "@/lib/staff-sections";
  */
 export const HEALTH_GROUPS = {
   "technical/database-and-jobs": ["database", "jobs"],
-  "technical/sending": ["email-sending", "whatsapp-sending", "letters-queue"],
+  "technical/sending": ["email-sending", "text-sending", "letters-queue"],
   "product/sign-ups": ["new-civicrm-people", "new-luma-sign-ups"],
   "product/letters-written": ["letters-written"],
   "product/replies": ["letter-replies", "mailing-replies", "broadcast-replies"],
@@ -39,7 +39,7 @@ const CHECK_WATCHES: Record<HealthCheck, { part: StaffPartId } | { job: ImportJo
   database: null,
   jobs: null,
   "email-sending": null,
-  "whatsapp-sending": { part: "supporters/broadcasts" },
+  "text-sending": { part: "supporters/broadcasts" },
   "letters-queue": { part: "supporters/campaigns" },
   "new-civicrm-people": { job: "import-civicrm" },
   "new-luma-sign-ups": { job: "import-luma" },
@@ -163,8 +163,8 @@ export function sinceLast(last: Date | null, limitHours: number, now: Date): Fou
 export const EMAILS_FAILED_IN_A_ROW = 3;
 
 /**
- * WhatsApp sending looks at the texts handed over between these hours ago:
- * long enough for WhatsApp to say they arrived, and no longer than a fault
+ * Text sending looks at the texts handed over between these hours ago:
+ * long enough for their provider to say they arrived, and no longer than a fault
  * is worth saying.
  */
 export const TEXTS_FROM_HOURS = 3 * 24;
@@ -188,7 +188,7 @@ export function lettersQueueFound(oldest: Date | null, now: Date): Found {
   return { status: late ? "bad" : "ok", hoursWaited, limitHours: LETTERS_LATE_HOURS };
 }
 
-/** WhatsApp sending's answer, from how many texts were handed over in its hours and how many of them arrived. */
+/** Text sending's answer, from how many texts were handed over in its hours and how many of them arrived. */
 export function textsFound(handed: number, delivered: number): Found {
   const bad = handed >= TEXTS_ENOUGH && delivered < handed * TEXTS_DELIVERED_SHARE;
   return { status: bad ? "bad" : "ok", handed, delivered };

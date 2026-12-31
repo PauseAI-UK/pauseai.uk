@@ -2,6 +2,7 @@
 // (mailings.wait_reason, broadcast_messages and broadcast_message_events),
 // each list once. The CHECKs list the same, and
 // netlify/database/check-constraints.test.ts compares the two.
+import { SEND_EVENTS, type SendEventKind } from "@/lib/email/send-events";
 
 /**
  * Why a broadcast is waiting: CiviCRM didn't answer its check, no pull has
@@ -84,21 +85,15 @@ export const COPY_SKIP_REASONS = [
 ] as const;
 export type BroadcastSkipReason = (typeof COPY_SKIP_REASONS)[number];
 
-/** What became of a copy, or of our answer to a reply to it, as its provider or a reply said. */
-export const COPY_EVENTS = [
-  "sent",
-  "delivered",
-  "read",
-  "failed",
-  "bounced",
-  "soft-bounced",
-  "opted-out",
-  "replied",
-] as const;
+/** What the person did about a copy, kept on the copy (broadcast_message_events.kind). */
+export const COPY_OWN_EVENTS = ["opted-out", "replied"] as const;
+
+/** What became of a copy, as its history shows it: each time it went, what its provider said, and what the person did. */
+export const COPY_EVENTS = ["sent", ...SEND_EVENTS, ...COPY_OWN_EVENTS] as const;
 export type BroadcastCopyEvent = (typeof COPY_EVENTS)[number];
 
 /** What WhatsApp says became of our answer to a reply, the only events an answer has. */
-export type AnswerEventKind = Extract<BroadcastCopyEvent, "delivered" | "read" | "failed">;
+export type AnswerEventKind = Extract<SendEventKind, "delivered" | "read" | "failed">;
 
 /**
  * Why a copy that wasn't refused never went: skipped, and why; its

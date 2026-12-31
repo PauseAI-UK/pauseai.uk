@@ -18,7 +18,7 @@ import { problem } from "@/lib/server/problems.server";
 import type { HandlersOf, WebhookEvent } from "@/lib/server/webhook-route.server";
 import { shaped } from "@/lib/server/outside-services/outside-failure.server";
 import { numberOf, recordWhatsAppResume, recordWhatsAppStop, stoppedTopics } from "./whatsapp-stops.server";
-import { textRefusal } from "./whatsapp-texts.server";
+import { textRefusal, textSent } from "./whatsapp-texts.server";
 import { applyTemplateQuality, applyTemplateStatus } from "./whatsapp-templates.server";
 import { messageWords } from "./whatsapp-messages";
 import {
@@ -29,7 +29,8 @@ import {
   type WhatsAppMessage as Message,
 } from "./whatsapp-payloads.server";
 import { broadcastProblems } from "./copy";
-import { keepStray, receiveWaitingRoomMessage } from "./waiting-room.server";
+import { keepStray, receiveWaitingRoomMessage, textFailed } from "./waiting-room.server";
+import { addSendEvent, textSendBy, type SentMessageKind, type TextSend } from "@/lib/email/sends.server";
 
 // What WhatsApp's webhook tells us (app/api/whatsapp/route.ts), each change
 // by its field: what became of each text sent (delivered, read, failed),
@@ -58,97 +59,73 @@ const timeOf = (seconds: string | number): Date => new Date(Number(seconds) * 10
 /** The words a person sends to stop, as a text's footer says: compared in lower case, trimmed. */
 const STOP_WORDS = ["stop", "unsubscribe"];
 
-/** A copy of a broadcast by WhatsApp's ID for it, with its number. */
-async function copyByMessage(messageId: string): Promise<{ id: number; status: string; sending: boolean } | undefined> {
-  const [copy] = await query<{ id: number; status: string; sending: boolean }>(
-    `SELECT c.id::int AS id, c.status, m.state = 'sending' AS sending
-     FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id WHERE c.provider_message_id = $1`,
-    [messageId],
-  );
-  return copy;
-}
-
-/** Our reply to a reply to a text (broadcast_answers), by WhatsApp's ID for it. */
-async function answerByMessage(messageId: string): Promise<number | undefined> {
-  const [answer] = await query<{ id: number }>(
-    "SELECT id::int AS id FROM broadcast_answers WHERE provider_message_id = $1",
-    [messageId],
-  );
-  return answer?.id;
-}
-
-/** Whose history an event is in: a copy's, or one of our replies'. */
-type Owner = { copy: number } | { answer: number };
-
-/** Adds an event to a copy's or our reply's history, once of each kind but a copy's failure. */
-async function addEvent(owner: Owner, kind: string, at: Date, details: object = {}): Promise<void> {
-  const column = "copy" in owner ? "message_id" : "answer_id";
-  const id = "copy" in owner ? owner.copy : owner.answer;
-  await query(
-    `INSERT INTO broadcast_message_events (${column}, kind, at, details)
-     SELECT $1, $2, $3, $4 WHERE NOT EXISTS (
-       SELECT 1 FROM broadcast_message_events WHERE ${column} = $1 AND kind = $2
-         AND (kind <> 'failed' OR answer_id IS NOT NULL))`,
-    [id, kind, at, JSON.stringify(details)],
-  );
-}
+/** What WhatsApp said of a failed text of ours: its code and words. */
+type Said = { code: number | null; title: string | null };
 
 /**
- * What became of our reply to a reply to a text: delivered, read, or failed,
- * with WhatsApp's why. A failure of our newest reply to it puts their reply
- * back for staff to deal with, as no one has, unless it was an opt-out.
+ * What a failure of a text of ours does, by the message it sent, each
+ * keeping it on the text's send. A copy's is WhatsApp's refusal of it, as
+ * its send would have said it (applyRefusal, providers.server.ts). Our
+ * answer to a reply, if it's the newest, puts their reply back for staff
+ * to deal with, as no one has, unless it was an opt-out. A message in the
+ * waiting room shows it wasn't delivered, and the link, if it was, counts
+ * as not sent (textFailed).
  */
-async function applyAnswerStatus(answerId: number, status: Status): Promise<boolean> {
-  const at = timeOf(status.timestamp);
-  if (status.status === "read") await addEvent({ answer: answerId }, "delivered", at);
-  if (status.status === "delivered" || status.status === "read") {
-    await addEvent({ answer: answerId }, status.status, at);
-    return true;
-  }
-  if (status.status !== "failed") return false;
-  const [error] = status.errors ?? [];
-  await addEvent({ answer: answerId }, "failed", at, { code: error?.code ?? null, title: error?.title ?? null });
-  await query(
-    `UPDATE broadcast_replies r SET outcome = NULL, dealt_by = NULL, dealt_at = NULL
-     FROM broadcast_answers a
-     WHERE a.id = $1 AND r.id = a.reply_id AND r.outcome = 'answered' AND NOT EXISTS (
-       SELECT 1 FROM broadcast_answers b WHERE b.reply_id = a.reply_id AND b.status = 'sent' AND b.sent_at > a.sent_at)`,
-    [answerId],
-  );
-  return true;
-}
+const ON_FAILURE: Record<SentMessageKind | "none", (send: TextSend, status: Status, said: Said) => Promise<void>> = {
+  copy: async (send, status, said) => {
+    const [copy] = await query<{ id: number; sending: boolean }>(
+      `SELECT c.id::int AS id, m.state = 'sending' AS sending
+       FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id WHERE c.id = $1`,
+      [send.of!.id],
+    );
+    const refused = {
+      id: copy.id,
+      address: numberOf(status.recipient_id),
+      sending: copy.sending,
+      at: timeOf(status.timestamp),
+      ref: status.id,
+      said,
+    };
+    await COPY_PROVIDERS.whatsapp.applyRefusal(refused, textRefusal(said.code, said.title ?? ""));
+  },
+  answer: async (send, status, said) => {
+    await addSendEvent(send.id, "failed", timeOf(status.timestamp), said);
+    await query(
+      `UPDATE broadcast_replies r SET outcome = NULL, dealt_by = NULL, dealt_at = NULL
+       FROM broadcast_answers a
+       WHERE a.id = $1 AND r.id = a.reply_id AND r.outcome = 'answered' AND NOT EXISTS (
+         SELECT 1 FROM broadcast_answers b WHERE b.reply_id = a.reply_id AND b.status = 'sent' AND b.sent_at > a.sent_at)`,
+      [send.of!.id],
+    );
+  },
+  "waiting-room": async (send, status, said) => {
+    await addSendEvent(send.id, "failed", timeOf(status.timestamp), said);
+    await textFailed(send.of!.id);
+  },
+  none: async (send, status, said) => addSendEvent(send.id, "failed", timeOf(status.timestamp), said),
+};
 
 /**
- * What became of a text: delivered or read, which a copy's history keeps;
- * or failed, which is WhatsApp's refusal of it, as its send would have said
- * it (applyRefusal, providers.server.ts). A text that's no copy may be our
- * reply to a reply, whose history keeps the same.
+ * What became of a text of ours, kept on its send: delivered, or read,
+ * which means delivered too, and a copy's status says delivered; or
+ * failed, which does what its message's kind says (ON_FAILURE). A text
+ * that isn't ours is left alone.
  */
 async function applyStatus(status: Status): Promise<boolean> {
-  const copy = await copyByMessage(status.id);
-  if (!copy) {
-    const answerId = await answerByMessage(status.id);
-    return answerId !== undefined && applyAnswerStatus(answerId, status);
-  }
+  const send = await textSendBy(status.id);
+  if (!send) return false;
   const at = timeOf(status.timestamp);
   if (status.status === "delivered" || status.status === "read") {
-    await query("UPDATE broadcast_messages SET status = 'delivered' WHERE id = $1 AND status = 'sent'", [copy.id]);
-    if (status.status === "read") await addEvent({ copy: copy.id }, "delivered", at);
-    await addEvent({ copy: copy.id }, status.status, at);
+    if (send.of?.kind === "copy") {
+      await query("UPDATE broadcast_messages SET status = 'delivered' WHERE id = $1 AND status = 'sent'", [send.of.id]);
+    }
+    if (status.status === "read") await addSendEvent(send.id, "delivered", at);
+    await addSendEvent(send.id, status.status, at);
     return true;
   }
   if (status.status !== "failed") return false;
   const [error] = status.errors ?? [];
-  const said = { code: error?.code ?? null, title: error?.title ?? null };
-  const refused = {
-    id: copy.id,
-    address: numberOf(status.recipient_id),
-    sending: copy.sending,
-    at,
-    ref: status.id,
-    said,
-  };
-  await COPY_PROVIDERS.whatsapp.applyRefusal(refused, textRefusal(said.code, said.title ?? ""));
+  await ON_FAILURE[send.of?.kind ?? "none"](send, status, { code: error?.code ?? null, title: error?.title ?? null });
   return true;
 }
 
@@ -159,10 +136,12 @@ async function applyStatus(status: Status): Promise<boolean> {
 async function copyAnswered(number: string, quoted: string | undefined): Promise<number | undefined> {
   const [copy] = await query<{ id: number }>(
     `SELECT id FROM (
-       SELECT id::int AS id, 0 AS rank, now() AS at FROM broadcast_messages WHERE provider_message_id = $2
+       SELECT broadcast_message_id::int AS id, 0 AS rank, now() AS at FROM sends
+       WHERE provider = 'whatsapp' AND message_id = $2 AND broadcast_message_id IS NOT NULL
        UNION ALL
-       SELECT r.message_id::int, 1, now() FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id
-       WHERE a.provider_message_id = $2
+       SELECT r.message_id::int, 1, now()
+       FROM sends s JOIN broadcast_answers a ON a.id = s.broadcast_answer_id JOIN broadcast_replies r ON r.id = a.reply_id
+       WHERE s.provider = 'whatsapp' AND s.message_id = $2
        UNION ALL
        SELECT id::int, 2, sent_at FROM broadcast_messages WHERE address = $1 AND sent_at IS NOT NULL
      ) c ORDER BY rank, at DESC LIMIT 1`,
@@ -203,19 +182,37 @@ async function answerStop(number: string, topics: Topic[], replyId?: number): Pr
     if (!backend) return;
     const link = (await currentSite()).url(await newNumberLink(number)).toString();
     const words = stopAnswer((await currentOrganisation()).name, topics, link);
-    const sent = await sendText(backend.keys, backend.number.id, number, words);
-    if (!sent.sent) throw new Error(sent.reason);
-    if (replyId) {
-      const doc: LetterDoc = {
-        type: "doc",
-        content: [{ type: "paragraph", content: [{ type: "text", text: words }] }],
-      };
-      await query(
-        `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, sent_at, provider_message_id)
-         VALUES ($1, $2, $3, $4, 'sent', now(), $5)`,
-        [replyId, randomUUID(), SITE_ACTOR, JSON.stringify(doc), sent.id],
-      );
+    // Our answer to their reply is kept before it goes, so its send is kept with it; one that didn't go is forgotten.
+    const [answer] = replyId
+      ? await query<{ id: number }>(
+          `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status) VALUES ($1, $2, $3, $4, 'sending')
+           RETURNING id::int AS id`,
+          [
+            replyId,
+            randomUUID(),
+            SITE_ACTOR,
+            JSON.stringify({
+              type: "doc",
+              content: [{ type: "paragraph", content: [{ type: "text", text: words }] }],
+            } satisfies LetterDoc),
+          ],
+        )
+      : [];
+    const text = {
+      purpose: "broadcast-answer",
+      from: backend.number.number,
+      to: number,
+      of: answer ? ({ kind: "answer", id: answer.id } as const) : null,
+    } as const;
+    const { result } = await textSent(text, () => sendText(backend.keys, backend.number.id, number, words));
+    if (result.sent) {
+      if (answer)
+        await query("UPDATE broadcast_answers SET status = 'sent', sent_at = now() WHERE id = $1", [answer.id]);
+      return;
     }
+    if (answer) await query("DELETE FROM broadcast_answers WHERE id = $1", [answer.id]);
+    // One whose send broke off is reported by its send (textSent).
+    if (result.why !== "may-have-gone") problem(broadcastProblems.stopNotAnswered());
   } catch (error) {
     problem(broadcastProblems.stopNotAnswered(), error);
   }

@@ -68,7 +68,7 @@ export function normaliseAddress(address: string): string {
  */
 export const optOutOnComplaint: Complained = async (problem, id, db) => {
   const [copy] = await query<{ id: number }>(
-    "SELECT id::int AS id FROM broadcast_messages WHERE provider_message_id = $1",
+    "SELECT broadcast_message_id::int AS id FROM sends WHERE message_id = $1 AND broadcast_message_id IS NOT NULL",
     [problem.messageId],
     db,
   );

@@ -103,6 +103,7 @@ import {
   getWrittenBroadcast,
 } from "./written.server";
 import { createBroadcastDraft, senderOf, topicColumns } from "./new-draft.server";
+import { copyHasEvent } from "./copy-events";
 
 // A broadcast to supporters written on the site: a mailing to the supporters
 // list's filter, with one channel and its topics, fixed when it's made from
@@ -838,8 +839,7 @@ export async function retimeRolling(id: number, afterDays: number, endsAt: Date 
  * didn't bounce, which blocks the address.
  */
 export const SEND_AGAIN = `c.status = 'failed'
-  AND NOT EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = c.id
-                  AND (e.kind = 'bounced' OR (e.kind = 'failed' AND e.details ? 'unfinished')))`;
+  AND NOT ${copyHasEvent("c", "(e.kind = 'bounced' OR (e.kind = 'failed' AND e.details ? 'unfinished'))")}`;
 
 /**
  * Sets going again a broadcast that stopped as it hadn't all gone in time
@@ -1284,6 +1284,7 @@ export async function sendBroadcastTest(
           ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(site, theirs.pictureId) }),
         },
         "mailing-test",
+        null,
       );
     },
   });

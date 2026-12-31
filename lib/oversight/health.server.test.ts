@@ -151,7 +151,7 @@ describeWithDatabase("the health checks", () => {
         "product/sign-ups",
         "product/replies",
       ]);
-      expect(Object.keys(groups[1].checks)).toEqual(["email-sending", "whatsapp-sending"]);
+      expect(Object.keys(groups[1].checks)).toEqual(["email-sending", "text-sending"]);
       expect(Object.keys(groups[3].checks)).toEqual(["broadcast-replies"]);
       expect(await checkHealth("product/letters-written", NOW)).toBeUndefined();
     });
@@ -262,11 +262,11 @@ describeWithDatabase("the health checks", () => {
   });
 
   it("finds WhatsApp sending bad when fewer than half of enough texts arrived", async () => {
-    expect(await found("technical/sending", "whatsapp-sending")).toEqual({ status: "ok", handed: 0, delivered: 0 });
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "ok", handed: 0, delivered: 0 });
     await broadcast("text", 50, 24, 24);
     expect(await checkHealth("technical/sending", NOW)).toMatchObject({
       status: "bad",
-      checks: { "whatsapp-sending": { status: "bad", handed: 50, delivered: 24 } },
+      checks: { "text-sending": { status: "bad", handed: 50, delivered: 24 } },
     });
   });
 
@@ -276,7 +276,7 @@ describeWithDatabase("the health checks", () => {
     await broadcast("text", 100, 1);
     await broadcast("text", 100, 73);
     await broadcast("email", 100, 24);
-    expect(await found("technical/sending", "whatsapp-sending")).toEqual({ status: "ok", handed: 30, delivered: 30 });
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "ok", handed: 30, delivered: 30 });
   });
 
   it("finds the letters queue bad once the oldest letter that can be sent has waited three hours", async () => {

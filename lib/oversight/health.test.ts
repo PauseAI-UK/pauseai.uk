@@ -27,20 +27,19 @@ describe("the health checks' groups", () => {
   });
 
   it("is good when every check is, each under its name", () => {
-    const checks = ["email-sending", "whatsapp-sending"] as const;
+    const checks = ["email-sending", "text-sending"] as const;
     expect(groupFound("technical/sending", [...checks], [{ status: "ok", failedInARow: 0 }, { status: "ok" }])).toEqual(
       {
         group: "technical/sending",
         status: "ok",
-        checks: { "email-sending": { status: "ok", failedInARow: 0 }, "whatsapp-sending": { status: "ok" } },
+        checks: { "email-sending": { status: "ok", failedInARow: 0 }, "text-sending": { status: "ok" } },
       },
     );
   });
 
   it("is bad when any check is", () => {
     expect(
-      groupFound("technical/sending", ["email-sending", "whatsapp-sending"], [{ status: "ok" }, { status: "bad" }])
-        .status,
+      groupFound("technical/sending", ["email-sending", "text-sending"], [{ status: "ok" }, { status: "bad" }]).status,
     ).toBe("bad");
   });
 
@@ -58,7 +57,7 @@ describe("the health checks' groups", () => {
       "product/sign-ups",
       "product/replies",
     ]);
-    expect(checksOf("technical/sending", WITH_BROADCASTS)).toEqual(["email-sending", "whatsapp-sending"]);
+    expect(checksOf("technical/sending", WITH_BROADCASTS)).toEqual(["email-sending", "text-sending"]);
     expect(checksOf("product/sign-ups", WITH_BROADCASTS)).toEqual(["new-luma-sign-ups"]);
     expect(checksOf("product/replies", WITH_BROADCASTS)).toEqual(["broadcast-replies"]);
   });

@@ -26,9 +26,15 @@ export function isChat(channel: Channel): boolean {
   return CHANNEL_FACTS[channel].chat;
 }
 
+/** What a message goes as, kept with its send (sends.went_as). */
+export const WENT_AS = ["email", "whatsapp"] as const;
+export type WentAs = (typeof WENT_AS)[number];
+
 /** What a provider is. */
 type ProviderFacts = {
   channel: Channel;
+  /** What each message it sends goes as. */
+  sendsAs: WentAs;
   /** Whether it says when a copy arrived, and when it was read. */
   receipts: { delivered: boolean; read: boolean };
   /**
@@ -60,6 +66,7 @@ type ProviderFacts = {
 export const PROVIDERS = {
   postmark: {
     channel: "email",
+    sendsAs: "email",
     receipts: { delivered: true, read: false },
     softBounceResolves: true,
     delayedWhenSilent: true,
@@ -70,6 +77,7 @@ export const PROVIDERS = {
   },
   gmail: {
     channel: "email",
+    sendsAs: "email",
     receipts: { delivered: false, read: false },
     softBounceResolves: false,
     delayedWhenSilent: false,
@@ -80,6 +88,7 @@ export const PROVIDERS = {
   },
   whatsapp: {
     channel: "text",
+    sendsAs: "whatsapp",
     receipts: { delivered: true, read: true },
     softBounceResolves: false,
     delayedWhenSilent: false,
@@ -130,6 +139,11 @@ export function isProviderOn(channel: Channel, value: unknown): value is Provide
 /** The providers for which `fact` holds, as a query asks for them: `m.provider = ANY($1)`, or written in with sqlList. */
 export function providersWhere(fact: (facts: ProviderFacts) => boolean): Provider[] {
   return PROVIDER_NAMES.filter((provider) => fact(PROVIDERS[provider]));
+}
+
+/** What a message goes as, worked out in SQL from the provider in `column`: `${wentAsOf("m.provider")} AS went_as`. */
+export function wentAsOf(column: string): string {
+  return `CASE ${column} ${PROVIDER_NAMES.map((provider) => `WHEN '${provider}' THEN '${PROVIDERS[provider].sendsAs}'`).join(" ")} END`;
 }
 
 /** Providers as an SQL list, for a statement written once: `m.provider IN (${sqlList(...)})`. */

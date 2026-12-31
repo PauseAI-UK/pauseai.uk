@@ -27,6 +27,8 @@ import {
 import { rowId } from "@/lib/list-params";
 import { waitingRoomJoinCopy } from "@/lib/content/pauseai-uk/whatsapp";
 import { SITE_ACTOR } from "./broadcasts";
+import { receiptOf, type Receipt } from "./receipts";
+import { textSent } from "./whatsapp-texts.server";
 
 // The waiting room (docs/concepts/broadcasts.md, "The waiting room"): a message
 // asking to join, from a number we don't have in it, starts a chat, and our
@@ -78,7 +80,12 @@ export type ChatMessage = {
   kind: string | null;
   body: string | null;
   sentBy: string | null;
+  /** What WhatsApp said became of one of ours; none for theirs. */
+  receipt: Receipt | null;
 };
+
+/** What WhatsApp said of a text, as its send's events keep it. */
+type SendEventRow = { kind: string; details: Record<string, unknown> };
 
 type Row = Omit<WaitingPerson, "messages" | "supporterId" | "answerable"> & {
   checkingSentAt: Date | null;
@@ -134,7 +141,8 @@ type Said = { sent: true; id: number } | { sent: false; reason: "window" | "fail
  * Sends them words of ours, from staff member `by` or the site itself, and
  * keeps them in the chat. WhatsApp takes our own words only within a day of
  * their newest message, and past it takes the send but fails it later, so
- * none go then. A failure is reported, not thrown.
+ * none go then. Words are kept before they go, so their send is kept with
+ * them, and forgotten if they didn't go. A failure is reported, not thrown.
  */
 async function say(person: Row, words: string, by = SITE_ACTOR): Promise<Said> {
   // Theirs as kept now: the person may have been read before their newest message was.
@@ -145,26 +153,51 @@ async function say(person: Row, words: string, by = SITE_ACTOR): Promise<Said> {
   if (!theirsAt || !inWindow(theirsAt)) return { sent: false, reason: "window" };
   const backend = await textBackend();
   if (!backend) return { sent: false, reason: "failed" };
-  const sent = await sendText(backend.keys, backend.number.id, person.number, words);
-  if (!sent.sent) {
-    problem(waitingRoomProblems.notSent({ code: sent.code ?? 0 }));
-    return { sent: false, reason: "failed" };
-  }
   const [kept] = await query<{ id: number }>(
-    `INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id, sent_by)
-     VALUES ($1, $2, true, $3, $4, $5) RETURNING id::int AS id`,
-    [person.id, now(), words, sent.id, by.toLowerCase()],
+    `INSERT INTO waiting_room_messages (person_id, at, ours, body, sent_by)
+     VALUES ($1, $2, true, $3, $4) RETURNING id::int AS id`,
+    [person.id, now(), words, by.toLowerCase()],
   );
-  return { sent: true, id: kept.id };
+  const text = {
+    purpose: "waiting-room",
+    from: backend.number.number,
+    to: person.number,
+    of: { kind: "waiting-room", id: kept.id },
+  } as const;
+  const { result, code } = await textSent(text, () => sendText(backend.keys, backend.number.id, person.number, words));
+  if (result.sent) return { sent: true, id: kept.id };
+  await query("DELETE FROM waiting_room_messages WHERE id = $1", [kept.id]);
+  // One whose send broke off is reported by its send (textSent).
+  if (result.why !== "may-have-gone") problem(waitingRoomProblems.notSent({ code: code ?? 0 }));
+  return { sent: false, reason: "failed" };
 }
 
-/** Sends someone let in the community's link; marks it sent if it went. Says whether it did. */
+/** Sends someone let in the community's link; marks it sent, as when its message went, if it did. Says whether it did. */
 async function sendLink(person: Row): Promise<boolean> {
   const link = await communityLink();
   if (!link) return false;
-  const { sent } = await say(person, waitingRoomCopy.texts.link(link.link));
-  if (sent) await query("UPDATE waiting_room SET link_sent_at = $2 WHERE id = $1", [person.id, now()]);
-  return sent;
+  const said = await say(person, waitingRoomCopy.texts.link(link.link));
+  if (said.sent) {
+    await query(
+      "UPDATE waiting_room w SET link_sent_at = m.at FROM waiting_room_messages m WHERE w.id = $1 AND m.id = $2",
+      [person.id, said.id],
+    );
+  }
+  return said.sent;
+}
+
+/**
+ * What a message of ours that WhatsApp failed later does, its failure kept
+ * on its send: the link, if that's what it was, counts as not sent, so
+ * staff see it didn't go. The link's message is the one sent when the link
+ * was marked sent (sendLink).
+ */
+export async function textFailed(messageId: number): Promise<void> {
+  await query(
+    `UPDATE waiting_room w SET link_sent_at = NULL FROM waiting_room_messages m
+     WHERE m.id = $1 AND w.id = m.person_id AND w.link_sent_at = m.at`,
+    [messageId],
+  );
 }
 
 /**
@@ -290,7 +323,10 @@ async function textedBefore(number: string): Promise<boolean> {
 export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boolean> {
   const { number, messageId, at, kept, quoted, profileName = "" } = incoming;
   if (quoted) {
-    const [ours] = await query("SELECT 1 FROM waiting_room_messages WHERE provider_message_id = $1 AND ours", [quoted]);
+    const [ours] = await query(
+      "SELECT 1 FROM sends WHERE provider = 'whatsapp' AND message_id = $1 AND waiting_room_message_id IS NOT NULL",
+      [quoted],
+    );
     if (!ours) return false;
   }
   const words = kept.body ?? "";
@@ -475,13 +511,18 @@ export async function setCommunityLink(pasted: string, by: string): Promise<Form
  * times may not say which came first.
  */
 async function chats(ids: number[]): Promise<Map<number, ChatMessage[]>> {
-  const messages = await query<ChatMessage & { personId: number }>(
-    `SELECT id::int AS id, person_id::int AS "personId", at, ours, kind, body, sent_by AS "sentBy" FROM waiting_room_messages
-     WHERE person_id = ANY($1::bigint[]) ORDER BY id`,
+  const messages = await query<Omit<ChatMessage, "receipt"> & { personId: number; events: SendEventRow[] | null }>(
+    `SELECT m.id::int AS id, m.person_id::int AS "personId", m.at, m.ours, m.kind, m.body, m.sent_by AS "sentBy",
+       (SELECT json_agg(json_build_object('kind', e.kind, 'details', e.details) ORDER BY e.at DESC, e.id DESC)
+        FROM sends s JOIN send_events e ON e.send_id = s.id WHERE s.waiting_room_message_id = m.id) AS events
+     FROM waiting_room_messages m
+     WHERE m.person_id = ANY($1::bigint[]) ORDER BY m.id`,
     [ids],
   );
   const byPerson = new Map<number, ChatMessage[]>(ids.map((id) => [id, []]));
-  for (const { personId, ...message } of messages) byPerson.get(personId)!.push(message);
+  for (const { personId, events, ...message } of messages) {
+    byPerson.get(personId)!.push({ ...message, receipt: message.ours ? receiptOf(events ?? []) : null });
+  }
   return byPerson;
 }
 

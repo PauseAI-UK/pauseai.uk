@@ -74,8 +74,9 @@ export type BroadcastReaction = {
 /** Each of `rows` with what WhatsApp said became of it, newest first. */
 async function withEvents<T extends { id: number }>(rows: T[]): Promise<(T & { events: AnswerEvent[] })[]> {
   const events = await query<AnswerEvent & { answerId: number }>(
-    `SELECT answer_id::int AS "answerId", at, kind, details FROM broadcast_message_events
-     WHERE answer_id = ANY($1::bigint[]) ORDER BY at DESC, id DESC`,
+    `SELECT s.broadcast_answer_id::int AS "answerId", e.at, e.kind, e.details
+     FROM send_events e JOIN sends s ON s.id = e.send_id
+     WHERE s.broadcast_answer_id = ANY($1::bigint[]) ORDER BY e.at DESC, e.id DESC`,
     [rows.map((row) => row.id)],
   );
   return rows.map((row) => ({
@@ -90,7 +91,10 @@ async function withEvents<T extends { id: number }>(rows: T[]): Promise<(T & { e
 export async function answersTo(copyId: number): Promise<BroadcastAnswer[]> {
   const rows = await query<Omit<BroadcastAnswer, "body" | "events"> & { body: unknown }>(
     `SELECT a.id::int AS id, a.reply_id::int AS "replyId", a.sent_by AS "sentBy", a.sent_at AS "sentAt", a.body,
-       coalesce(a.provider_message_id, a.gmail_message_id) AS "providerId", a.from_gmail AS "fromGmail"
+       coalesce(
+         (SELECT s.message_id FROM sends s WHERE s.broadcast_answer_id = a.id AND s.outcome = 'sent'),
+         a.gmail_message_id
+       ) AS "providerId", a.from_gmail AS "fromGmail"
      FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id
      WHERE r.message_id = $1 AND a.emoji IS NULL ORDER BY a.created_at, a.id`,
     [copyId],
@@ -135,7 +139,7 @@ type Answering = {
 };
 
 /** An answer that went: what sent it calls it, Gmail or WhatsApp, and the Message-ID an email went with. */
-type AnswerWent = { gmailId: string | null; rfcMessageId?: string | null; providerId: string | null };
+type AnswerWent = { gmailId: string | null; rfcMessageId?: string | null };
 
 /** What became of an answer's send: its IDs, if it went; or what a message that didn't go came to. */
 type AnswerSend = ({ sent: true } & AnswerWent) | ({ sent: false } & UnsentMessage);
@@ -169,17 +173,21 @@ async function emailAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend
     null,
     { backend: { name: "gmail", account: reply.account! }, threadId: reply.threadId! },
   );
-  return result.sent ? { sent: true, gmailId: result.id, rfcMessageId: result.messageId, providerId: null } : result;
+  return result.sent ? { sent: true, gmailId: result.id, rfcMessageId: result.messageId } : result;
 }
 
-/** Sends an answer to a reply to a text by WhatsApp, as words of our own; undefined where nothing sends texts. */
-async function textAnswer(reply: Answering, doc: LetterDoc): Promise<AnswerSend | undefined> {
+/** Sends answer `answerId` to a reply to a text by WhatsApp, as words of our own; undefined where nothing sends texts. */
+async function textAnswer(reply: Answering, doc: LetterDoc, answerId: number): Promise<AnswerSend | undefined> {
   const backend = await textBackend();
   if (!backend) return undefined;
-  const result = await textSent("broadcast-answer", () =>
-    sendText(backend.keys, backend.number.id, reply.to, toText(doc)),
-  );
-  return result.sent ? { sent: true, gmailId: null, providerId: result.id } : result;
+  const text = {
+    purpose: "broadcast-answer",
+    from: backend.number.number,
+    to: reply.to,
+    of: { kind: "answer", id: answerId },
+  } as const;
+  const { result } = await textSent(text, () => sendText(backend.keys, backend.number.id, reply.to, toText(doc)));
+  return result.sent ? { sent: true, gmailId: null } : result;
 }
 
 /**
@@ -292,21 +300,36 @@ export async function reactToReply(replyId: number, emoji: string, by: string): 
   if (!reply || !inReactionWindow(reply.receivedAt)) return { sent: false, reason: "gone" };
   const backend = await textBackend();
   if (!backend) return { sent: false, reason: "failed" };
-  const result = await sendReaction(backend.keys, backend.number.id, reply.to, reply.providerId, emoji);
-  if (!result.sent) return { sent: false, reason: "failed" };
+  // An emoji is kept before it goes, so its send is kept with it; one that didn't go is forgotten.
+  const [made] = emoji
+    ? await query<{ id: number }>(
+        `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, emoji, status) VALUES ($1, $2, $3, $4, 'sending')
+         RETURNING id::int AS id`,
+        [replyId, randomUUID(), by.toLowerCase(), emoji],
+      )
+    : [];
+  const text = {
+    purpose: "broadcast-answer",
+    from: backend.number.number,
+    to: reply.to,
+    of: made ? ({ kind: "answer", id: made.id } as const) : null,
+  } as const;
+  const { result } = await textSent(text, () =>
+    sendReaction(backend.keys, backend.number.id, reply.to, reply.providerId, emoji),
+  );
+  if (!result.sent) {
+    if (made) await query("DELETE FROM broadcast_answers WHERE id = $1", [made.id]);
+    return { sent: false, reason: "failed" };
+  }
   await transaction(async (db) => {
     await query(
-      "UPDATE broadcast_answers SET removed_at = now() WHERE reply_id = $1 AND emoji IS NOT NULL AND removed_at IS NULL",
-      [replyId],
+      `UPDATE broadcast_answers SET removed_at = now()
+       WHERE reply_id = $1 AND emoji IS NOT NULL AND removed_at IS NULL AND id IS DISTINCT FROM $2`,
+      [replyId, made?.id ?? null],
       db,
     );
-    if (emoji) {
-      await query(
-        `INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, emoji, status, sent_at, provider_message_id)
-         VALUES ($1, $2, $3, $4, 'sent', now(), $5)`,
-        [replyId, randomUUID(), by.toLowerCase(), emoji, result.id],
-        db,
-      );
+    if (made) {
+      await query("UPDATE broadcast_answers SET status = 'sent', sent_at = now() WHERE id = $1", [made.id], db);
       await query(
         `UPDATE broadcast_replies SET outcome = 'answered', dealt_by = $2, dealt_at = now()
          WHERE id = $1 AND outcome IS DISTINCT FROM 'opted-out'`,
@@ -348,7 +371,7 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
       mayHaveGone: broadcastProblems.answerMayHaveGone({ reply: replyId }),
     },
     send: async (): Promise<CarefulSend<AnswerWent, AnswerResult>> => {
-      const sent = await (reply.text ? textAnswer : emailAnswer)(reply, doc);
+      const sent = reply.text ? await textAnswer(reply, doc, answer.id) : await emailAnswer(reply, doc);
       if (sent?.sent) return { went: sent };
       switch (sent?.why) {
         // Nothing went: gone, so it can be sent again.
@@ -371,13 +394,12 @@ export async function answerReply(replyId: number, draftId: string, body: unknow
       }
     },
     // It went: one that can't be marked sent is left sending, as its page says, never sent twice.
-    record: ({ gmailId, rfcMessageId, providerId }) =>
+    record: ({ gmailId, rfcMessageId }) =>
       transaction(async (db) => {
         await query(
-          `UPDATE broadcast_answers SET status = 'sent', sent_at = now(), gmail_message_id = $2, rfc_message_id = $3,
-             provider_message_id = $4
+          `UPDATE broadcast_answers SET status = 'sent', sent_at = now(), gmail_message_id = $2, rfc_message_id = $3
            WHERE id = $1`,
-          [answer.id, gmailId, rfcMessageId, providerId],
+          [answer.id, gmailId, rfcMessageId],
           db,
         );
         await query(
