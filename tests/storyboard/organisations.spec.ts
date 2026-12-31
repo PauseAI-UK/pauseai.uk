@@ -143,6 +143,8 @@ test("Each organisation's supporters are its own", async ({ page, request, flowD
   await notes.getByRole("textbox", { name: notesCopy.notes.note }).fill("Met her at the Leeds stall.");
   await notes.getByRole("button", { name: notesCopy.notes.add }).click();
   await expect(notes.getByRole("listitem")).toHaveCount(1);
+  // The note can show before its box has closed.
+  await expect(notes.getByRole("textbox", { name: notesCopy.notes.note })).toHaveCount(0);
   await frame(page, "Jane's page at PauseAI UK, with the note");
 
   story(

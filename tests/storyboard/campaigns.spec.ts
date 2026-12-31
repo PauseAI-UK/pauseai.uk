@@ -327,6 +327,7 @@ test("A name too long for the letter", async ({ page }) => {
 
   await expect(page.getByText(copy.errors.checkName)).toBeVisible();
   expect(await adsEvents(page)).toBe(0);
+  await inView(page.getByText(copy.errors.checkName));
   await frame(page, "The name refused");
 });
 
