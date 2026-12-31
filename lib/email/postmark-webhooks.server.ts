@@ -117,7 +117,7 @@ type PostmarkDelivery = z.infer<typeof POSTMARK_SHAPES.Delivery>;
 export async function recordDelivery(payload: PostmarkDelivery): Promise<void> {
   const at = !Number.isNaN(Date.parse(payload.DeliveredAt)) ? new Date(payload.DeliveredAt) : now();
   const [send] = await query<{ id: number; copy: number | null }>(
-    `SELECT id::int AS id, broadcast_message_id::int AS copy FROM sends WHERE provider = 'postmark' AND message_id = $1`,
+    `SELECT id::int AS id, broadcast_message_id::int AS copy FROM sends WHERE message_id = $1`,
     [payload.MessageID],
   );
   if (!send) return;

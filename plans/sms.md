@@ -35,12 +35,10 @@ The test of it: adding SMS in step 2 touches only SMS's own module, its entry in
 
 The contract widens to cover everything about texts, and WhatsApp moves behind it, so in step 2 anything SMS doesn't yet provide is a compile error. PauseAI UK's texts work as they do now.
 
-It's four pull requests, each of which works alone:
+It's two pull requests:
 
-1. **The send log** ("What became of each message"), with its migration. It fixes a failed waiting-room message showing as sent, so it goes first.
-2. **The contract**: each organisation's text provider, every text through it, and what the writer offers.
-3. **The renames** ("What else changes"), with a small migration.
-4. **WhatsApp's keys** into `organisation_keys`. PauseAI UK's key is pasted into its Keys page first, and deleted from Netlify once texts are seen working.
+1. **Everything but where WhatsApp's keys are read from**: the send log ("What became of each message"), the contract (each organisation's text provider, every text through it, and what the writer offers), the renames ("What else changes"), and a place for WhatsApp's key on the Keys page. One migration.
+2. **WhatsApp's keys read from `organisation_keys`**. PauseAI UK's key is pasted into its Keys page between the two, and deleted from Netlify once texts are seen working.
 
 Each organisation's entry in `lib/organisations.ts` names its text provider: `texts: "whatsapp"` for PauseAI UK, and `texts: "sms"` for March to Freeze AI from step 2. An organisation without one sends no texts. A new text broadcast uses that provider.
 
@@ -149,7 +147,7 @@ Past texts move into `sends`, as each message's WhatsApp ID moves to its send, w
 | Staff replies and emoji reactions | yes, with what was reported of them |
 | Answers to STOP | yes, where kept: as the answer to a broadcast's reply |
 | Waiting-room messages | yes, all as sent, as their failures were never kept |
-| Erased people's copies | no: erasure has deleted their number |
+| Erased people's copies | yes, without their number, which erasure deleted |
 
 One function files every report, whichever provider it's from, by the provider's ID. What a failure does depends on what the message was for, and each purpose must say, so a new one can't leave it out: a broadcast copy counts as failed, a staff reply puts the text back for staff, and a waiting-room message shows it wasn't delivered. No code outside the providers calls WhatsApp, Postmark or Gmail, and a check in `tests/checks/` keeps it so.
 

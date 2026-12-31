@@ -2,6 +2,7 @@ import "server-only";
 import { query, type Queryable } from "@/lib/server/db.server";
 import type { Purpose } from "./purposes";
 import type { SendEventKind } from "./send-events";
+import { PROVIDERS, providersOn, sqlList, type ProviderOf } from "@/lib/providers";
 
 // The send log (sends): a row for each email and text the site sends, with
 // the message it sent, where the site keeps one, and what its provider said
@@ -21,18 +22,28 @@ export type SendOf = { kind: SentMessageKind; id: number } | null;
 
 const KINDS = Object.keys(SENT_MESSAGES) as SentMessageKind[];
 
-/** A text's send: what it was for, from our number to theirs, the provider's ID for it if it went, and its message. */
-export type TextSendRecord = { purpose: Purpose; from: string; to: string; messageId: string | null; of: SendOf };
+/**
+ * A text's send: what it was for, the provider that sent it, from our number
+ * to theirs, the provider's ID for it if it went, and its message.
+ */
+export type TextSendRecord = {
+  purpose: Purpose;
+  provider: ProviderOf<"text">;
+  from: string;
+  to: string;
+  messageId: string | null;
+  of: SendOf;
+};
 
 /** Keeps a text's send: sent, if its provider gave an ID for it, or failed. Its ID. */
 export async function keepTextSend(
-  { purpose, from, to, messageId, of }: TextSendRecord,
+  { purpose, provider, from, to, messageId, of }: TextSendRecord,
   db?: Queryable,
 ): Promise<number> {
   const [{ id }] = await query<{ id: number }>(
     `INSERT INTO sends (purpose, provider, went_as, from_address, address, outcome, message_id,
        ${KINDS.map((kind) => SENT_MESSAGES[kind]).join(", ")})
-     VALUES ($1, 'whatsapp', 'whatsapp', $2, $3, $4, $5, $6, $7, $8) RETURNING id::int AS id`,
+     VALUES ($1, $9, $10, $2, $3, $4, $5, $6, $7, $8) RETURNING id::int AS id`,
     [
       purpose,
       from,
@@ -40,6 +51,8 @@ export async function keepTextSend(
       messageId === null ? "failed" : "sent",
       messageId,
       ...KINDS.map((kind) => (of?.kind === kind ? of.id : null)),
+      provider,
+      PROVIDERS[provider].sendsAs,
     ],
     db,
   );
@@ -69,7 +82,7 @@ export type TextSend = { id: number; of: SendOf };
 export async function textSendBy(messageId: string): Promise<TextSend | undefined> {
   const [send] = await query<{ id: number } & Record<SentMessageKind, number | null>>(
     `SELECT id::int AS id, ${KINDS.map((kind) => `${SENT_MESSAGES[kind]}::int AS "${kind}"`).join(", ")}
-     FROM sends WHERE provider = 'whatsapp' AND message_id = $1`,
+     FROM sends WHERE message_id = $1 AND provider IN (${sqlList(providersOn("text"))})`,
     [messageId],
   );
   if (!send) return undefined;

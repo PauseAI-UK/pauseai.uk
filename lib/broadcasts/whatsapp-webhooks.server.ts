@@ -137,11 +137,11 @@ async function copyAnswered(number: string, quoted: string | undefined): Promise
   const [copy] = await query<{ id: number }>(
     `SELECT id FROM (
        SELECT broadcast_message_id::int AS id, 0 AS rank, now() AS at FROM sends
-       WHERE provider = 'whatsapp' AND message_id = $2 AND broadcast_message_id IS NOT NULL
+       WHERE message_id = $2 AND broadcast_message_id IS NOT NULL
        UNION ALL
        SELECT r.message_id::int, 1, now()
        FROM sends s JOIN broadcast_answers a ON a.id = s.broadcast_answer_id JOIN broadcast_replies r ON r.id = a.reply_id
-       WHERE s.provider = 'whatsapp' AND s.message_id = $2
+       WHERE s.message_id = $2
        UNION ALL
        SELECT id::int, 2, sent_at FROM broadcast_messages WHERE address = $1 AND sent_at IS NOT NULL
      ) c ORDER BY rank, at DESC LIMIT 1`,

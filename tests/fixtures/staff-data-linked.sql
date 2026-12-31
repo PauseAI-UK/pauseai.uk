@@ -542,11 +542,11 @@ SELECT nextval(pg_get_serial_sequence('broadcast_messages', 'id')) AS id, c.* FR
 -- lib/broadcasts/recipients.server.ts): their name and first name, and the
 -- campaigns they wrote in and events they registered for. Erin's, since
 -- she was erased, keeps only that it went.
-INSERT INTO broadcast_messages (id, mailing_id, supporter_id, address, status, provider_message_id, merge_values, skip_reason, sent_at) OVERRIDING SYSTEM VALUE
+INSERT INTO broadcast_messages (id, mailing_id, supporter_id, address, status, merge_values, skip_reason, sent_at) OVERRIDING SYSTEM VALUE
 SELECT c.id, c.mailing_id, c.supporter_id,
   CASE WHEN c.channel = 'email' THEN (SELECT email FROM luma_people WHERE user_id = c.luma_user)
     ELSE (SELECT g.phone FROM luma_guests g WHERE g.user_id = c.luma_user AND g.phone IS NOT NULL ORDER BY g.registered_at DESC LIMIT 1) END,
-  c.status, CASE WHEN c.status IN ('sent', 'delivered', 'failed') AND NOT c.refused THEN 'seed-broadcast-' || c.id END,
+  c.status,
   CASE WHEN c.supporter_id IS NOT NULL THEN jsonb_build_object('name', s.name, 'place', (SELECT place FROM supporter_place WHERE supporter_id = c.supporter_id),
     'values', jsonb_build_object('firstName', split_part(s.name, ' ', 1), 'name', s.name),
     'meets', '["has:firstName", "has:name"]'::jsonb || coalesce((
@@ -556,24 +556,39 @@ SELECT c.id, c.mailing_id, c.supporter_id,
           WHERE k.supporter_id = c.supporter_id AND g.approval_status <> 'declined') parts), '[]'::jsonb)) END,
   c.reason, CASE WHEN c.status IN ('sent', 'delivered', 'failed') AND NOT c.refused THEN c.due_at END
 FROM seed_copies c LEFT JOIN supporters_summary s ON s.id = c.supporter_id;
--- What each provider reported: delivered, failed or bounced a minute after
--- sending, read twenty minutes after, Jane's answer ten minutes later, and
--- Pat's stop two hours after. An email Gmail refused failed as it was sent,
--- and never went.
-INSERT INTO broadcast_message_events (message_id, at, kind)
-SELECT id, due_at, 'sent' FROM seed_copies WHERE status IN ('sent', 'delivered', 'failed') AND NOT refused
-UNION ALL SELECT id, due_at + CASE WHEN refused THEN interval '0' ELSE interval '1 minute' END, report
-  FROM seed_copies WHERE report IS NOT NULL
-UNION ALL SELECT id, due_at + interval '20 minutes', 'read' FROM seed_copies WHERE was_read
-UNION ALL SELECT id, due_at + interval '2 hours', 'opted-out' FROM seed_copies WHERE stopped;
--- Why each failed or bounced, as its provider said it: Postmark's bounce and
--- soft bounce, WhatsApp's error, Gmail's refusal.
-UPDATE broadcast_message_events e SET details = CASE
-    WHEN e.kind = 'bounced' THEN '{"reason": "No such mailbox"}'::jsonb
-    WHEN e.kind = 'soft-bounced' THEN '{"reason": "Mailbox full"}'::jsonb
-    WHEN s.channel = 'text' THEN '{"code": 131000, "title": "Something went wrong"}'::jsonb
+-- Each copy's send, from the broadcast's sender, with its provider's ID; an
+-- email Gmail refused failed as it was sent, and never went. An email's send
+-- has its subject, and Gmail's the mailbox it went from.
+WITH went AS (
+  INSERT INTO sends (at, purpose, provider, went_as, from_address, address, outcome, message_id, broadcast_message_id)
+  SELECT s.due_at, 'broadcast', m.provider, CASE m.channel WHEN 'text' THEN 'whatsapp' ELSE 'email' END, m.sent_from,
+    c.address, CASE WHEN s.refused THEN 'failed' ELSE 'sent' END,
+    CASE WHEN NOT s.refused THEN 'seed-broadcast-' || c.id END, c.id
+  FROM seed_copies s JOIN broadcast_messages c USING (id) JOIN mailings m ON m.id = s.mailing_id
+  WHERE s.status IN ('sent', 'delivered', 'failed')
+  RETURNING id, provider, went_as, from_address, broadcast_message_id
+)
+INSERT INTO email_sends (send_id, provider, subject, sender)
+SELECT w.id, w.provider, m.subject, CASE WHEN w.provider = 'gmail' THEN w.from_address END
+FROM went w JOIN broadcast_messages c ON c.id = w.broadcast_message_id JOIN mailings m ON m.id = c.mailing_id
+WHERE w.went_as = 'email';
+-- What each provider reported of each send: delivered, failed or bounced a
+-- minute after sending, read twenty minutes after, with why each failed or
+-- bounced, as its provider said it: Postmark's bounce and soft bounce,
+-- WhatsApp's error, Gmail's refusal. Pat's stop two hours after is the
+-- copy's own.
+INSERT INTO send_events (send_id, at, kind, details)
+SELECT x.id, c.due_at + CASE WHEN c.refused THEN interval '0' ELSE interval '1 minute' END, c.report,
+  CASE WHEN c.report = 'bounced' THEN '{"reason": "No such mailbox"}'::jsonb
+    WHEN c.report = 'soft-bounced' THEN '{"reason": "Mailbox full"}'::jsonb
+    WHEN c.report = 'delivered' THEN '{}'::jsonb
+    WHEN c.channel = 'text' THEN '{"code": 131000, "title": "Something went wrong"}'::jsonb
     ELSE '{"reason": "Recipient address rejected"}'::jsonb END
-FROM seed_copies s WHERE s.id = e.message_id AND e.kind IN ('failed', 'bounced', 'soft-bounced');
+FROM seed_copies c JOIN sends x ON x.broadcast_message_id = c.id WHERE c.report IS NOT NULL
+UNION ALL SELECT x.id, c.due_at + interval '20 minutes', 'read', '{}'
+  FROM seed_copies c JOIN sends x ON x.broadcast_message_id = c.id WHERE c.was_read;
+INSERT INTO broadcast_message_events (message_id, at, kind)
+SELECT id, due_at + interval '2 hours', 'opted-out' FROM seed_copies WHERE stopped;
 -- Copies WhatsApp held, as the person had had enough marketing messages
 -- lately (holdCopy): Our next event is on Saturday.'s last, till this
 -- evening, so all that text has left is held; and Thank you for coming.'s,
@@ -588,7 +603,7 @@ FROM broadcast_messages c JOIN seed_copies s USING (id) WHERE s.reason = 'not-on
 -- Robin's bounce, which blocked the address.
 WITH bounced AS (
   INSERT INTO email_problems (at, address, message_id, kind, reason, can_reset, details)
-  SELECT s.due_at + interval '1 minute', c.address, c.provider_message_id, 'hard', 'No such mailbox', true, '{"type": "HardBounce"}'
+  SELECT s.due_at + interval '1 minute', c.address, 'seed-broadcast-' || c.id, 'hard', 'No such mailbox', true, '{"type": "HardBounce"}'
   FROM broadcast_messages c JOIN seed_copies s USING (id) WHERE s.report = 'bounced'
   RETURNING id, address
 )
@@ -655,12 +670,12 @@ INSERT INTO broadcast_replies (message_id, received_at, from_address, subject, p
 SELECT o.message_id, o.unsubscribed_at, o.address, '', split_part(o.source_ref, ' ', 2), 'STOP', false, 'opted-out',
   'pauseai.uk', o.unsubscribed_at
 FROM opt_outs o WHERE o.source_ref LIKE 'reply seed-text-stop-%';
-INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at, provider_message_id)
+INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at)
 SELECT r.id, gen_random_uuid(), 'pauseai.uk',
   jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content',
     jsonb_build_array(jsonb_build_object('type', 'text', 'text',
       'You won''t get any more event texts from PauseAI UK. To change what we send you: https://pauseai.uk/contact-preferences/seed-stop-' || r.id))))),
-  'sent', r.received_at, r.received_at, 'answer-' || r.provider_message_id
+  'sent', r.received_at, r.received_at
 FROM broadcast_replies r WHERE r.provider_message_id LIKE 'seed-text-stop-%';
 INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at, gmail_message_id,
   rfc_message_id)
@@ -674,21 +689,27 @@ FROM broadcast_replies WHERE gmail_message_id = 'seed-reply-thanks';
 -- staff to check, though it's too old for WhatsApp to take another.
 UPDATE broadcast_replies SET outcome = 'answered', dealt_by = 'jo@pauseai.uk', dealt_at = received_at + interval '10 minutes'
 WHERE provider_message_id IN ('seed-text-reply-read', 'seed-text-reply-failed');
-INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at, provider_message_id)
+INSERT INTO broadcast_answers (reply_id, draft_id, sent_by, body, status, created_at, sent_at)
 SELECT r.id, gen_random_uuid(), r.dealt_by,
   jsonb_build_object('type', 'doc', 'content', jsonb_build_array(jsonb_build_object('type', 'paragraph', 'content',
     jsonb_build_array(jsonb_build_object('type', 'text', 'text', CASE r.provider_message_id
       WHEN 'seed-text-reply-read' THEN 'Yes, the Friends Meeting House, by the station.'
       ELSE 'It''s the big room on the ground floor, through the main doors.' END))))),
-  'sent', r.dealt_at, r.dealt_at, 'answer-' || r.provider_message_id
+  'sent', r.dealt_at, r.dealt_at
 FROM broadcast_replies r WHERE r.provider_message_id IN ('seed-text-reply-read', 'seed-text-reply-failed');
-INSERT INTO broadcast_message_events (answer_id, at, kind, details)
-SELECT a.id, a.sent_at + e.after, e.kind, e.details
-FROM broadcast_answers a JOIN (VALUES
+-- Each answer by WhatsApp's send, from our number, as WhatsApp's ID for it
+-- is its reply's with "answer-" before it; the email answer's is Gmail's.
+INSERT INTO sends (at, purpose, provider, went_as, from_address, address, outcome, message_id, broadcast_answer_id)
+SELECT a.sent_at, 'broadcast-answer', 'whatsapp', 'whatsapp', '+447700900000', r.from_address, 'sent',
+  'answer-' || r.provider_message_id, a.id
+FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id WHERE r.provider_message_id IS NOT NULL;
+INSERT INTO send_events (send_id, at, kind, details)
+SELECT x.id, x.at + e.after, e.kind, e.details
+FROM sends x JOIN (VALUES
   ('answer-seed-text-reply-read', interval '1 minute', 'delivered', '{}'::jsonb),
   ('answer-seed-text-reply-read', interval '5 minutes', 'read', '{}'::jsonb),
   ('answer-seed-text-reply-failed', interval '1 minute', 'failed', '{"code": 131026, "title": "Message undeliverable"}'::jsonb)
-) e (answer, after, kind, details) ON e.answer = a.provider_message_id;
+) e (answer, after, kind, details) ON e.answer = x.message_id;
 UPDATE broadcast_replies SET outcome = NULL, dealt_by = NULL, dealt_at = NULL
 WHERE provider_message_id = 'seed-text-reply-failed';
 
@@ -786,7 +807,7 @@ INSERT INTO waiting_room (number, profile_name, came_from, asked_at, state, held
     now() - interval '1 day'),
   ('+447700900913', 'Priya', 'parents', now() - interval '30 minutes', 'asked', NULL, NULL, NULL);
 INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id)
-SELECT w.id, w.asked_at + m.after, m.ours, m.body, 'fixture-waiting-' || w.id || '-' || m.n
+SELECT w.id, w.asked_at + m.after, m.ours, m.body, CASE WHEN NOT m.ours THEN 'fixture-waiting-' || w.id || '-' || m.n END
 FROM waiting_room w
 JOIN (VALUES
   ('+447700900911', 1, interval '0', false, 'Hi PauseAI UK, I''d like to join (footer)'),
@@ -805,7 +826,7 @@ INSERT INTO waiting_room (number, profile_name, state, dealt_by, dealt_at) VALUE
   ('+447700900914', 'Kim', 'stray', 'jo@pauseai.uk', now() - interval '1 day' + interval '1 hour'),
   ('+447700900915', 'Lee', 'stray', NULL, NULL);
 INSERT INTO waiting_room_messages (person_id, at, ours, body, provider_message_id)
-SELECT w.id, now() - m.ago, m.ours, m.body, 'fixture-stray-' || w.id || '-' || m.n
+SELECT w.id, now() - m.ago, m.ours, m.body, CASE WHEN NOT m.ours THEN 'fixture-stray-' || w.id || '-' || m.n END
 FROM waiting_room w
 JOIN (VALUES
   ('+447700900914', 1, interval '1 day', false, 'Is the march still on if it rains?'),
@@ -813,6 +834,10 @@ JOIN (VALUES
   ('+447700900915', 1, interval '2 hours', false, 'Who is this?')
 ) m (number, n, ago, ours, body) ON m.number = w.number
 ORDER BY w.id, m.n;
+-- Each message of ours by its send, from our number, which WhatsApp took.
+INSERT INTO sends (at, purpose, provider, went_as, from_address, address, outcome, message_id, waiting_room_message_id)
+SELECT m.at, 'waiting-room', 'whatsapp', 'whatsapp', '+447700900000', w.number, 'sent', 'fixture-waiting-ours-' || m.id, m.id
+FROM waiting_room_messages m JOIN waiting_room w ON w.id = m.person_id WHERE m.ours;
 
 -- Each broadcast, mailing, campaign and conference a staff member made is watched by them,
 -- as making one starts someone watching it.

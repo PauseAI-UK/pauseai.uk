@@ -323,10 +323,9 @@ async function textedBefore(number: string): Promise<boolean> {
 export async function receiveWaitingRoomMessage(incoming: Incoming): Promise<boolean> {
   const { number, messageId, at, kept, quoted, profileName = "" } = incoming;
   if (quoted) {
-    const [ours] = await query(
-      "SELECT 1 FROM sends WHERE provider = 'whatsapp' AND message_id = $1 AND waiting_room_message_id IS NOT NULL",
-      [quoted],
-    );
+    const [ours] = await query("SELECT 1 FROM sends WHERE message_id = $1 AND waiting_room_message_id IS NOT NULL", [
+      quoted,
+    ]);
     if (!ours) return false;
   }
   const words = kept.body ?? "";

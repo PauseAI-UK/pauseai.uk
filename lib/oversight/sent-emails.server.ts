@@ -5,7 +5,7 @@ import type { SortSpec } from "@/lib/staff-sort";
 import { query } from "@/lib/server/db.server";
 import { sql, type Sql } from "@/lib/server/sql.server";
 import type { Purpose } from "@/lib/email/email.server";
-import type { Provider } from "@/lib/providers";
+import { FROM_A_MAILBOX, sqlList, type Provider } from "@/lib/providers";
 import type { SendOutcome } from "@/lib/email/send-outcomes";
 
 // The send log, for the admins' list of every email and text the site has
@@ -123,7 +123,7 @@ export async function listSentEmails({
   const [emails, [{ total }]] = await Promise.all([
     query<SentEmail>(
       sql`${sql.raw(`SELECT e.id::int AS id, e.at, e.purpose, coalesce(x.imported, false) AS imported, e.address, ${OUTCOME} AS outcome,
-         ${PROBLEM} AS problem, e.provider, coalesce(e.from_address, CASE WHEN e.provider = 'gmail' THEN x.sender END) AS "fromAddress", x.subject,
+         ${PROBLEM} AS problem, e.provider, coalesce(e.from_address, CASE WHEN e.provider IN (${sqlList(FROM_A_MAILBOX)}) THEN x.sender END) AS "fromAddress", x.subject,
          e.letter_id::int AS "letterId",
          CASE WHEN l.kind = 'supporter' THEN '${staffHref.campaigns}/letters/' || l.id
               WHEN l.kind = 'pauseai' THEN '${staffHref.mailings}/' || p.mailing_id || '/letters/' || l.id END AS "letterHref",

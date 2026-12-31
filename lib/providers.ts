@@ -128,6 +128,12 @@ export function bounceProvider(readFromMailbox: boolean): ProviderOf<"email"> {
   return providersOn("email").find((provider) => PROVIDERS[provider].bouncesBy === by) as ProviderOf<"email">;
 }
 
+/**
+ * The providers that send from a mailbox, where what they sent is kept and
+ * their bounces are read (bouncesBy): a Gmail.
+ */
+export const FROM_A_MAILBOX: Provider[] = providersWhere((provider) => provider.bouncesBy === "mailbox");
+
 /** What a new broadcast on each channel is sent by, until its writer chooses another. */
 export const FIRST_PROVIDER = { email: "postmark", text: "whatsapp" } as const satisfies Record<Channel, Provider>;
 

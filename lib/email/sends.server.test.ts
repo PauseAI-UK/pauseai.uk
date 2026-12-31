@@ -15,6 +15,7 @@ describeWithDatabase("the send log's texts", () => {
     const { id: message } = await addRow("waiting_room_messages", { person_id: person.id, ours: true, body: "Hi" });
     const sent = await keepTextSend({
       purpose: "waiting-room",
+      provider: "whatsapp",
       from: "+447700900000",
       to: "+447700900123",
       messageId: "wamid.1",
@@ -22,6 +23,7 @@ describeWithDatabase("the send log's texts", () => {
     });
     await keepTextSend({
       purpose: "broadcast-answer",
+      provider: "whatsapp",
       from: "+447700900000",
       to: "+447700900123",
       messageId: null,
@@ -58,6 +60,7 @@ describeWithDatabase("the send log's texts", () => {
   it("finds a text that sent no message of ours as having none", async () => {
     const id = await keepTextSend({
       purpose: "broadcast-answer",
+      provider: "whatsapp",
       from: "+447700900000",
       to: "+447700900123",
       messageId: "wamid.2",
@@ -69,6 +72,7 @@ describeWithDatabase("the send log's texts", () => {
   it("keeps each kind of event on a send once, as a provider may say it twice", async () => {
     const id = await keepTextSend({
       purpose: "broadcast-answer",
+      provider: "whatsapp",
       from: "+447700900000",
       to: "+447700900123",
       messageId: "wamid.3",

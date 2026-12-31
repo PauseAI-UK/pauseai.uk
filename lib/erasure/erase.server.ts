@@ -1,5 +1,6 @@
 import "server-only";
 import { logChange } from "@/lib/server/audit.server";
+import { FROM_A_MAILBOX } from "@/lib/providers";
 import { query, transaction, type Queryable } from "@/lib/server/db.server";
 import { gmailAccess } from "@/lib/email/gmail-access.server";
 import { lettersInbox } from "@/lib/letters/letters-inbox.server";
@@ -173,7 +174,7 @@ export async function eraseSupporter(id: number, reference: string, by: string):
             JOIN letters_from_supporters s ON s.id = r.letter_id
           WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL
           UNION ALL SELECT NULL, e.message_id FROM sends e JOIN letters_from_supporters s ON s.id = e.letter_id
-          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.provider = 'gmail'`,
+          WHERE s.entry_id = ANY(${entries}) AND s.proxy_id IS NOT NULL AND e.outcome = 'sent' AND e.provider = ANY(${FROM_A_MAILBOX}::text[])`,
       db,
     );
     // A letter's row stays, as a record it went to that MP, without what could say who wrote it. While the

@@ -95,6 +95,6 @@ export async function textSent(text: TextToSend, send: () => Promise<WhatsAppSen
     problem(broadcastProblems.textNotSent({ purpose: text.purpose }), error);
     result = { sent: false, why: "may-have-gone" };
   }
-  const sendId = await keepTextSend({ ...text, messageId: result.sent ? result.id : null });
+  const sendId = await keepTextSend({ ...text, provider: "whatsapp", messageId: result.sent ? result.id : null });
   return { result, code, sendId };
 }
