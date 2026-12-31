@@ -1797,6 +1797,18 @@ test("Stop, replied in WhatsApp", async ({ page, request, flowDatabase }) => {
   await frame(page, "Their page, texts stopped");
 });
 
+test("WhatsApp's keys", async ({ page, flowDatabase }) => {
+  story(
+    "PauseAI UK's texts go by WhatsApp, so its Keys page has a card for WhatsApp: the access token, and the WhatsApp account it's for. Asked with them, WhatsApp says our number.",
+  );
+  addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.keys);
+  const card = page.locator("#keys-whatsapp");
+  await expect(card.getByText("07700 900000", { exact: false })).toBeVisible();
+  await inView(card);
+  await frame(page, "WhatsApp's card, connected to our number");
+});
+
 test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) => {
   story(
     "A text goes, but WhatsApp's webhook says it couldn't deliver it: the number isn't on WhatsApp, or they haven't accepted its latest terms, or their app is too old. Texts skip the number for two months.",

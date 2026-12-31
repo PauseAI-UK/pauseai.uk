@@ -76,6 +76,7 @@ export const COLOUR_TOKENS = [
   "--brand-gmail-yellow",
   "--brand-gmail-red",
   "--brand-gmail-dark-red",
+  "--brand-whatsapp-green",
   "--march-orange",
   "--fest-orange",
   "--fest-orange-light",
