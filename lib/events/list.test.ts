@@ -1,4 +1,4 @@
-import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
 import { describe, expect, it, vi } from "vitest";
 import type { SearchedEvent } from "./staff-events-list.server";
 import {
@@ -348,21 +348,27 @@ describe("eventsByOwner", () => {
 describe("eventsByTag", () => {
   const titles = (lists: EventList[]) => lists.map((list) => [list.title, list.events.map((e) => e.id)]);
 
-  it("lists an event under each of its tags: places in order, then Big events, March, Online and No tag", () => {
+  it("lists an event under each of its tags: places in order, then Big events, Online and No tag", () => {
     const events = [
       event("untagged", { city: "Leeds", tags: [] }),
       event("online", { city: null, tags: ["Online"] }),
       event("big", { tags: ["Big events", "London"] }),
-      event("march", { tags: ["March", "London"] }),
       event("scotland-call", { city: null, tags: ["Online", "Scotland"] }),
     ];
     expect(titles(eventsByTag(events, PAUSEAI_UK_ORGANISATION.events))).toEqual([
-      ["London", ["big", "march"]],
+      ["London", ["big"]],
       ["Scotland", ["scotland-call"]],
       ["Big events", ["big"]],
-      ["March", ["march"]],
       ["Online", ["online", "scotland-call"]],
       ["No tag", ["untagged"]],
+    ]);
+  });
+
+  it("lists March to Freeze AI's marches after its places", () => {
+    const events = [event("berlin", { tags: ["Marches"] }), event("reno", { tags: ["Reno"] })];
+    expect(titles(eventsByTag(events, ALLIANCE_ORGANISATION.events))).toEqual([
+      ["Reno", ["reno"]],
+      ["Marches", ["berlin"]],
     ]);
   });
 

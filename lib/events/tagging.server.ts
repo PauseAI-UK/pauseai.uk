@@ -13,7 +13,7 @@ import { publicText } from "@/lib/problems";
 // tags it should have (lib/events/tags.ts), or else staff are asked to
 // (tag-notifications.server.ts), so a tag someone later takes off stays
 // off. Nothing makes a new tag, or gives the one for marches, which is staff's
-// to give, and a calendar with no other isn't tagged: its events are settled
+// to give, and a calendar with no others isn't tagged: its events are settled
 // with none, and nobody is asked.
 
 /** The most events a run settles: it has little time, and the next run does the rest. */
@@ -52,7 +52,7 @@ export async function tagUpcomingEvents(db?: Queryable): Promise<EventTagging> {
   if (!calendarTags) return done;
   done.requests++;
   const { events: settings } = await currentOrganisation();
-  if (calendarTags.every((tag) => tag === settings.marchTag)) {
+  if (calendarTags.every((tag) => tag === settings.marchesTag)) {
     const ids = events.map((event) => event.id);
     await query("UPDATE luma_events SET tags_checked_at = now() WHERE id = ANY($1)", [ids], db);
     return done;

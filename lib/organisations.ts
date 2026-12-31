@@ -176,12 +176,12 @@ export type EventSettings = {
    * The tags that aren't places, by their names on its calendar, or null
    * for one it hasn't: renaming one there means renaming it here, or it's
    * taken for a place. `online` is for events held online, `bigEvents` for
-   * those people come to from far away, and `march` for a march staff say is
-   * ready to be seen, so only they give it, and every organisation has it.
+   * those people come to from far away, and `marches` for its campaign's
+   * marches that are ready to be seen, which only staff give.
    */
   onlineTag: string | null;
   bigEventsTag: string | null;
-  marchTag: string;
+  marchesTag: string | null;
   /**
    * The words that mean each place tag, as an event's name, city or region
    * says them (lib/events/tags.ts): PauseAI UK's are its local groups' too
@@ -213,7 +213,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
       bigEventsTag: "Big events",
-      marchTag: "March",
+      marchesTag: null,
       placeWords: PLACE_WORDS,
     },
     environmentKeys: true,
@@ -276,7 +276,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       owners: { default: "joseph@pauseai.uk", byPlace: [] },
       onlineTag: null,
       bigEventsTag: null,
-      marchTag: "March",
+      marchesTag: "Marches",
       placeWords: {},
     },
     environmentKeys: false,

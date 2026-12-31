@@ -171,7 +171,7 @@ export function eventsByOwner(events: readonly StaffEvent[]): EventList[] {
  * for those held online (`settings`), and those with no tag.
  */
 export function eventsByTag(events: readonly StaffEvent[], settings: EventSettings): EventList[] {
-  const last = [settings.bigEventsTag, settings.marchTag, settings.onlineTag, eventsCopy.events.lists.noTag];
+  const last = [settings.bigEventsTag, settings.marchesTag, settings.onlineTag, eventsCopy.events.lists.noTag];
   return listsOf(
     events,
     (event) => (event.tags.length ? event.tags : [eventsCopy.events.lists.noTag]),
