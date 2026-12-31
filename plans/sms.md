@@ -90,7 +90,6 @@ The waiting room stays WhatsApp's alone: only an organisation whose texts go by 
 - A phone number on a supporter's page links to a chat by the organisation's provider.
 - `whatsapp_unreachable` becomes `unreachable_numbers`, with the provider that couldn't reach each one.
 - An opt-out's source `whatsapp` becomes the provider's name, and a copy's skip reason `not-on-whatsapp` becomes `unreachable`.
-- `mailings`' check that a text's provider is `whatsapp` takes `sms` too. A WhatsApp text has a template, and an SMS a body.
 - `whatsapp_erased` stays as it is: it holds erased people back from a WhatsApp community's upload, which is WhatsApp's alone.
 
 ### What became of each message
@@ -154,6 +153,8 @@ One function files every report, whichever provider it's from, by the provider's
 ## Step 2. SMS
 
 SMS is added as the second text provider, and March to Freeze AI's, as the two tables in step 1 say.
+
+The provider's name is chosen with the service, as its name or `sms`. A migration adds it to every check that lists the providers (`mailings`, `sends`, `unreachable_numbers`, and an opt-out's source), with `sms` and `mms` as what a send went as. A WhatsApp text has a template, and an SMS a body.
 
 A WhatsApp text's words are its template's (`whatsapp_templates`, and its versions in `whatsapp_template_variants`), kept with Meta's approval of each version. That stays as it is, and stays WhatsApp's alone. An SMS keeps its words in the broadcast, in `mailings.body`, as an email does: the same document, with "Only for" and "Except" parts (`onlyFor` in `lib/mailings/doc.ts`). Who meets each condition is worked out when the copies are made, and each copy keeps what its reader met, as an email's does. The writer edits it in a plain mode of the email's editor: words, line breaks, merge fields and "Only for" parts, without bold, headings or links behind words. A picture staff attach is kept in `text_pictures`, as WhatsApp's are, and makes the text an MMS.
 

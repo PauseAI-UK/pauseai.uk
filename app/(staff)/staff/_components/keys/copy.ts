@@ -67,12 +67,12 @@ export const keysCopy = {
     whatsapp: {
       name: "WhatsApp",
       // WhatsApp sends every text, so no one job uses it, and there's no link.
-      usedBy: "⁂ Sends our text broadcasts and waiting room messages.",
+      usedBy: "Sends our text broadcasts and waiting room messages.",
       find: "⁂ On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
       stands: {
-        works: "⁂ Connected to the number {named}",
+        works: "Connected to the number {named}",
         // Never shown, as nothing is set up on WhatsApp's side for the site to check.
-        allSet: "⁂ Connected to the number {named}",
+        allSet: "Connected to the number {named}",
         none: "⁂ No access token yet, so nothing can be texted",
         unauthorised: "⁂ WhatsApp refuses this token, or the account ID is missing or wrong",
         "rate-limited": "⁂ WhatsApp is too busy to say whether the token works. Try again in a minute",
@@ -137,8 +137,8 @@ export const keysCopy = {
     "luma-webhook": "Webhook secret",
     postmark: "Server API token",
     "postmark-webhook": "Webhook password",
-    whatsapp: "⁂ Access token",
-    "whatsapp-account": "⁂ Account ID",
+    whatsapp: "Access token",
+    "whatsapp-account": "Account ID",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
   source: {
