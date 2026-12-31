@@ -27,8 +27,8 @@ export const signMetadata = (name: OpenLetterName): Metadata => ({
 
 export type LetterParams = { searchParams: Promise<{ [SIGNED]?: string }> };
 
-/** The letter called `name`, with who has signed it so far. */
-export async function LetterRoute({ name, searchParams }: LetterParams & { name: OpenLetterName }) {
+/** Draws the letter called `name`, with who has signed it so far. */
+export async function letterPage(name: OpenLetterName, { searchParams }: LetterParams) {
   await connection();
   return (
     <OpenLetterPage
@@ -43,8 +43,8 @@ export async function LetterRoute({ name, searchParams }: LetterParams & { name:
 
 export type SignParams = { params: Promise<{ token: string }> };
 
-/** Confirming a signature on the letter called `name`, from the link we emailed. */
-export async function SignRoute({ name, params }: SignParams & { name: OpenLetterName }) {
+/** Draws the page for confirming a signature on the letter called `name`, from the link we emailed. */
+export async function signPage(name: OpenLetterName, { params }: SignParams) {
   const { token } = await params;
   const { university, path } = OPEN_LETTERS[name];
   return (
