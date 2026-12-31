@@ -67,11 +67,12 @@ export const keysCopy = {
     whatsapp: {
       name: "WhatsApp",
       // WhatsApp sends every text, so no one job uses it, and there's no link.
-      usedBy: "⁂ Sends our texts, and the waiting room's messages, from our WhatsApp number.",
-      find: "⁂ On Meta, open [Business settings](list).",
+      usedBy: "⁂ Sends our text broadcasts and waiting room messages.",
+      find: "⁂ On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
       stands: {
-        works: "⁂ Connected to our number {named}",
-        allSet: "⁂ Connected to our number {named}",
+        works: "⁂ Connected to the number {named}",
+        // Never shown, as nothing is set up on WhatsApp's side for the site to check.
+        allSet: "⁂ Connected to the number {named}",
         none: "⁂ No access token yet, so nothing can be texted",
         unauthorised: "⁂ WhatsApp refuses this token, or the account ID is missing or wrong",
         "rate-limited": "⁂ WhatsApp is too busy to say whether the token works. Try again in a minute",
@@ -109,14 +110,14 @@ export const keysCopy = {
       whatsapp: {
         name: "⁂ How to get WhatsApp's access token",
         steps: [
-          "⁂ Under **Users**, open **System users**, and choose ours.",
-          "⁂ Make sure it has our WhatsApp account among its **Assigned assets**.",
+          "⁂ Under **Users**, open **System users**, and choose this organisation's.",
+          "⁂ Make sure it has this organisation's WhatsApp account among its **Assigned assets**.",
           "⁂ Press **Generate token**, tick **whatsapp_business_messaging** and **whatsapp_business_management**, and set the token here.",
         ],
       },
       "whatsapp-account": {
-        name: "⁂ How to find WhatsApp's account ID",
-        steps: ["⁂ Under **Accounts**, open **WhatsApp accounts**, choose ours, and set its ID here."],
+        name: "⁂ How to get WhatsApp's account ID",
+        steps: ["⁂ Under **Accounts**, open **WhatsApp accounts**, choose this organisation's, and set its ID here."],
       },
     } satisfies Record<KeyService, { name: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.
@@ -137,7 +138,7 @@ export const keysCopy = {
     postmark: "Server API token",
     "postmark-webhook": "Webhook password",
     whatsapp: "⁂ Access token",
-    "whatsapp-account": "⁂ WhatsApp account ID",
+    "whatsapp-account": "⁂ Account ID",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
   source: {
