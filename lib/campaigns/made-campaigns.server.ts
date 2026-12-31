@@ -39,6 +39,21 @@ export const siteCampaign = cache(async function siteCampaign(slug: string): Pro
   return row && campaignOf(row, await moveOrder());
 });
 
+/**
+ * The ask of a launched campaign for something to sign: one with a page on
+ * the site, a published letter and an ask of the `letter` kind. Undefined for
+ * any other slug, such as a campaign staff are still preparing.
+ */
+export async function launchedLetterAsk(slug: string): Promise<string | undefined> {
+  const [row] = await query<{ ask: string }>(
+    `SELECT c.ask FROM campaigns c JOIN asks a ON a.slug = c.ask
+     WHERE c.slug = $1 AND c.kind = ANY($2) AND a.kind = 'letter'
+       AND EXISTS (SELECT 1 FROM campaign_letters l WHERE l.campaign = c.slug AND l.published_at IS NOT NULL)`,
+    [slug, kindsWith("sitePage")],
+  );
+  return row?.ask;
+}
+
 /** The address of a campaign's page on the site (siteCampaign); undefined for a slug with none. */
 export async function siteCampaignPath(slug: string): Promise<string | undefined> {
   const campaign = await siteCampaign(slug);

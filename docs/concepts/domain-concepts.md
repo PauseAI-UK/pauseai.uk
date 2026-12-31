@@ -249,16 +249,15 @@ sorted by name, never the test MPs, and caches for an hour:
 - `GET /api/signatories`: the letter to the Prime Minister, for the list on
   `/campaigns` (`app/api/signatories/route.ts`).
 - `GET /api/signatories/<slug>`: a letter by its page's slug
-  (`app/api/signatories/[letter]/route.ts`), either `regulate-letter-pm`, the
-  letter to the Prime Minister (`frontier-ai-letter`), or
-  `dear-sir-demis-2025`, the letter to Sir Demis Hassabis
-  (`deepmind-letter`), which has a page but isn't a campaign. Its
-  organisations aren't in it.
+  (`app/api/signatories/[letter]/route.ts`). It's any launched campaign for
+  something to sign, one with a page, a published letter and an ask of the
+  `letter` kind, such as `regulate-letter-pm`, the letter to the Prime
+  Minister (`frontier-ai-letter`). Or it's `dear-sir-demis-2025`, the letter
+  to Sir Demis Hassabis (`deepmind-letter`), which has a page but isn't a
+  campaign. Its organisations aren't in it.
 
-Any other slug is a 404, a campaign's included: one staff are still
-preparing has a page, and who has signed it isn't public yet. To add a
-letter whose signatories are public, add it to `PUBLIC_LETTERS` in the
-route. Each entry has:
+Any other slug is a 404, such as a campaign staff are still preparing, as
+who has signed it isn't public yet, or one for an event. Each entry has:
 
 - `name`, such as "Baroness Kidron".
 - `party`, as we hold it.
