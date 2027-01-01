@@ -4,6 +4,7 @@
 // privacy policy a sign-up is under.
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCH_CITIES, marchIn, type MarchCity, type PageCity } from "@/lib/events/march-places";
+import { asksOfMarch } from "@/lib/march-registration";
 import { MARCHES, marchSaid, type MarchSaid } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, pageElsewhere, type Country, type Organisation } from "@/lib/organisations";
 import { keptBy, marchFormCopy, marchFormErrors, type MarchFormCopy } from "./march-form";
@@ -142,9 +143,20 @@ export type FreezeSignupWords = {
 /** The words of a march's sign-up, by the country whose organisation it is. */
 const MARCH_FORM_COPY: Record<Country, MarchFormCopy> = { US: freezeFormCopy, GB: marchFormCopy };
 
+/** The line by the button of a sign-up to March to Freeze AI with no box, where signing up is the yes to its emails. */
+const YES_TO_EMAILS = "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its";
+
+/** The words of the sign-up of the march in `city`: its organisation's, but that one with no box says what signing up is a yes to. */
+function marchCopyOf(city: MarchCity): MarchFormCopy {
+  const { organisation, signup } = marchIn(city);
+  const copy = MARCH_FORM_COPY[organisation.country];
+  return asksOfMarch(signup.asks).consent === "none" ? { ...copy, privacy: YES_TO_EMAILS } : copy;
+}
+
 /**
  * The words of each sign-up the form makes (FREEZE_SIGNUPS). A march's in the
- * US are March to Freeze AI's (freezeFormCopy), and in the US one for no march
+ * US are March to Freeze AI's (freezeFormCopy), and so are one's outside the
+ * US and the UK, with its line by the button (marchCopyOf()). In the US one for no march
  * has them too, but that its ZIP code's hint says what it's for there. So has
  * one for no march in any other country, which has no tick: its line by the
  * button says they'll get March to Freeze AI's emails. The UK's are PauseAI
@@ -160,7 +172,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         {
           about: aboutMarch(marches[id]),
           title: null,
-          form: MARCH_FORM_COPY[marchIn(id).organisation.country],
+          form: marchCopyOf(id),
           done: registeredFor(marches[id]),
         },
       ]),
@@ -206,7 +218,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         submit: noMarch.submit,
-        privacy: "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its",
+        privacy: YES_TO_EMAILS,
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },

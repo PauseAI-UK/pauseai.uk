@@ -12,6 +12,7 @@ export const MARCH_PLACES = [
   { id: "san-francisco", march: "freeze-2027-02" },
   { id: "new-york", march: "freeze-new-york" },
   { id: "london", march: "uk-2027-04" },
+  { id: "oslo", march: "freeze-oslo" },
   { id: "elsewhere", march: null },
 ] as const satisfies readonly { id: string; march: SigningUpMarchId | null }[];
 
@@ -23,7 +24,7 @@ export type MarchPlaceId = Place["id"];
 /** A place with a march, by its id. */
 export type MarchCity = PlaceWithMarch["id"];
 
-/** A place whose march a site's page is for: London on PauseAI UK's, and San Francisco on March to Freeze AI's, which has New York's march too. */
+/** A place whose march a site's page is for: London on PauseAI UK's, and San Francisco on March to Freeze AI's, which has every other city's march too. */
 export type PageCity = Extract<MarchCity, "london" | "san-francisco">;
 
 /** Every place with a march. */

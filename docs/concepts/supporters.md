@@ -153,10 +153,13 @@ is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
 | ------------------------------------ | ------------------ | ------------------------ |
 | London                               | PauseAI UK         | that march's own sign-up |
 | San Francisco, or another US city    | March to Freeze AI | one form for them all    |
+| Oslo                                 | March to Freeze AI | the same one form        |
 | Somewhere else, in the US            | March to Freeze AI | `march-interest`         |
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
 | Somewhere else, in any other country | March to Freeze AI | `march-interest-city`    |
 
+- **Oslo's** asks a name and an email alone, with no box, as a line by its
+  button says signing up is for March to Freeze AI's emails.
 - **`march-interest`** is for someone who wants to be told of a march near
   them. It asks what that organisation's march sign-up asks, and a yes on it
   means the same.
@@ -165,7 +168,7 @@ is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
   code. It has no box. It's a sign-up for March to Freeze AI's updates, as the
   line by its button says, so giving an email is the yes.
 
-Neither of those two counts as signing up for a march (`march` in the form's
+Neither `march-interest` nor `march-interest-city` counts as signing up for a march (`march` in the form's
 entry in `FORMS`). On the staff pages their people are tagged "Wants a march
 nearby", which Activities filters by, and they're a part of their own in the
 dashboard's chart of new supporters.

@@ -165,6 +165,19 @@ describe("FreezeSignupForm", () => {
       .toHaveAttribute("href", `${PAUSEAI_UK_ORGANISATION.origin}/privacy`);
   });
 
+  it("asks a name and an email alone for a march outside the US and the UK, its line by the button saying signing up is for its emails", async () => {
+    await render(form(taken));
+    await lozenge(marchPlaceNames.oslo).click();
+    await expect.element(page.getByText(words.oslo.about)).toBeVisible();
+    await expect.element(page.getByLabelText("Full name")).toBeVisible();
+    await expect.element(page.getByLabelText("Email address")).toBeVisible();
+    for (const label of [/Phone/, /ZIP code/, /city$/])
+      expect(page.getByRole("textbox", { name: label }).query()).toBeNull();
+    expect(page.getByRole("checkbox").query()).toBeNull();
+    await expect.element(page.getByText(/emails from March to Freeze AI/)).toBeVisible();
+    await expect.element(page.getByRole("button", { name: freezeFormCopy.submit })).toBeVisible();
+  });
+
   it("starts on London on its march's page, with every other city and somewhere else beside it, and the UK the first country there", async () => {
     await render(form(taken, { own: "london" }));
     const names = page
@@ -175,6 +188,7 @@ describe("FreezeSignupForm", () => {
       marchPlaceNames.london,
       marchPlaceNames["san-francisco"],
       marchPlaceNames["new-york"],
+      marchPlaceNames.oslo,
       marchPlaceNames.elsewhere,
     ]);
     await expect.element(london()).toBeChecked();

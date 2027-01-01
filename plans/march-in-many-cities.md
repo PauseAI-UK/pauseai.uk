@@ -1,6 +1,6 @@
 # A march in many cities
 
-The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco, New York and London. About ten cities are expected by 8 January 2027, five of them in the US. This plan is for adding a city by making its event on Luma, with no developer, and for a page that looks good with that many.
+The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco, New York, London and Oslo. About ten cities are expected by 8 January 2027, five of them in the US. This plan is for adding a city by making its event on Luma, with no developer, and for a page that looks good with that many.
 
 ## What changes
 
@@ -11,7 +11,7 @@ The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San
 | A link to one city | None | `marchtofreeze.ai/#berlin` opens the page with Berlin chosen |
 | The film | Partway down the page | In the hero |
 | The date and time in the hero | San Francisco's, with no time zone | The chosen city's |
-| Someone outside the US and UK | Can only ask to be told of a march nearby | Can sign up for their city's march, with a name and an email |
+| Someone outside the US and UK | Can only sign up for Oslo's march, or ask to be told of one nearby | Can sign up for their city's march, with a name and an email |
 | Telling people near a new march | Staff find them on Supporters' People by tag and distance, and write a broadcast | The site drafts the broadcast, and staff check it and send it |
 
 ## Adding a city

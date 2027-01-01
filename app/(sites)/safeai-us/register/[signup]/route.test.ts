@@ -95,6 +95,24 @@ describeWithDatabase("POST /register/… at March to Freeze AI's address", () =>
     expect(await inOrganisation(ALLIANCE_ORGANISATION, () => query("SELECT 1 FROM supporters"))).toEqual([]);
   });
 
+  it("keeps a sign-up for Oslo's march as March to Freeze AI's, with a name and an email alone, whatever else is sent, and registers it on Oslo's Luma event", async () => {
+    let asked: unknown;
+    server.use(
+      http.post("https://public-api.luma.com/v1/events/guests/add", async ({ request }) => {
+        asked = await request.json();
+        return HttpResponse.json({ skipped: [] });
+      }),
+    );
+    const sent = { ...person, phone: "+47 22 12 34 56", postcode: "0150", consent: true };
+    expect(await register("oslo", sent)).toEqual({ ok: true });
+    expect(await entries(ALLIANCE_ORGANISATION)).toMatchObject([
+      { form: "march-freeze", email: "jane.smith@example.com", phone: null, postcode: null, consent: false },
+    ]);
+    const { lumaEventId } = MARCHES["freeze-oslo"];
+    expect(asked).toMatchObject({ event_id: lumaEventId });
+    expect(await registered(ALLIANCE_ORGANISATION)).toEqual([{ event_id: lumaEventId, status: "added" }]);
+  });
+
   it("keeps a sign-up for New York's march as March to Freeze AI's, on the form San Francisco's is kept as, and registers it on New York's own Luma event", async () => {
     let asked: unknown;
     server.use(

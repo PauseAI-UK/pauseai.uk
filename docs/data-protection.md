@@ -167,7 +167,7 @@ form offers it ("March to Freeze AI", below), is ours, kept the same way, and
 never that organisation's. So is one made there by someone in the UK for no
 march, to be told of one near them (`march-interest`), which registers them
 for no event. The form is on our own page for the march too. One made there
-for a march in the US, or from outside the UK to be told of one, is March
+for a march outside the UK, or from outside the UK to be told of one, is March
 to Freeze AI's, and none of it is kept as ours. The form says whose each is,
 and links to that organisation's privacy policy.
 
@@ -1155,7 +1155,9 @@ code where each was given, whether they ticked the box to get texts, the
 the march's event. Its form is on its own site and on PauseAI UK's page for the
 march, and a sign-up is kept the same way from either. It takes the same from someone in the US with no
 march near them, to be told of one (`march-interest`), always with a ZIP code,
-registered for no event. From someone in any other country it takes less
+registered for no event. For a march outside the US and the UK, such as Oslo's,
+it takes a name and an email alone. From someone in any other country with no
+march near them it takes less
 (`march-interest-city`): name and email, the city they picked from the list of
 the world's cities, by its name and its GeoNames id. What the form takes for
 London's march, or from someone in the UK, is PauseAI UK's ("What we hold"),
