@@ -1,7 +1,9 @@
-import { FIRST_PROVIDER } from "@/lib/providers";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { firstProvider, wentAsOf } from "@/lib/providers";
 import { expect, it } from "vitest";
 import { sql } from "@/tests/build";
 import {
+  addEmailSends,
   addRow,
   addRows,
   addTestLetter,
@@ -64,7 +66,7 @@ async function allRanOnTime() {
 
 /** An email the site tried to send, `minutes` before NOW. */
 async function tried(outcome: "sent" | "failed" | "refused", minutes: number, imported = false) {
-  await addRow("email_sends", {
+  await addEmailSends({
     at: ago(minutes / 60),
     purpose: "staff-alert",
     address: "jo@pauseai.uk",
@@ -77,7 +79,7 @@ async function tried(outcome: "sent" | "failed" | "refused", minutes: number, im
 /** A broadcast to supporters on `channel`, with `copies` sent `hours` before NOW, `delivered` of them marked so: its ID. */
 async function broadcast(channel: "text" | "email", copies: number, hours: number, delivered = 0): Promise<number> {
   const { id } = await addRow("mailings", {
-    provider: FIRST_PROVIDER[channel],
+    provider: firstProvider(PAUSEAI_UK_ORGANISATION, channel)!,
     title: "",
     channel,
     topic: "newsletter",
@@ -86,11 +88,28 @@ async function broadcast(channel: "text" | "email", copies: number, hours: numbe
     created_by: "staff@pauseai.uk",
   });
   await query(
-    `INSERT INTO broadcast_messages (mailing_id, status, sent_at)
-     SELECT $1, CASE WHEN n <= $4 THEN 'delivered' ELSE 'sent' END, $3 FROM generate_series(1, $2::int) n`,
-    [id, copies, ago(hours), delivered],
+    `WITH c AS (
+       INSERT INTO broadcast_messages (mailing_id, status, sent_at)
+       SELECT $1, CASE WHEN n <= $4 THEN 'delivered' ELSE 'sent' END, $3 FROM generate_series(1, $2::int) n
+       RETURNING id, status, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT c.sent_at, 'broadcast', $5, ${wentAsOf("$5::text")}, 'x', 'sent', 'm-' || c.id, c.id FROM c
+       RETURNING id, broadcast_message_id)
+     INSERT INTO send_events (send_id, kind, at)
+     SELECT s.id, 'delivered', c.sent_at FROM s JOIN c ON c.id = s.broadcast_message_id WHERE c.status = 'delivered'`,
+    [id, copies, ago(hours), delivered, firstProvider(PAUSEAI_UK_ORGANISATION, channel)!],
   );
   return id;
+}
+
+/** `n` texts that aren't a broadcast's, such as our answers to replies, sent `hours` before NOW, none delivered. */
+async function otherTexts(n: number, hours: number): Promise<void> {
+  await query(
+    `INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id)
+     SELECT $2, 'broadcast-answer', 'whatsapp', 'whatsapp', 'x', 'sent', 'answer-' || i FROM generate_series(1, $1::int) i`,
+    [n, ago(hours)],
+  );
 }
 
 /** A mailing to politicians, with `letters` sent `hours` before NOW: its ID and its first letter's. */
@@ -151,7 +170,7 @@ describeWithDatabase("the health checks", () => {
         "product/sign-ups",
         "product/replies",
       ]);
-      expect(Object.keys(groups[1].checks)).toEqual(["email-sending", "whatsapp-sending"]);
+      expect(Object.keys(groups[1].checks)).toEqual(["email-sending", "text-sending"]);
       expect(Object.keys(groups[3].checks)).toEqual(["broadcast-replies"]);
       expect(await checkHealth("product/letters-written", NOW)).toBeUndefined();
     });
@@ -261,13 +280,19 @@ describeWithDatabase("the health checks", () => {
     expect(await found("technical/sending", "email-sending")).toEqual({ status: "ok", failedInARow: 0 });
   });
 
-  it("finds WhatsApp sending bad when fewer than half of enough texts arrived", async () => {
-    expect(await found("technical/sending", "whatsapp-sending")).toEqual({ status: "ok", handed: 0, delivered: 0 });
+  it("finds text sending bad when fewer than half of enough texts arrived, whatever they were", async () => {
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "ok", handed: 0, delivered: 0 });
     await broadcast("text", 50, 24, 24);
     expect(await checkHealth("technical/sending", NOW)).toMatchObject({
       status: "bad",
-      checks: { "whatsapp-sending": { status: "bad", handed: 50, delivered: 24 } },
+      checks: { "text-sending": { status: "bad", handed: 50, delivered: 24 } },
     });
+    // Our answers to replies count too.
+    await query("DELETE FROM sends");
+    await broadcast("text", 25, 24, 24);
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "ok", handed: 25, delivered: 24 });
+    await otherTexts(25, 24);
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "bad", handed: 50, delivered: 24 });
   });
 
   it("counts only texts, handed over long enough ago to have arrived, and not long ago", async () => {
@@ -276,7 +301,7 @@ describeWithDatabase("the health checks", () => {
     await broadcast("text", 100, 1);
     await broadcast("text", 100, 73);
     await broadcast("email", 100, 24);
-    expect(await found("technical/sending", "whatsapp-sending")).toEqual({ status: "ok", handed: 30, delivered: 30 });
+    expect(await found("technical/sending", "text-sending")).toEqual({ status: "ok", handed: 30, delivered: 30 });
   });
 
   it("finds the letters queue bad once the oldest letter that can be sent has waited three hours", async () => {

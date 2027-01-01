@@ -32,7 +32,7 @@ export async function recordAutoResponder(payload: PostmarkBounce): Promise<void
   const details = { from: payload.Email, bounceId: payload.ID, handling };
   await query(
     `INSERT INTO letter_events (letter_id, status, details)
-     SELECT s.letter_id, 'auto_reply', $2 FROM email_sends s
+     SELECT s.letter_id, 'auto_reply', $2 FROM sends s
      WHERE s.message_id = $1 AND s.letter_id IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM letter_events e WHERE e.letter_id = s.letter_id AND e.status = 'auto_reply'
                        AND e.details->>'bounceId' = $3)
@@ -231,7 +231,7 @@ export async function forwardReply(email: InboundEmail): Promise<string[]> {
   // The letter's own Message-ID, so the forward joins the letter's thread for anyone
   // who has the letter: the sender on Cc, the shared inbox on Bcc.
   const [sentLetter] = await query<{ messageId: string }>(
-    `SELECT message_id AS "messageId" FROM email_sends
+    `SELECT message_id AS "messageId" FROM sends
      WHERE letter_id = $1 AND purpose = 'letter' AND message_id IS NOT NULL ORDER BY at DESC LIMIT 1`,
     [letter.id],
   );

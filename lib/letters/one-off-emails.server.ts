@@ -192,7 +192,8 @@ export async function isHeld(account: string, message: GmailMessageHeaders): Pro
     `SELECT 1 FROM one_off_messages WHERE (account = $1 AND gmail_message_id = $2) OR rfc_message_id = $3::text
      UNION ALL SELECT 1 FROM one_off_erased WHERE (account = $1 AND gmail_message_id = $2) OR rfc_sha256 = ${RFC_HASH("$3::text")}
      UNION ALL SELECT 1 FROM letter_replies WHERE account = $1 AND gmail_message_id = $2
-     UNION ALL SELECT 1 FROM email_sends WHERE (sender = $1 AND message_id = $2) OR (backend = 'postmark' AND message_id = $4)`,
+     UNION ALL SELECT 1 FROM sends s JOIN email_sends e ON e.send_id = s.id
+       WHERE (e.sender = $1 AND s.message_id = $2) OR s.message_id = $4`,
     [account, message.id, rfc, postmarkMessageId(rfc)],
   );
   return !!held;

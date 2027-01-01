@@ -5,6 +5,7 @@ import { Controlled, Logged } from "@/app/(sites)/pauseai-uk/(tools)/gallery/_co
 import type { TextHeader, TextPlace } from "@/lib/broadcasts/text-parts";
 import TextTop from "./TextTop";
 import { examplePictureId, examplePlace } from "./BroadcastWriter.examples";
+import { TEXT_PROVIDERS } from "@/lib/providers";
 
 type Top = { header: TextHeader | null; place: TextPlace | null; pictureId: string | null };
 
@@ -19,6 +20,7 @@ export function TextTopExample({ initial, fixed = false, link }: { initial: Top;
               place={top.place}
               pictureId={top.pictureId}
               link={link}
+              offers={TEXT_PROVIDERS.whatsapp.writer}
               onChange={(change) => set({ ...top, ...change })}
               findPlaces={async (input) => {
                 log("findPlaces")(input);

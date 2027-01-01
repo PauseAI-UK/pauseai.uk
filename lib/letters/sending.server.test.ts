@@ -329,7 +329,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     await readGmail("test");
     expect(await query("SELECT status FROM letter_relays WHERE NOT to_supporter")).toEqual([{ status: "held" }]);
     await query("UPDATE notable_people SET email = $1", [MP]);
-    await query("DELETE FROM email_sends WHERE purpose = 'letter'");
+    await query("DELETE FROM sends WHERE purpose = 'letter'");
     await query("UPDATE letter_relays SET status = 'queued' WHERE NOT to_supporter");
     const sent = recordGmail();
     const [{ relayId }] = await query<{ relayId: number }>(
@@ -347,7 +347,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     await query("UPDATE letters_from_supporters SET copy_state = 'queued'");
     // Gmail refusing it, then logging that failing: nothing went, so it's back in the queue.
     recordGmail(() => HttpResponse.json({ error: { code: 500 } }, { status: 500 }));
-    await refuseWrites("email_sends", "NEW.outcome = 'failed'", "INSERT");
+    await refuseWrites("sends", "NEW.outcome = 'failed'", "INSERT");
     await sendCopy(id);
     expect(await query("SELECT copy_state FROM letters_from_supporters")).toEqual([{ copy_state: "queued" }]);
     expect(error.mock.calls.map(([what]) => what)).toContain(letterProblems.copyNotSentYet({ letter: id }).what);
@@ -368,7 +368,7 @@ describeWithDatabase("the letters inbox's queue", () => {
       'SELECT id::int AS "relayId" FROM letter_relays ORDER BY id LIMIT 1',
     );
     recordGmail(() => HttpResponse.json({ error: { code: 500 } }, { status: 500 }));
-    await refuseWrites("email_sends", "NEW.outcome = 'failed'", "INSERT");
+    await refuseWrites("sends", "NEW.outcome = 'failed'", "INSERT");
     expect(await sendRelay(relayId)).toEqual({ sent: false, reason: "failed" });
     expect(await query("SELECT status, reason FROM letter_relays WHERE id = $1", [relayId])).toEqual([
       { status: "queued", reason: "failed" },
@@ -442,7 +442,7 @@ describeWithDatabase("the letters inbox's queue", () => {
   describe("a reply held for the supporter's bouncing address", () => {
     const officeNotices = () =>
       query<{ letterId: number }>(
-        `SELECT letter_id::int AS "letterId" FROM email_sends WHERE purpose = 'office-notice' AND outcome = 'sent'`,
+        `SELECT letter_id::int AS "letterId" FROM sends WHERE purpose = 'office-notice' AND outcome = 'sent'`,
       );
     const aDayHeld = () => query("UPDATE letter_relays SET created_at = now() - interval '25 hours'");
 
@@ -694,7 +694,7 @@ describeWithDatabase("the letters inbox's queue", () => {
     const sentId = async (purpose: string, to?: string) =>
       (
         await query<{ id: string }>(
-          "SELECT message_id AS id FROM email_sends WHERE purpose = $1 AND ($2::text IS NULL OR address = $2) ORDER BY id DESC LIMIT 1",
+          "SELECT message_id AS id FROM sends WHERE purpose = $1 AND ($2::text IS NULL OR address = $2) ORDER BY id DESC LIMIT 1",
           [purpose, to ?? null],
         )
       )[0].id;
@@ -712,9 +712,7 @@ describeWithDatabase("the letters inbox's queue", () => {
       expect(sent[0].text).toBe(copy.notices.bounced("Testy McTestface MP"));
       expect((await events()).slice(-3).map((e) => e.status)).toEqual(["relayed", "relay_bounced", "notice"]);
       // The bounce's, and the MP's reply to check's.
-      expect(await query("SELECT count(*)::int AS n FROM email_sends WHERE purpose = 'staff-alert'")).toEqual([
-        { n: 2 },
-      ]);
+      expect(await query("SELECT count(*)::int AS n FROM sends WHERE purpose = 'staff-alert'")).toEqual([{ n: 2 }]);
       sent.length = 0;
       await unblock(MP, "staff@pauseai.uk", "Fixed by the office");
       expect(sent.map((s) => s.headers.get("to"))).toEqual([`"Testy McTestface MP" <${MP}>`, JANE_LINE]);

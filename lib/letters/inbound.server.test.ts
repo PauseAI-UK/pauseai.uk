@@ -4,7 +4,14 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { copy } from "@/lib/content/pauseai-uk/email-your-mp";
 import { sql } from "@/tests/build";
-import { addRow, addRows, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestLetter,
+  addTestMp,
+  describeWithDatabase,
+  useTestDatabase,
+  addEmailSends,
+} from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { recordProblem } from "@/lib/email/email.server";
 import { forwardReply, type InboundEmail, isAutoReply } from "./inbound.server";
@@ -136,8 +143,7 @@ describeWithDatabase("forwardReply", () => {
   it("puts the forward in the letter's thread, by the Message-ID Postmark gave the letter", async () => {
     const mailbox = await sentLetter();
     const [{ id }] = await query<{ id: number }>("SELECT id::int AS id FROM letters");
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       { purpose: "letter", letter_id: id, address: "test-mp@parliament.example", message_id: "letter-1" },
       { purpose: "letter", letter_id: id, address: "test-mp@parliament.example", outcome: "failed", message_id: null },
     );
@@ -463,7 +469,7 @@ describeWithDatabase("forwardReply", () => {
     it("brings onto the letter a one-off kept from a mailbox that answers the letter", async () => {
       const mailbox = await sentLetter();
       const [{ id: letter }] = await query<{ id: number }>("SELECT id::int AS id FROM letters");
-      await addRow("email_sends", { purpose: "letter", letter_id: letter, address: "x", message_id: "pm-letter" });
+      await addEmailSends({ purpose: "letter", letter_id: letter, address: "x", message_id: "pm-letter" });
       const { id: thread } = await addRow("one_off_threads", { subject: "Re: S", latest_at: sql("now()") });
       await addRow("one_off_messages", {
         thread_id: thread,

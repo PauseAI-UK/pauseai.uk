@@ -1,7 +1,7 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import { exampleLinkCard, examplePictureId, examplePlace, exampleWhatsAppWords } from "./BroadcastWriter.examples";
 import { textBubbleGallery } from "./TextBubble.gallery";
 import TextBubble, { ChatBubble, LinkedText, MessageWords, type TextDoc } from "./TextBubble";
@@ -39,7 +39,7 @@ describe("LinkedText", () => {
 
 describe("TextBubble", () => {
   it("shows a text as WhatsApp does: bold, italic, a list, a quote, web addresses linked and a link's mark not", async () => {
-    await render(<TextBubble words={exampleWhatsAppWords} footer={TEMPLATE_FOOTER} time="07:18" />);
+    await render(<TextBubble words={exampleWhatsAppWords} footer={TEXT_PROVIDERS.whatsapp.stopLine} time="07:18" />);
     const bubble = page.getByText("07:18").element().parentElement!;
     expect(bubble.querySelector("strong")?.textContent).toBe("11:00");
     expect(bubble.querySelector("strong em")?.textContent).toBe("Parliament Square");
@@ -73,7 +73,7 @@ describe("TextBubble's card and fold", () => {
     content: texts.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })),
   });
   const bubble = (words: TextDoc, card?: LinkCard | null) => (
-    <TextBubble words={words} card={card} footer={TEMPLATE_FOOTER} time="07:18" />
+    <TextBubble words={words} card={card} footer={TEXT_PROVIDERS.whatsapp.stopLine} time="07:18" />
   );
   const readMore = () => page.getByRole("button", { name: broadcastsCopy.broadcastPages.readMore });
 
@@ -90,7 +90,7 @@ describe("TextBubble's card and fold", () => {
         words={paragraphs("Details: https://pauseai.uk/march")}
         card={exampleLinkCard}
         place={examplePlace}
-        footer={TEMPLATE_FOOTER}
+        footer={TEXT_PROVIDERS.whatsapp.stopLine}
         time="07:18"
       />,
     );
@@ -107,7 +107,7 @@ describe("TextBubble's card and fold", () => {
         card={card}
         place={examplePlace}
         picture="/public/pauseai-uk/images/logos/Pause-Symbol.svg"
-        footer={TEMPLATE_FOOTER}
+        footer={TEXT_PROVIDERS.whatsapp.stopLine}
         time="07:18"
       />
     );
@@ -137,7 +137,7 @@ describe("TextBubble's card and fold", () => {
       <TextBubble
         words={paragraphs("Coming?")}
         buttons={[{ text: "Yes" }, { text: "No" }, { text: "Sign up", url: "https://pauseai.uk/march" }]}
-        footer={TEMPLATE_FOOTER}
+        footer={TEXT_PROVIDERS.whatsapp.stopLine}
         time="07:18"
       />,
     );
@@ -151,13 +151,13 @@ describe("TextBubble's card and fold", () => {
     const icon = (li: Element) => li.querySelector("svg")!.innerHTML;
     expect(icon(items[1])).toBe(icon(items[0]));
     expect(icon(items[2])).not.toBe(icon(items[0]));
-    await rerender(<TextBubble words={paragraphs("Coming?")} footer={TEMPLATE_FOOTER} time="07:18" />);
+    await rerender(<TextBubble words={paragraphs("Coming?")} footer={TEXT_PROVIDERS.whatsapp.stopLine} time="07:18" />);
     expect(page.getByRole("list").query()).toBeNull();
   });
 
   it("has no footer where it isn't known", async () => {
     await render(<TextBubble words={paragraphs("Coming?")} footer={null} time="07:18" />);
-    expect(page.getByText(TEMPLATE_FOOTER).query()).toBeNull();
+    expect(page.getByText(TEXT_PROVIDERS.whatsapp.stopLine).query()).toBeNull();
   });
 
   it("shows words that fit whole, with no card and no Read more", async () => {

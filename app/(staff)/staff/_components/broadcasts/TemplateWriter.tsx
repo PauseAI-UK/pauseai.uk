@@ -35,6 +35,7 @@ import TextTop from "./TextTop";
 import TextVersions from "./TextVersions";
 import TwoVariants from "./TwoVariants";
 import type { TemplateWriting } from "./useTemplateWriter";
+import { writerOffers, type Provider } from "@/lib/providers";
 
 const copy = broadcastsCopy.broadcastPages;
 
@@ -189,11 +190,14 @@ type WordsShown = "editor" | "fixed" | "none";
  */
 export default function TemplateWriter({
   text,
+  provider,
   draftTemplate,
   data,
   restored,
 }: {
   text: TemplateWriting;
+  /** What sends the broadcast, a text provider, whose features the writer offers (writerOffers). */
+  provider: Provider;
   /** The template the draft has saved, by its ID, which its uses count. */
   draftTemplate: number | undefined;
   data: Pick<BroadcastWriterData, "templates" | "conditions" | "fields" | "count">;
@@ -205,6 +209,7 @@ export default function TemplateWriter({
   const wordsLabel = useId();
   const { template, stands, reviewing, writingNew, written, side } = text;
   const { textVersion } = written;
+  const offers = writerOffers(provider);
   const { waiting } = stands.except;
   const fields = wordsOf(data.fields);
   // The variant open: the default one is the only one till there's a conditional one.
@@ -228,9 +233,13 @@ export default function TemplateWriter({
   const conditionWords = (id: string) => data.conditions.find((one) => one.id === id)?.label ?? id;
   // Beside the words, where an email has its parts: a conditional variant, and nothing once it has one, as a text has
   // one at most.
-  const addVariant = !textVersion && (
-    <ConditionMenu not={false} conditions={data.conditions} recipients={data.count} choose={text.addVariant} />
-  );
+  // Who gets which words, as its provider has it: a second version for those who meet one condition.
+  const versionMenu = {
+    "one-condition": (
+      <ConditionMenu not={false} conditions={data.conditions} recipients={data.count} choose={text.addVariant} />
+    ),
+  }[offers.versions];
+  const addVariant = !textVersion && versionMenu;
 
   // As the page has them, this draft has its template saved: how many others have each.
   const others = (one: WhatsAppTemplate): TemplateUses =>
@@ -268,6 +277,7 @@ export default function TemplateWriter({
         onChange={change}
         findPlaces={text.findPlaces}
         uploadPicture={text.uploadPicture}
+        offers={offers}
         fixed={fixed}
         pasted={pasted?.side === open ? pasted.file : null}
         onPastedTaken={pastedTaken}
@@ -295,7 +305,12 @@ export default function TemplateWriter({
           {shown === "editor" && open === "except" && <Hint>{copy.newTemplateHint}</Hint>}
         </div>
       )}
-      <TextButtons buttons={parts.buttons} onChange={(buttons) => change({ buttons })} fixed={fixed} />
+      <TextButtons
+        buttons={parts.buttons}
+        onChange={(buttons) => change({ buttons })}
+        offered={offers.buttons}
+        fixed={fixed}
+      />
       {/* With the default variant's words WhatsApp's too, they're taken back there, together. */}
       {open === "only" && stand.waiting && !waiting && (
         <TemplateWithdraw template={stand.waiting} withdraw={text.withdraw} />

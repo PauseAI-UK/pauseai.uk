@@ -10,16 +10,16 @@ export const sentEmailsGallery: Example[] = [
     file: "app/(staff)/staff/_components/oversight/SentEmails.tsx",
     variants: [
       {
-        label: "A letter, one bounced, an imported mailing and a sign-in",
+        label: "A letter, one bounced, an imported mailing, a sign-in and a text",
         render: () => (
           <StaffPage as="div">
             <SentEmails
               emails={exampleSentEmails}
-              total={4}
+              total={5}
               pages={1}
               page={1}
               pageSize={100}
-              search={{ q: "", purpose: [], outcome: [], backend: [], link: [], sort: "", dir: "", page: "" }}
+              search={{ q: "", purpose: [], outcome: [], provider: [], link: [], sort: "", dir: "", page: "" }}
             />
           </StaffPage>
         ),

@@ -100,9 +100,8 @@ const isBounceSender = (address: string) => /^(mailer-daemon|postmaster)@/.test(
 async function isOurs(account: string, message: GmailMessageHeaders): Promise<boolean> {
   const [id] = messageIds(message.headers.get("message-id"));
   const [row] = await query(
-    `SELECT 1 FROM email_sends
-     WHERE rfc_message_id = $1 OR (backend = 'gmail' AND sender = $2 AND message_id = $3)
-       OR (backend = 'postmark' AND message_id = $4)`,
+    `SELECT 1 FROM sends s JOIN email_sends e ON e.send_id = s.id
+     WHERE e.rfc_message_id = $1 OR (e.sender = $2 AND s.message_id = $3) OR s.message_id = $4`,
     [id ?? null, account, message.id, postmarkMessageId(id)],
   );
   return !!row;
@@ -123,10 +122,10 @@ async function recordBounce(account: string, token: string, message: GmailMessag
   for (const failed of bounce.addresses) {
     // Our email to the address: the one the bounce names, or else one in the same Gmail thread, where Gmail puts its own bounces.
     const [sent] = await query<{ messageId: string }>(
-      `SELECT message_id AS "messageId" FROM email_sends
-       WHERE outcome = 'sent' AND address = $4
-         AND (rfc_message_id = $1 OR (backend = 'gmail' AND sender = $2 AND gmail_thread_id = $3))
-       ORDER BY rfc_message_id = $1 DESC NULLS LAST, at DESC LIMIT 1`,
+      `SELECT s.message_id AS "messageId" FROM sends s JOIN email_sends e ON e.send_id = s.id
+       WHERE s.outcome = 'sent' AND s.address = $4
+         AND (e.rfc_message_id = $1 OR (e.sender = $2 AND e.gmail_thread_id = $3))
+       ORDER BY e.rfc_message_id = $1 DESC NULLS LAST, s.at DESC LIMIT 1`,
       [bounce.messageId ?? null, account, message.threadId, failed.address],
     );
     if (!sent) continue;

@@ -1,4 +1,4 @@
-import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
+import { moneyOf, ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { anyListOf, contactStates, listValue, TOPICS, type Topic } from "@/lib/supporters/contact-permissions";
 import { toText } from "@/lib/letters/format";
 import { NOT_ASK_SLUGS } from "@/lib/asks/asks";
@@ -13,11 +13,12 @@ import {
   type MailingRecipientValues,
 } from "@/lib/mailings/doc";
 import { SENDING_DAYS, WAIT_DAYS } from "./days";
-import { byChannel, type Channel, type Provider } from "@/lib/providers";
+import { byChannel, writerOffers, type Channel, type Provider } from "@/lib/providers";
+import { templateText } from "./whatsapp-template";
 import { now } from "@/lib/now";
 import { phoneWords } from "@/lib/phone";
 import type { Country } from "@/lib/organisations";
-import { staffDate } from "@/lib/staff-time";
+import { staffDateOfDay } from "@/lib/staff-time";
 import {
   fieldName,
   politicianFields,
@@ -63,9 +64,6 @@ export const SITE_ACTOR = "pauseai.uk";
 
 /** The emoji staff can put on someone's message to us on WhatsApp. */
 export const REACTIONS = ["👍", "❤️", "🙏"] as const;
-
-/** How long after someone's message WhatsApp still delivers an emoji we put on it. */
-export const REACTION_DAYS = 30;
 
 /**
  * What the recipients on a broadcast's page sort by, each with the
@@ -666,23 +664,19 @@ export function textSender(name: string, number: string, country: Country): stri
 }
 
 /**
- * What a text costs when delivered, in pence: a marketing message to the UK,
- * £0.0458 on Meta's GBP rate card effective 1 October 2026, checked 9
- * November 2026 (the rate cards are linked from
- * https://developers.facebook.com/docs/whatsapp/pricing#rate-cards-and-volume-tiers).
- * Meta may change it on the first of any quarter.
+ * What `n` texts cost `organisation`, in words, and the rate it's worked
+ * out at and since when, by its text provider's price (TextSettings in
+ * lib/organisations.ts); null where it sends no texts. An email's few
+ * pennies go unsaid.
  */
-const TEXT_PENCE_EACH = 4.58;
-
-/** When that rate came in, said beside it, as it may have changed since. */
-const TEXT_RATE_FROM = new Date("2026-10-01");
-
-/** What `n` texts cost, in words, and the rate it's worked out at and since when. An email's few pennies go unsaid. */
-export function textCost(n: number, organisation: Organisation): { about: string; rate: string } {
+export function textCost(n: number, organisation: Organisation): { about: string; rate: string } | null {
+  if (!organisation.texts) return null;
+  const { each, since } = organisation.texts;
   const copy = broadcastsCopy.broadcastPages.cost;
+  const money = moneyOf(organisation);
   return {
-    about: copy.text(((n * TEXT_PENCE_EACH) / 100).toFixed(2)),
-    rate: copy.textRate(TEXT_PENCE_EACH, staffDate(TEXT_RATE_FROM, organisation)),
+    about: copy.text(money.symbol, ((n * each) / 100).toFixed(2)),
+    rate: copy.textRate(each, money.part, staffDateOfDay(since, organisation)),
   };
 }
 
@@ -730,6 +724,7 @@ export type BroadcastScheduleProblem =
   | "no-place"
   | "place-words"
   | "no-picture"
+  | "too-long"
   | ButtonProblem
   | "not-connected"
   | "too-slow"
@@ -743,6 +738,8 @@ export type BroadcastScheduleProblem =
 /** A broadcast as far as scheduling it goes. */
 export type SchedulingBroadcast = {
   channel: BroadcastChannel;
+  /** What sends it, whose limits a text's words are held to (writerOffers). */
+  provider: Provider;
   subject: string;
   /** A text's, which new words are called by as a template. */
   title: string;
@@ -964,6 +961,8 @@ export function broadcastScheduleProblems(broadcast: SchedulingBroadcast): Broad
     // A place with no name or address, which WhatsApp may not take, as its docs don't say (placeWords).
     ["place-words", versions.some((one) => one.header === "location" && one.place && !placeWords(one.place))],
     ["no-picture", versions.some((one) => one.header === "image" && !one.pictureId)],
+    // New words longer than the provider takes, counted as they go, each field as its parameter (templateText).
+    ["too-long", fresh.some((one) => templateText(one.body).length > writerOffers(broadcast.provider).mostCharacters)],
     ...BUTTON_PROBLEMS.map((problem): [BroadcastScheduleProblem, boolean] => [
       problem,
       versions.some((one) => buttonProblems(one.buttons).includes(problem)),

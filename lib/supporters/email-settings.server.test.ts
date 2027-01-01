@@ -139,7 +139,7 @@ describeWithDatabase("the contact preferences page", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ To: JANE, Subject: emailSettingsCopy.linkEmail.subject("PauseAI UK") });
     const link = /https:\/\/pauseai\.uk\/contact-preferences\/([\w-]+)/.exec(sent[0].TextBody)![1];
-    expect(await query("SELECT purpose FROM email_sends")).toEqual([{ purpose: "preferences-link" }]);
+    expect(await query("SELECT purpose FROM sends")).toEqual([{ purpose: "preferences-link" }]);
     expect(await linkPage(link)).toMatchObject({ kind: "link", unsubscribe: null, view: { address: JANE } });
     expect(await openAddress("link", link)).toBe(JANE);
   });
@@ -593,7 +593,7 @@ describeWithDatabase("the contact preferences page", () => {
     const [{ again }] = await query<{ again: number }>("SELECT max(id)::int AS again FROM form_entries");
     expect(await sendBulkNotice(again, "the march")).toBe(false);
     await query("UPDATE form_entries SET bulk_notice_at = NULL WHERE id = $1", [again]);
-    await query("UPDATE email_sends SET at = at - interval '31 days'");
+    await query("UPDATE sends SET at = at - interval '31 days'");
     expect(await sendBulkNotice(again, "the march")).toBe(true);
     expect(sent).toHaveLength(2);
     sent.pop();
@@ -604,7 +604,7 @@ describeWithDatabase("the contact preferences page", () => {
         TextBody: expect.stringMatching(/the march[\s\S]*https:\/\/pauseai\.uk\/contact-preferences\/[\w-]+/),
       }),
     ]);
-    expect(await query("SELECT DISTINCT purpose FROM email_sends")).toEqual([{ purpose: "bulk-notice" }]);
+    expect(await query("SELECT DISTINCT purpose FROM sends")).toEqual([{ purpose: "bulk-notice" }]);
   });
 
   it("says a notice didn't go, whatever became of it, and sends no other for thirty days, as each try is logged", async () => {
@@ -613,7 +613,7 @@ describeWithDatabase("the contact preferences page", () => {
     await noBulkInCivicrm();
     /** A new sign-up of Jane's, a month after the last try, with Postmark answering `answer`: whether its notice went. */
     const tried = async (answer: () => Response) => {
-      await query("UPDATE email_sends SET at = at - interval '31 days'");
+      await query("UPDATE sends SET at = at - interval '31 days'");
       await jane();
       const [{ id }] = await query<{ id: number }>("SELECT max(id)::int AS id FROM form_entries");
       server.use(http.post("https://api.postmarkapp.com/email", answer));
@@ -629,7 +629,7 @@ describeWithDatabase("the contact preferences page", () => {
     expect(await sendBulkNotice(id, "the march")).toBe(false);
     // Postmark had suppressed her address, which it hadn't told us.
     expect(await tried(() => HttpResponse.json({ ErrorCode: 406, Message: "Inactive" }, { status: 422 }))).toBe(false);
-    expect(await query("SELECT outcome FROM email_sends ORDER BY id")).toEqual(
+    expect(await query("SELECT outcome FROM sends ORDER BY id")).toEqual(
       ["failed", "failed", "failed", "refused"].map((outcome) => ({ outcome })),
     );
     vi.restoreAllMocks();

@@ -2,7 +2,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
 import { ADMIN, addAdmin, toStaff } from "@/tests/notifications";
-import { addRow, addStaff, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addStaff,
+  addTestLetter,
+  addTestMp,
+  describeWithDatabase,
+  useTestDatabase,
+  addEmailSends,
+} from "@/tests/database";
 import { query, queryAsOwner } from "@/lib/server/db.server";
 import { watch } from "@/lib/notifications/watchers.server";
 import { handleDeliveryProblem, unblock } from "./delivery-problems.server";
@@ -47,7 +55,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
   async function sentEmail(purpose: Purpose = "letter"): Promise<number> {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose,
       letter_id: purpose === "letter" ? id : null,
       address: "test-mp@parliament.example",
@@ -62,11 +70,11 @@ describeWithDatabase("handleDeliveryProblem", () => {
   it("marks a mailing's letter that bounced, and tells staff of the MP's address", async () => {
     const mp = await addTestMp();
     const { id } = await addRow("letters", { kind: "pauseai", notable_person_id: mp });
-    await addRow("email_sends", {
+    await addEmailSends({
       letter_id: id,
       address: "test-mp@parliament.example",
       message_id: "msg-1",
-      backend: "gmail",
+      provider: "gmail",
       sender: "jo@pauseai.uk",
     });
     const sent = postmark();
@@ -94,7 +102,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     },
   );
 
-  it("marks a copy of a broadcast that bounced failed, notes a complaint, and notes a soft bounce, changing nothing", async () => {
+  it("adds each bounce to its send's events once, and marks a copy of a broadcast that hard-bounced failed and one complained of opted out", async () => {
     postmark();
     const { id: mailing } = await addRow("mailings", {
       title: "",
@@ -104,23 +112,53 @@ describeWithDatabase("handleDeliveryProblem", () => {
       created_by: "staff@pauseai.uk",
     });
     for (const n of [1, 2, 3]) {
-      await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: `pm-${n}` });
-      await addRow("email_sends", { purpose: "broadcast", address: `p${n}@example.com`, message_id: `pm-${n}` });
+      const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing });
+      await addEmailSends({
+        purpose: "broadcast",
+        address: `p${n}@example.com`,
+        message_id: `pm-${n}`,
+        broadcast_message_id: copy,
+      });
     }
     const problem = { messageId: "", reason: "Nope", canReset: true };
-    await handleDeliveryProblem({ ...problem, address: "p1@example.com", messageId: "pm-1", kind: "hard" });
-    await handleDeliveryProblem({ ...problem, address: "p2@example.com", messageId: "pm-2", kind: "complaint" });
-    await handleDeliveryProblem({ ...problem, address: "p3@example.com", messageId: "pm-3", kind: "soft" });
-    expect(await query("SELECT provider_message_id AS id, status FROM broadcast_messages ORDER BY id")).toEqual([
+    for (let i = 0; i < 2; i++) {
+      await handleDeliveryProblem({ ...problem, address: "p1@example.com", messageId: "pm-1", kind: "hard" });
+      await handleDeliveryProblem({ ...problem, address: "p2@example.com", messageId: "pm-2", kind: "complaint" });
+      await handleDeliveryProblem({ ...problem, address: "p3@example.com", messageId: "pm-3", kind: "soft" });
+    }
+    expect(
+      await query(
+        "SELECT s.message_id AS id, c.status FROM broadcast_messages c JOIN sends s ON s.broadcast_message_id = c.id ORDER BY c.id",
+      ),
+    ).toEqual([
       { id: "pm-1", status: "failed" },
       { id: "pm-2", status: "sent" },
       { id: "pm-3", status: "sent" },
     ]);
     expect(await query("SELECT kind, details FROM broadcast_message_events ORDER BY id")).toEqual([
-      { kind: "bounced", details: { reason: "Nope" } },
       { kind: "opted-out", details: { reason: "Nope" } },
-      { kind: "soft-bounced", details: { reason: "Nope" } },
     ]);
+    expect(
+      await query(
+        "SELECT s.message_id AS id, e.kind, e.details FROM send_events e JOIN sends s ON s.id = e.send_id ORDER BY e.id",
+      ),
+    ).toEqual([
+      { id: "pm-1", kind: "bounced", details: { reason: "Nope" } },
+      { id: "pm-3", kind: "soft-bounced", details: { reason: "Nope" } },
+    ]);
+  });
+
+  it("adds a bounce to a broadcast's send whose copy has been deleted, with no copy to mark", async () => {
+    postmark();
+    await addEmailSends({ purpose: "broadcast", address: "p1@example.com", message_id: "pm-1" });
+    await handleDeliveryProblem({
+      messageId: "pm-1",
+      reason: "Nope",
+      canReset: true,
+      address: "p1@example.com",
+      kind: "hard",
+    });
+    expect(await query("SELECT kind FROM send_events")).toEqual([{ kind: "bounced" }]);
   });
 
   it("says nothing of an address blocked that isn't a politician's in office", async () => {
@@ -157,7 +195,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
         TextBody: expect.stringContaining(emailCopy.addressBlocked.address("test-mp@parliament.example")),
       }),
     ]);
-    expect(await query("SELECT purpose FROM email_sends ORDER BY id")).toEqual([
+    expect(await query("SELECT purpose FROM sends ORDER BY id")).toEqual([
       { purpose: "letter" },
       { purpose: "staff-alert" },
     ]);
@@ -211,7 +249,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
   it("leaves letters alone for other emails, ones we didn't send, and a letter since deleted", async () => {
     postmark();
     for (const purpose of ["forwarded-reply", "staff-login", "staff-alert"] as const) {
-      await queryAsOwner("TRUNCATE letters, email_sends, politicians RESTART IDENTITY CASCADE");
+      await queryAsOwner("TRUNCATE letters, sends, politicians RESTART IDENTITY CASCADE");
       await sentEmail(purpose);
       await handleDeliveryProblem(BOUNCE);
       expect(await letter()).toBe("sent");
@@ -220,7 +258,7 @@ describeWithDatabase("handleDeliveryProblem", () => {
     await handleDeliveryProblem({ ...BOUNCE, messageId: "unknown" });
     expect(await letter()).toBe("sent");
 
-    await queryAsOwner("TRUNCATE letters, email_sends, politicians RESTART IDENTITY CASCADE");
+    await queryAsOwner("TRUNCATE letters, sends, politicians RESTART IDENTITY CASCADE");
     const id = await sentEmail();
     await query("DELETE FROM letters WHERE id = $1", [id]);
     await handleDeliveryProblem(BOUNCE);
@@ -237,12 +275,12 @@ describeWithDatabase("unblock", () => {
 
   it("sends nothing again for an address it didn't unblock", async () => {
     expect(await unblock("nobody@example.org", "samuel.whitlock@pauseai.uk", "Fixed")).toBe(false);
-    expect(await query("SELECT * FROM email_sends")).toEqual([]);
+    expect(await query("SELECT * FROM sends")).toEqual([]);
   });
 
   it("forgets that WhatsApp couldn't reach a number, so the next text tries it", async () => {
-    await addRow("whatsapp_unreachable", { number: "+447700900001" });
+    await addRow("unreachable_numbers", { number: "+447700900001" });
     expect(await unblock("+447700900001", "samuel.whitlock@pauseai.uk", "On WhatsApp now")).toBe(true);
-    expect(await query("SELECT * FROM whatsapp_unreachable")).toEqual([]);
+    expect(await query("SELECT * FROM unreachable_numbers")).toEqual([]);
   });
 });

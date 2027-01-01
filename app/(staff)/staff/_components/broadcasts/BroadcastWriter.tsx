@@ -232,13 +232,22 @@ export default function BroadcastWriter({
       from: { name: TEXT_SENDER_NAME, address: textFrom, line: TEXT_SENDER_NAME },
       cost: textCost(atOnce, organisation),
       fromCard: <TextFrom number={data.textNumber} remaining={remaining} days={days} />,
-      writeCard: <TemplateWriter text={text} draftTemplate={draft.template?.id} data={data} restored={restored} />,
+      writeCard: (
+        <TemplateWriter
+          text={text}
+          provider={values.provider}
+          draftTemplate={draft.template?.id}
+          data={data}
+          restored={restored}
+        />
+      ),
     },
   });
   const toSubmit = parts.text?.toSubmit ?? 0;
   const textVersion = parts.text && values.textVersion;
   const problems = broadcastScheduleProblems({
     channel: draft.channel,
+    provider: values.provider,
     subject: values.subject,
     title: values.title,
     body: parts.written ? body : EMPTY_MAILING_DOC,

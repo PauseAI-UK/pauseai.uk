@@ -28,7 +28,7 @@ export const SENT_EMAIL_FILTERS = listFilters(SENT_EMAILS_LIST, () => {
   const copy = oversightCopy.sentEmails;
   return {
     purpose: { label: copy.filters.purpose, oneEach: true, options: choicesOf(copy.purposes) },
-    backend: { label: copy.filters.backend, oneEach: true, options: choicesOf(copy.backends) },
+    provider: { label: copy.filters.provider, oneEach: true, options: choicesOf(copy.providers) },
     outcome: { label: copy.filters.outcome, oneEach: true, options: choicesOf(copy.outcomes) },
     link: {
       label: copy.columns.links,

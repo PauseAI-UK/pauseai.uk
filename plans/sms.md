@@ -35,12 +35,10 @@ The test of it: adding SMS in step 2 touches only SMS's own module, its entry in
 
 The contract widens to cover everything about texts, and WhatsApp moves behind it, so in step 2 anything SMS doesn't yet provide is a compile error. PauseAI UK's texts work as they do now.
 
-It's four pull requests, each of which works alone:
+It's two pull requests:
 
-1. **The send log** ("What became of each message"), with its migration. It fixes a failed waiting-room message showing as sent, so it goes first.
-2. **The contract**: each organisation's text provider, every text through it, and what the writer offers.
-3. **The renames** ("What else changes"), with a small migration.
-4. **WhatsApp's keys** into `organisation_keys`. PauseAI UK's key is pasted into its Keys page first, and deleted from Netlify once texts are seen working.
+1. **Everything but where WhatsApp's keys are read from**: the send log ("What became of each message"), the contract (each organisation's text provider, every text through it, and what the writer offers), the renames ("What else changes"), and a place for WhatsApp's key on the Keys page. One migration.
+2. **WhatsApp's keys read from `organisation_keys`**. PauseAI UK's key is pasted into its Keys page between the two, and deleted from Netlify once texts are seen working.
 
 Each organisation's entry in `lib/organisations.ts` names its text provider: `texts: "whatsapp"` for PauseAI UK, and `texts: "sms"` for March to Freeze AI from step 2. An organisation without one sends no texts. A new text broadcast uses that provider.
 
@@ -83,7 +81,7 @@ Each feature is a field in the provider's entry, so the writer has no `if` for S
 
 ### The waiting room
 
-The waiting room stays WhatsApp's alone: only an organisation whose texts go by WhatsApp can have it, as it sends a WhatsApp community's link. Where it shares code with texts (finding our number, sending staff's answers, being handed replies by WhatsApp's webhook), it calls WhatsApp's own module directly rather than going through the contract. Its community link, its public page and `waiting_room_links` are WhatsApp's too, and the contract has nothing about them.
+The waiting room stays WhatsApp's alone: only an organisation whose texts go by WhatsApp can have it, as it sends a WhatsApp community's link. It sends through the contract like every other text, naming WhatsApp as its provider: finding our number and sending its messages and staff's answers go through WhatsApp's entry, so each is kept in the send log and nothing in it calls WhatsApp itself. Its community link, its public page and `waiting_room_links` are WhatsApp's too, and the contract has nothing about them.
 
 ### What else changes
 
@@ -92,7 +90,6 @@ The waiting room stays WhatsApp's alone: only an organisation whose texts go by 
 - A phone number on a supporter's page links to a chat by the organisation's provider.
 - `whatsapp_unreachable` becomes `unreachable_numbers`, with the provider that couldn't reach each one.
 - An opt-out's source `whatsapp` becomes the provider's name, and a copy's skip reason `not-on-whatsapp` becomes `unreachable`.
-- `mailings`' check that a text's provider is `whatsapp` takes `sms` too. A WhatsApp text has a template, and an SMS a body.
 - `whatsapp_erased` stays as it is: it holds erased people back from a WhatsApp community's upload, which is WhatsApp's alone.
 
 ### What became of each message
@@ -149,13 +146,15 @@ Past texts move into `sends`, as each message's WhatsApp ID moves to its send, w
 | Staff replies and emoji reactions | yes, with what was reported of them |
 | Answers to STOP | yes, where kept: as the answer to a broadcast's reply |
 | Waiting-room messages | yes, all as sent, as their failures were never kept |
-| Erased people's copies | no: erasure has deleted their number |
+| Erased people's copies | yes, without their number, which erasure deleted |
 
 One function files every report, whichever provider it's from, by the provider's ID. What a failure does depends on what the message was for, and each purpose must say, so a new one can't leave it out: a broadcast copy counts as failed, a staff reply puts the text back for staff, and a waiting-room message shows it wasn't delivered. No code outside the providers calls WhatsApp, Postmark or Gmail, and a check in `tests/checks/` keeps it so.
 
 ## Step 2. SMS
 
 SMS is added as the second text provider, and March to Freeze AI's, as the two tables in step 1 say.
+
+The provider's name is chosen with the service, as its name or `sms`. A migration adds it to every check that lists the providers (`mailings`, `sends`, `unreachable_numbers`, and an opt-out's source), with `sms` and `mms` as what a send went as. A WhatsApp text has a template, and an SMS a body.
 
 A WhatsApp text's words are its template's (`whatsapp_templates`, and its versions in `whatsapp_template_variants`), kept with Meta's approval of each version. That stays as it is, and stays WhatsApp's alone. An SMS keeps its words in the broadcast, in `mailings.body`, as an email does: the same document, with "Only for" and "Except" parts (`onlyFor` in `lib/mailings/doc.ts`). Who meets each condition is worked out when the copies are made, and each copy keeps what its reader met, as an email's does. The writer edits it in a plain mode of the email's editor: words, line breaks, merge fields and "Only for" parts, without bold, headings or links behind words. A picture staff attach is kept in `text_pictures`, as WhatsApp's are, and makes the text an MMS.
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { byChannel, FIRST_PROVIDER } from "@/lib/providers";
+import { byChannel, firstProvider } from "@/lib/providers";
+import { useOrganisation } from "@/components/layout/Organisation";
 import { useState, type ComponentProps } from "react";
 import type { Channel } from "@/lib/supporters/contact-permissions";
 import { EMPTY_MAILING_DOC } from "@/lib/mailings/doc";
@@ -19,6 +20,7 @@ export default function ChannelWriter({
   ...props
 }: Omit<ComponentProps<typeof BroadcastWriter>, "blank" | "chosen" | "onChannel" | "creating"> & { fresh?: boolean }) {
   // A mailing's channel as the Consent filter's: a text's is a phone's.
+  const organisation = useOrganisation();
   const own: Channel = byChannel(props.draft.channel, { email: "email", text: "phone" });
   const [channel, setChannel] = useState<Channel | "">(fresh ? "" : own);
   if (!fresh && channel === own) {
@@ -28,7 +30,8 @@ export default function ChannelWriter({
   const draft = {
     ...props.draft,
     channel: shown,
-    provider: FIRST_PROVIDER[shown],
+    // Text is offered only where texts can be sent (textsSend), which takes the organisation's text provider.
+    provider: firstProvider(organisation, shown)!,
     subject: "",
     body: EMPTY_MAILING_DOC,
     template: null,

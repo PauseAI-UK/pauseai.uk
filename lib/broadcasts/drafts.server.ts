@@ -8,15 +8,11 @@ import {
   templateRejected,
   templateSubmitted,
 } from "./broadcast-notifications.server";
-import { fieldsIn, isBlankMailing } from "@/lib/mailings/doc";
+import { isBlankMailing } from "@/lib/mailings/doc";
 import { watch } from "@/lib/notifications/watchers.server";
 import { storedFilter } from "@/lib/stored-filters";
 import {
   approvalProblems,
-  BROADCAST_FIELDS,
-  fakeRecipient,
-  hasField,
-  HAS_MP,
   EXAMPLE_LINK_CODE,
   type FakeRecipient,
   hasWords,
@@ -52,30 +48,15 @@ import {
   type MailingChanges,
   type SaveResult,
 } from "@/lib/mailings/drafts.server";
-import {
-  byProvider,
-  channelSends,
-  COPY_PROVIDERS,
-  providerSends,
-  textBackend,
-  textSenderNumber,
-} from "./providers.server";
-import { byChannel, FIRST_PROVIDER, isProviderOn, type Provider } from "@/lib/providers";
+import { byProvider, sendingProvider, COPY_PROVIDERS, providerSends, textSenderNumber } from "./providers.server";
+import { byChannel, isProviderOn, type Provider } from "@/lib/providers";
 import { goingEvents, broadcastEmail, testLinks } from "./email-message.server";
 import { withWriteLinks } from "./write-links.server";
-import { orFallback } from "@/lib/server/outside-services/fallback.server";
-import {
-  createTemplate,
-  uploadExample,
-  deleteTemplate,
-  WhatsAppRequestError,
-} from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
-import { metaName, templateParams } from "./whatsapp-texts.server";
+import { metaName } from "./whatsapp-texts.server";
 import {
   buttonsFrom,
   headerFrom,
-  inOrder,
   pictureFrom,
   placeFrom,
   versionFrom,
@@ -85,15 +66,13 @@ import {
   type TextTemplateParts,
   type TextVersion,
 } from "./text-parts";
-import { TEMPLATE_FOOTER, templateText } from "./whatsapp-template";
+import { deleteAtWhatsApp, sendForApproval, withdrawAtWhatsApp, type ForApproval } from "./whatsapp-approval.server";
 import { broadcastParts, pastTheirDays, supporterAudience } from "./recipients.server";
-import { pictureAddress, pictureOf } from "./text-pictures.server";
 import { config } from "@/lib/server/config.server";
 import { supportersFilterProblems } from "@/lib/supporters/filter-problems.server";
 import { consentLeftOut } from "@/lib/supporters/contact-permissions";
 import { broadcastProblems, broadcastsCopy } from "./copy";
 import { DELAYED } from "./delayed";
-import { publicText } from "@/lib/problems";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import {
   type WhatsAppVariant,
@@ -103,6 +82,7 @@ import {
   getWrittenBroadcast,
 } from "./written.server";
 import { createBroadcastDraft, senderOf, topicColumns } from "./new-draft.server";
+import { copyHasEvent } from "./copy-events";
 
 // A broadcast to supporters written on the site: a mailing to the supporters
 // list's filter, with one channel and its topics, fixed when it's made from
@@ -215,14 +195,15 @@ export async function sweepDraftTemplates(db?: Queryable): Promise<void> {
  * those going to its events (goingChoice),
  * keeping its other filters and the consents it leaves out. To the other channel only while it has no words
  * of its own (hasWords), starting it afresh as one new on that channel is,
- * and only to one the organisation can send by (channelSends()). Says the
+ * and only to one the organisation can send by (sendingProvider()). Says the
  * draft's version it made, for its writer to save at next, or false if it
  * didn't change it.
  */
 export async function changeBroadcastConsent(id: number, value: string, by: string): Promise<number | false> {
   const broadcast = await getWrittenBroadcast(id);
   const terms = choiceTerms(value);
-  if (broadcast?.state !== "draft" || !terms || !(await channelSends(terms.channel))) return false;
+  const provider = terms && (await sendingProvider(terms.channel));
+  if (broadcast?.state !== "draft" || !terms || !provider) return false;
   const moving = terms.channel !== broadcast.channel;
   // Words, as its writer counts them: an approved template chosen, or its own template's words. A template still
   // being written that has only a name isn't words yet.
@@ -255,7 +236,7 @@ export async function changeBroadcastConsent(id: number, value: string, by: stri
       topicColumns(terms)[1],
       toGoing(terms),
       // Moved to the other channel, by what a new one on it goes by.
-      FIRST_PROVIDER[terms.channel],
+      provider,
     ],
   );
   if (moving) {
@@ -838,8 +819,7 @@ export async function retimeRolling(id: number, afterDays: number, endsAt: Date 
  * didn't bounce, which blocks the address.
  */
 export const SEND_AGAIN = `c.status = 'failed'
-  AND NOT EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = c.id
-                  AND (e.kind = 'bounced' OR (e.kind = 'failed' AND e.details ? 'unfinished')))`;
+  AND NOT ${copyHasEvent("c", "(e.kind = 'bounced' OR (e.kind = 'failed' AND e.details ? 'unfinished'))")}`;
 
 /**
  * Sets going again a broadcast that stopped as it hadn't all gone in time
@@ -899,63 +879,6 @@ export type TemplateRefusal = Exclude<TemplateSubmitResult, "submitted" | Templa
  * for the writer to show.
  */
 export type NotTaken = { "not-taken": { said: string | null } };
-
-/** A variant going to WhatsApp for approval: its ID here, the name WhatsApp has it by, and what it says. */
-type ForApproval = TextTemplateParts & { id: number; metaName: string; pictureId: string | null };
-
-/**
- * Sends a variant's words to WhatsApp for approval, as a marketing
- * template in British English, each field a named parameter with an
- * example, the footer every one has, saying a reply of stop stops it, and
- * its header and buttons, reply buttons first; a picture header with the
- * broadcast's picture uploaded as its example, through the Meta app
- * (uploadExample), which submitTemplate has checked is set. Keeps
- * WhatsApp's ID for it. Gives null if WhatsApp took them, else why not,
- * reporting it.
- */
-async function sendForApproval(template: ForApproval): Promise<TemplateNotTaken | null> {
-  const backend = await textBackend();
-  if (!backend) return { failed: null };
-  const footer = TEMPLATE_FOOTER;
-  try {
-    const picture = template.header === "image" ? (await pictureOf(template.pictureId!))! : undefined;
-    const header = picture
-      ? {
-          kind: "image" as const,
-          example: await uploadExample(backend.keys, config.whatsappAppId!, {
-            name: `${template.metaName}.${picture.type === "image/png" ? "png" : "jpg"}`,
-            type: picture.type,
-            content: new Uint8Array(picture.content),
-          }),
-        }
-      : template.header === "location"
-        ? { kind: "location" as const }
-        : undefined;
-    const made = await createTemplate(backend.keys, {
-      name: template.metaName,
-      body: templateText(template.body),
-      examples: templateParams(
-        template.body,
-        fakeRecipient([...BROADCAST_FIELDS.map(hasField), HAS_MP], "text", fieldsIn(template.body)),
-      ),
-      footer,
-      ...(header && { header }),
-      buttons: inOrder(template.buttons).map((button) =>
-        button.url === undefined ? { text: button.text.trim() } : { text: button.text.trim(), url: button.url.trim() },
-      ),
-    });
-    // Its footer kept as it went, so every page shows what people got.
-    await query("UPDATE whatsapp_template_variants SET meta_id = $2, footer = $3 WHERE id = $1", [
-      template.id,
-      made.id,
-      footer,
-    ]);
-    return null;
-  } catch (error) {
-    problem(broadcastProblems.templateNotSent({ template: publicText(template.metaName) }), error);
-    return { failed: error instanceof WhatsAppRequestError ? error.reason : null };
-  }
-}
 
 /** Whether a variant's words are still to go to WhatsApp: a draft, or ones it rejected. */
 const toSend = (variant: WhatsAppVariant | null | undefined): boolean =>
@@ -1073,20 +996,6 @@ export async function submitTemplate(id: number, by: string): Promise<TemplateSu
 }
 
 /**
- * Deletes variants sent for approval from WhatsApp, reporting any it won't
- * delete; not one with no name there, never sent.
- */
-async function withdrawAtWhatsApp(variants: { metaName: string | null }[]): Promise<void> {
-  const sent = variants.filter((variant): variant is { metaName: string } => Boolean(variant.metaName));
-  const backend = sent.length ? await textBackend() : undefined;
-  for (const variant of backend ? sent : []) {
-    await orFallback(broadcastProblems.templateNotDeleted({ template: publicText(variant.metaName) }), undefined, () =>
-      deleteTemplate(backend!.keys, variant.metaName),
-    );
-  }
-}
-
-/**
  * Takes back a draft WhatsApp broadcast's words from WhatsApp's review, so
  * they can be changed, deleting them at WhatsApp too: each variant of its
  * template that's waiting is a draft again, with no name there. If
@@ -1145,21 +1054,10 @@ export async function deleteApprovedTemplate(id: number, by: string): Promise<Te
       [[template.default.id, ...(template.conditional ? [template.conditional.id] : [])], id],
       db,
     );
-    // With no keys, as on a deploy preview, nothing can reach WhatsApp.
-    const backend = await textBackend();
-    if (!backend) return "failed";
-    // Each in turn, stopping at one WhatsApp refuses. What it deleted before then is gone there, so it's deleted
-    // here too, and the template with it, as it can't go out whole; what it refused stays as it is there.
-    const gone: number[] = [];
-    for (const variant of variants) {
-      const deleted = await orFallback(
-        broadcastProblems.approvedNotDeleted({ template: publicText(variant.name) }),
-        "failed" as const,
-        () => deleteTemplate(backend.keys, variant.name),
-      );
-      if (deleted === "failed") break;
-      gone.push(variant.id);
-    }
+    // What WhatsApp deleted is gone there, so it's deleted here too, and the template with it, as it can't go out
+    // whole; what it refused stays as it is there.
+    const gone = await deleteAtWhatsApp(variants);
+    if (gone === "failed") return "failed";
     // Refused before anything went: nothing changes here. (A template whose variants others have too deletes none.)
     const whole = gone.length === variants.length;
     if (!whole && !gone.length) return "failed";
@@ -1268,23 +1166,6 @@ export async function sendBroadcastTest(
       );
       return provider.send(message, "mailing-test");
     },
-    text: async (provider) => {
-      // The version they'd get, as sending chooses it (textSender).
-      const version = broadcast.textVersion;
-      const theirs = version && recipient.meets.includes(version.condition) ? version : broadcast;
-      if (theirs.variant?.status !== "approved") return undefined;
-      if (!(await provider.ready(broadcast.sentFrom!))) return undefined;
-      const template = theirs.variant;
-      return provider.send(
-        to,
-        {
-          name: template.metaName ?? template.name!,
-          params: templateParams(template.body, filled),
-          ...(theirs.header === "location" && theirs.place && { place: theirs.place }),
-          ...(theirs.header === "image" && theirs.pictureId && { picture: pictureAddress(site, theirs.pictureId) }),
-        },
-        "mailing-test",
-      );
-    },
+    text: (provider) => provider.test(broadcast, filled, to),
   });
 }

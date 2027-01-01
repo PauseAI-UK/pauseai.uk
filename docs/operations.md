@@ -181,7 +181,7 @@ The rules in full, each with its numbers as constants in `lib/oversight/health.t
   - the read of Gmail, while the letters inbox or the policy inbox has a staff account and no Gmail connected, as when Google has disconnected one;
   - the Luma import, while Luma keeps failing to register someone a form signed up. It stops trying 3 days after they signed up (`RETRY_REGISTERING_FOR`). To clear it sooner, register them on Luma by hand.
 - **Email sending** leaves out an email refused for a blocked address, which was never tried.
-- **WhatsApp sending** needs 50 texts in its time to say anything. It also goes red if WhatsApp stops telling the site what was delivered.
+- **Text sending** needs 50 texts in its time to say anything: a broadcast's, our answers to replies and the waiting room's all count. It also goes red if the texts' provider stops telling the site what was delivered.
 - **The letters queue** is bad when the oldest supporter's letter that the letters inbox can send has waited 3 hours (`LETTERS_LATE_HOURS`), as the queue runs every 15 minutes. A letter whose politician's address is blocked waits for staff, so it doesn't count. It goes red while the letters inbox's Gmail is disconnected, at Google's daily limit, or failing.
 - **Replies to supporters' letters** counts any reply from a politician's side, an automatic one too, as it came by the same route. It goes red in a recess.
 - **Replies to mailings** is bad when a mailing went to 20 or more politicians, its first letter was sent 3 to 14 days ago, and no politician has replied to any of its letters. An automatic reply isn't one.

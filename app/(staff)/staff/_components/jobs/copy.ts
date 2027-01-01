@@ -81,6 +81,7 @@ export const jobsCopy = {
     geonames: "GeoNames",
     luma: "Luma",
     postmark: "Postmark",
+    whatsapp: "WhatsApp",
     civicrm: "CiviCRM",
     gmail: "Gmail",
     nightly: "Nightly",

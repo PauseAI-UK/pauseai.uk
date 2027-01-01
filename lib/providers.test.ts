@@ -1,9 +1,10 @@
+import { ALLIANCE_ORGANISATION, PAUSEAI_UK_ORGANISATION } from "./organisations";
 import { describe, expect, it } from "vitest";
 import {
   bounceProvider,
   byChannel,
   channelOf,
-  FIRST_PROVIDER,
+  firstProvider,
   isChat,
   isProviderOn,
   onChannel,
@@ -12,15 +13,31 @@ import {
   providersOn,
   providersWhere,
   sqlList,
+  stopLineOf,
+  TEXT_PROVIDERS,
+  writerOffers,
 } from "./providers";
 
 describe("the providers", () => {
-  it("send email by Postmark or Gmail, and texts by WhatsApp, a new one going by the first of its channel's", () => {
+  it("send email by Postmark or Gmail, and texts by WhatsApp, a new one by Postmark or the organisation's text provider", () => {
     expect(PROVIDER_NAMES).toEqual(["postmark", "gmail", "whatsapp"]);
     expect(providersOn("email")).toEqual(["postmark", "gmail"]);
     expect(providersOn("text")).toEqual(["whatsapp"]);
     expect(PROVIDER_NAMES.map(channelOf)).toEqual(["email", "email", "text"]);
-    expect(FIRST_PROVIDER).toEqual({ email: "postmark", text: "whatsapp" });
+    expect(firstProvider(PAUSEAI_UK_ORGANISATION, "email")).toBe("postmark");
+    expect(firstProvider(PAUSEAI_UK_ORGANISATION, "text")).toBe("whatsapp");
+    expect(firstProvider(ALLIANCE_ORGANISATION, "text")).toBeNull();
+  });
+
+  it("open a chat with a number by WhatsApp", () => {
+    expect(TEXT_PROVIDERS.whatsapp.chatLink("+447700900123")).toBe("https://wa.me/447700900123");
+  });
+
+  it("give a text's writer and its stop line by its text provider, and an email's provider neither", () => {
+    expect(writerOffers("whatsapp")).toBe(TEXT_PROVIDERS.whatsapp.writer);
+    expect(() => writerOffers("postmark")).toThrow("postmark sends no texts");
+    expect(stopLineOf("whatsapp")).toBe(TEXT_PROVIDERS.whatsapp.stopLine);
+    expect(stopLineOf("gmail")).toBeNull();
   });
 
   it("let a broadcast's writer choose only one of its own channel's", () => {

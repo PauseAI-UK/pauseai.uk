@@ -48,7 +48,6 @@ export type Insert = {
     sent_at?: string | Date | null;
     gmail_message_id?: string | null;
     rfc_message_id?: string | null;
-    provider_message_id?: string | null;
     from_gmail?: boolean;
     emoji?: string | null;
     removed_at?: string | Date | null;
@@ -63,11 +62,10 @@ export type Insert = {
   };
   broadcast_message_events: {
     id?: number;
-    message_id?: number | null;
+    message_id: number;
     at?: string | Date;
     kind: string;
     details?: unknown;
-    answer_id?: number | null;
     org_id?: number;
   };
   broadcast_messages: {
@@ -76,7 +74,6 @@ export type Insert = {
     supporter_id?: number | null;
     address?: string | null;
     status: string;
-    provider_message_id?: string | null;
     merge_values?: unknown | null;
     skip_reason?: string | null;
     sent_at?: string | Date | null;
@@ -250,21 +247,13 @@ export type Insert = {
     org_id?: number;
   };
   email_sends: {
-    id?: number;
-    at?: string | Date;
-    purpose: string;
-    letter_id?: number | null;
-    address: string;
-    outcome: string;
-    message_id?: string | null;
-    backend?: string;
-    sender?: string | null;
+    send_id: number;
+    provider: string;
     rfc_message_id?: string | null;
     gmail_thread_id?: string | null;
     subject?: string | null;
-    from_address?: string | null;
+    sender?: string | null;
     imported?: boolean;
-    broadcast_message_id?: number | null;
     org_id?: number;
   };
   errors_seen: {
@@ -860,6 +849,30 @@ export type Insert = {
     updated_at?: string | Date | null;
     org_id?: number;
   };
+  send_events: {
+    id?: number;
+    send_id: number;
+    at?: string | Date;
+    kind: string;
+    details?: unknown;
+    org_id?: number;
+  };
+  sends: {
+    id?: number;
+    at?: string | Date;
+    purpose: string;
+    letter_id?: number | null;
+    address?: string | null;
+    outcome: string;
+    message_id?: string | null;
+    provider: string;
+    from_address?: string | null;
+    broadcast_message_id?: number | null;
+    org_id?: number;
+    went_as: string;
+    broadcast_answer_id?: number | null;
+    waiting_room_message_id?: number | null;
+  };
   signup_upload_entries: {
     entry_id: number;
     upload_id: number;
@@ -950,6 +963,13 @@ export type Insert = {
     subject?: string | null;
     org_id?: number;
   };
+  unreachable_numbers: {
+    number: string;
+    at?: string | Date;
+    message_id?: number | null;
+    org_id?: number;
+    provider: string;
+  };
   waiting_room: {
     id?: number;
     number: string;
@@ -1031,12 +1051,6 @@ export type Insert = {
     created_at?: string | Date;
     org_id?: number;
   };
-  whatsapp_unreachable: {
-    number: string;
-    at?: string | Date;
-    message_id?: number | null;
-    org_id?: number;
-  };
 };
 
 /** Each table's json and jsonb columns, whose values are written as JSON rather than as an array. */
@@ -1059,5 +1073,6 @@ export const JSON_COLUMNS: Partial<Record<keyof Insert, readonly string[]>> = {
   press_coverage: ["links"],
   press_finds: ["read_failure"],
   saved_filters: ["params"],
+  send_events: ["details"],
   whatsapp_template_variants: ["body", "buttons"],
 };

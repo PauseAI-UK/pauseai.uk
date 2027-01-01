@@ -1,5 +1,5 @@
 import "server-only";
-import { onChannel } from "@/lib/providers";
+import { providersOn, sqlList } from "@/lib/providers";
 import { jobsOf, type ImportJob } from "@/lib/import-runs";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import { query } from "@/lib/server/db.server";
@@ -81,7 +81,9 @@ async function jobs(now: Date): Promise<Found> {
  */
 async function emailSending(): Promise<Found> {
   const newest = await query<{ outcome: SendOutcome }>(
-    `SELECT outcome FROM email_sends WHERE outcome <> 'refused' AND NOT imported ORDER BY at DESC, id DESC LIMIT $1`,
+    `SELECT outcome FROM sends s WHERE s.provider IN (${sqlList(providersOn("email"))}) AND s.outcome <> 'refused'
+       AND NOT EXISTS (SELECT 1 FROM email_sends e WHERE e.send_id = s.id AND e.imported)
+     ORDER BY s.at DESC, s.id DESC LIMIT $1`,
     [EMAILS_FAILED_IN_A_ROW],
   );
   const firstThatWent = newest.findIndex((send) => send.outcome !== "failed");
@@ -90,15 +92,18 @@ async function emailSending(): Promise<Found> {
 }
 
 /**
- * Most of the texts handed to WhatsApp lately were delivered (textsFound).
- * Bad when WhatsApp refuses our texts, and when it has stopped telling the
- * site which arrived.
+ * Most of the texts handed to their provider lately were delivered
+ * (textsFound), whatever they were: a broadcast's copies, our answers to
+ * replies, the waiting room's messages. Bad when the provider refuses our
+ * texts, and when it has stopped telling the site which arrived.
  */
-async function whatsappSending(now: Date): Promise<Found> {
+async function textSending(now: Date): Promise<Found> {
   const [{ handed, delivered }] = await query<{ handed: number; delivered: number }>(
-    `SELECT count(*)::int AS handed, (count(*) FILTER (WHERE c.status = 'delivered'))::int AS delivered
-     FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
-     WHERE ${onChannel("m", "text")} AND c.sent_at > $1 AND c.sent_at <= $2`,
+    `SELECT count(*)::int AS handed,
+       (count(*) FILTER (WHERE EXISTS (SELECT 1 FROM send_events e WHERE e.send_id = s.id AND e.kind = 'delivered')))::int
+         AS delivered
+     FROM sends s
+     WHERE s.provider IN (${sqlList(providersOn("text"))}) AND s.outcome = 'sent' AND s.at > $1 AND s.at <= $2`,
     [hoursBefore(now, TEXTS_FROM_HOURS), hoursBefore(now, TEXTS_TO_HOURS)],
   );
   return textsFound(handed, delivered);
@@ -177,7 +182,7 @@ const CHECKS: Record<HealthCheck, (now: Date) => Promise<Found>> = {
   database,
   jobs,
   "email-sending": emailSending,
-  "whatsapp-sending": whatsappSending,
+  "text-sending": textSending,
   "letters-queue": lettersQueue,
   "new-civicrm-people": (now) =>
     quiet("new-civicrm-people", "SELECT max(first_seen_at) AS last FROM civicrm_contacts", now),

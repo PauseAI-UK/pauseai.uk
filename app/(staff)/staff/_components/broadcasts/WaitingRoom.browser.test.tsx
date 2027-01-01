@@ -170,6 +170,7 @@ describe("WaitingRoom", () => {
       kind: null,
       body,
       sentBy: "jo@pauseai.uk",
+      receipt: { kind: "sent" } as const,
     }));
     await rerender(screen({ ...held, messages: [...held.messages, ...kept] }));
     expect(page.getByText("Or just say hi again!", { exact: true }).elements()).toHaveLength(1);
@@ -472,8 +473,8 @@ describe("WaitingRoom", () => {
             ...exampleLetIn,
             messages: [
               ...exampleLetIn.messages.slice(0, 2),
-              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null, sentBy: null },
-              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long, sentBy: null },
+              { id: 90, at: exampleLetIn.askedAt, ours: false, kind: "voice", body: null, sentBy: null, receipt: null },
+              { id: 91, at: exampleLetIn.askedAt, ours: false, kind: null, body: long, sentBy: null, receipt: null },
             ],
           },
         ]}

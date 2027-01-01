@@ -35,6 +35,7 @@ function WaitingChat({ messages }: { messages: ChatMessage[] }) {
           key={message.id}
           id={waitingMessageAnchor(message.id)}
           ours={message.ours}
+          receipt={message.receipt ?? undefined}
           when={[message.sentBy && sentByWords(message.sentBy), staffTime(message.at, organisation)]
             .filter(Boolean)
             .join(" · ")}
@@ -96,6 +97,7 @@ export default function WaitingAnswer({
         kind: null,
         body: toText(body as LetterDoc),
         sentBy: viewer.toLowerCase(),
+        receipt: { kind: "sent" } as const,
       };
       setSent({ after: person.messages.length, messages: [...since, reply] });
     }

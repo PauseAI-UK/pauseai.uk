@@ -53,8 +53,8 @@ export async function runQueue(request: APIRequestContext) {
 export function sentIds(database: string, letterId: string, purpose: string): string[] {
   return runSql(
     database,
-    `SELECT rfc_message_id FROM email_sends WHERE letter_id = ${letterId} AND purpose = '${purpose}'
-       AND outcome = 'sent' ORDER BY id`,
+    `SELECT e.rfc_message_id FROM sends s JOIN email_sends e ON e.send_id = s.id
+     WHERE s.letter_id = ${letterId} AND s.purpose = '${purpose}' AND s.outcome = 'sent' ORDER BY s.id`,
   );
 }
 

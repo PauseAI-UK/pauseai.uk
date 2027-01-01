@@ -48,7 +48,7 @@ import { failService } from "@/lib/server/fixtures/failing-services";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
-import { addRowTo } from "./rows";
+import { addEmailSendTo, addRowTo } from "./rows";
 import { everyStrip } from "./strip-steps";
 
 export const section: Section = { name: "Replies to letters", part: "Staff pages", order: 110 };
@@ -472,8 +472,10 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   // no flow sends thousands in its time.
   runSql(
     flowDatabase,
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'relay', 'someone@example.com', 'sent', 'filler-' || n, 'gmail', '${LETTERS_INBOX}' FROM generate_series(1, 1947) n`,
+    `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'relay', 'someone@example.com', 'sent', 'filler-' || n, 'gmail', 'email' FROM generate_series(1, 1947) n
+       RETURNING id, provider)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, '${LETTERS_INBOX}' FROM sent`,
   );
   deliver(flowDatabase, { from: OFFICE, to: JANES_PROXY, text: MP_REPLY });
   await readInbox(request);
@@ -490,7 +492,8 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   expect(
     runSql(
       flowDatabase,
-      `SELECT count(*) FROM email_sends WHERE sender = '${LETTERS_INBOX}' AND outcome = 'sent' AND at > now() - interval '1 day'`,
+      `SELECT count(*) FROM sends s JOIN email_sends e ON e.send_id = s.id
+       WHERE e.sender = '${LETTERS_INBOX}' AND s.outcome = 'sent' AND s.at > now() - interval '1 day'`,
     ),
   ).toEqual(["1950"]);
   story("Sam writes to the same MP. His letter can't go yet, so the page he sees says it will go within the hour.");
@@ -522,11 +525,11 @@ test("The daily limit", async ({ page, request, flowDatabase }) => {
   );
 
   // A day on, the next hour's run: the waiting relay first, then the letter and its copy.
-  runSql(flowDatabase, "DELETE FROM email_sends WHERE message_id LIKE 'filler-%'");
+  runSql(flowDatabase, "DELETE FROM sends WHERE message_id LIKE 'filler-%'");
   expect(await runQueue(request)).toEqual({ sent: 2, left: 0 });
   const order = runSql(
     flowDatabase,
-    `SELECT purpose || ' ' || letter_id FROM email_sends WHERE purpose IN ('relay', 'letter') AND outcome = 'sent' ORDER BY id DESC LIMIT 2`,
+    `SELECT purpose || ' ' || letter_id FROM sends WHERE purpose IN ('relay', 'letter') AND outcome = 'sent' ORDER BY id DESC LIMIT 2`,
   );
   expect(order).toEqual([`letter ${sams}`, `relay ${janes}`]);
   entries = await openLetter(page, sams);
@@ -615,13 +618,13 @@ test("A reply to an older letter", async ({ page, request, flowDatabase }) => {
     postmark_mailbox: "jane.smith.482913",
   });
   // Sent by Postmark, as every letter before the letters inbox was.
-  addRowTo(flowDatabase, "email_sends", {
+  addEmailSendTo(flowDatabase, {
     at: twentyDaysAgo,
     purpose: "letter",
     letter_id: id,
     address: "test-mp@parliament.example",
     message_id: "old-letter-1",
-    backend: "postmark",
+    provider: "postmark",
   });
   const address = "jane.smith.482913@letters.pauseai.uk";
   const office = { Email: OFFICE_ADDRESS, Name: "Testy McTestface MP" };

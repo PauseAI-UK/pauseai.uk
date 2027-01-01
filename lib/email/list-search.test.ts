@@ -11,7 +11,7 @@ describe("emailsSearch", () => {
       page: 1,
       filter: { kind: "complaint", ...NEWEST },
     });
-    expect(emailsSearch({ kind: "not-on-whatsapp" }).filter).toEqual({ kind: "not-on-whatsapp", ...NEWEST });
+    expect(emailsSearch({ kind: "unreachable" }).filter).toEqual({ kind: "unreachable", ...NEWEST });
     expect(emailsSearch({ kind: "soft" }).filter).toEqual(NEWEST);
   });
 

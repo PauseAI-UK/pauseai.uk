@@ -6,6 +6,7 @@ import type { TemplateParam, WhatsAppSend } from "@/lib/server/outside-services/
 import type { Purpose } from "@/lib/email/purposes";
 import { problem } from "@/lib/server/problems.server";
 import { broadcastProblems } from "./copy";
+import { keepTextSend, type SendOf } from "@/lib/email/sends.server";
 
 // Sending a text by its template (lib/broadcasts/whatsapp-template.ts): each person's
 // words for its fields, and what became of a send. A template's words are
@@ -69,18 +70,31 @@ export function textResult(send: WhatsAppSend): ChannelResult {
   return send.sent ? { sent: true, id: send.id } : { sent: false, ...textRefusal(send.code, send.reason) };
 }
 
+/** A text to send: what it's for, from our number to theirs, and the message of ours it sends, if we keep one. */
+export type TextToSend = { purpose: Purpose; from: string; to: string; of: SendOf };
+
+/** What became of a text sent: as sending keeps it, WhatsApp's code for a refusal, and its send in the log. */
+export type TextSentResult = { result: ChannelResult; code: number | null; sendId: number };
+
 /**
- * Sends a text of `purpose` with `send`, and says what became of it. WhatsApp's
- * binding gives back what WhatsApp answered and throws anything else
- * (lib/server/outside-services/whatsapp.server.ts), so a send that throws
- * broke off with no answer, and WhatsApp may have taken the text by then.
- * That's reported as WhatsApp's failure, and it may have gone: never sent twice.
+ * Sends a text with `send`, keeps its send in the log, and says what became
+ * of it. WhatsApp's binding gives back what WhatsApp answered and throws
+ * anything else (lib/server/outside-services/whatsapp.server.ts), so a send
+ * that throws broke off with no answer, and WhatsApp may have taken the
+ * text by then. That's reported as WhatsApp's failure, and it may have
+ * gone: never sent twice.
  */
-export async function textSent(purpose: Purpose, send: () => Promise<WhatsAppSend>): Promise<ChannelResult> {
+export async function textSent(text: TextToSend, send: () => Promise<WhatsAppSend>): Promise<TextSentResult> {
+  let result: ChannelResult;
+  let code: number | null = null;
   try {
-    return textResult(await send());
+    const answered = await send();
+    result = textResult(answered);
+    if (!answered.sent) code = answered.code;
   } catch (error) {
-    problem(broadcastProblems.textNotSent({ purpose }), error);
-    return { sent: false, why: "may-have-gone" };
+    problem(broadcastProblems.textNotSent({ purpose: text.purpose }), error);
+    result = { sent: false, why: "may-have-gone" };
   }
+  const sendId = await keepTextSend({ ...text, provider: "whatsapp", messageId: result.sent ? result.id : null });
+  return { result, code, sendId };
 }

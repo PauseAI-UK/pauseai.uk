@@ -137,9 +137,9 @@ export async function recentLetters(filter: LetterFilter & { politicianId?: numb
 
 /**
  * What sent a supporter's letter `s`: Airtable, for one copied from it,
- * or the backend of its newest send that went.
+ * or the provider of its newest send that went.
  */
-const BACKEND = `CASE WHEN s.airtable_id IS NOT NULL THEN 'airtable' ELSE (SELECT e.backend FROM email_sends e
+const BACKEND = `CASE WHEN s.airtable_id IS NOT NULL THEN 'airtable' ELSE (SELECT e.provider FROM sends e
   WHERE e.letter_id = s.id AND e.purpose = 'letter' AND e.outcome = 'sent' ORDER BY e.at DESC, e.id DESC LIMIT 1) END`;
 
 /** The letters a tab of a campaign's list shows: those whose text was changed, or those in its state. */
@@ -327,7 +327,7 @@ export const getPauseaiLetter = cache(async function getPauseaiLetter(
        CASE WHEN p.airtable_id IS NOT NULL THEN 'airtable' WHEN l.sent_at IS NOT NULL THEN 'gmail' END AS backend,
        json_build_object(
          'sentFrom', m.sent_from,
-         'sentId', (SELECT s.rfc_message_id FROM email_sends s
+         'sentId', (SELECT e.rfc_message_id FROM sends s JOIN email_sends e ON e.send_id = s.id
                     WHERE s.letter_id = l.id AND s.outcome = 'sent' ORDER BY s.id DESC LIMIT 1),
          'reply', (SELECT json_build_object('id', r.rfc_message_id, 'account', r.account)
                    FROM letter_replies r WHERE r.letter_id = l.id AND r.rfc_message_id IS NOT NULL
@@ -382,18 +382,19 @@ export const getSupporterLetter = cache(async function getSupporterLetter(
       draft: string | null;
       inGmail: { account: string; threadId: string } | null;
     }>(
-      `SELECT s.subject, c.ask AS "campaignAsk", (SELECT e.message_id FROM email_sends e WHERE e.letter_id = s.id AND e.purpose = 'letter'
+      `SELECT s.subject, c.ask AS "campaignAsk", (SELECT e.message_id FROM sends e WHERE e.letter_id = s.id AND e.purpose = 'letter'
        AND e.outcome = 'sent' ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "postmarkId",
-       (SELECT e.rfc_message_id FROM email_sends e WHERE e.letter_id = s.id AND e.purpose = 'letter'
-        AND e.outcome = 'sent' ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "rfcId",
-       (SELECT e.sender FROM email_sends e WHERE e.letter_id = s.id AND e.purpose = 'letter' AND e.imported
-        ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "sentBy",
-       (SELECT json_build_object('account', e.sender, 'threadId', e.gmail_thread_id) FROM email_sends e
-        WHERE e.letter_id = s.id AND e.purpose = 'letter' AND e.outcome = 'sent' AND e.gmail_thread_id IS NOT NULL
+       (SELECT x.rfc_message_id FROM sends e JOIN email_sends x ON x.send_id = e.id WHERE e.letter_id = s.id
+        AND e.purpose = 'letter' AND e.outcome = 'sent' ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "rfcId",
+       (SELECT x.sender FROM sends e JOIN email_sends x ON x.send_id = e.id WHERE e.letter_id = s.id
+        AND e.purpose = 'letter' AND x.imported ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "sentBy",
+       (SELECT json_build_object('account', x.sender, 'threadId', x.gmail_thread_id)
+        FROM sends e JOIN email_sends x ON x.send_id = e.id
+        WHERE e.letter_id = s.id AND e.purpose = 'letter' AND e.outcome = 'sent' AND x.gmail_thread_id IS NOT NULL
         ORDER BY e.at DESC, e.id DESC LIMIT 1) AS "inGmail",
        s.letter AS doc, s.draft, n.email AS "mpEmail",
        coalesce((SELECT json_agg(json_build_object('at', e.at, 'address', e.address, 'outcome', e.outcome) ORDER BY e.at, e.id)
-                 FROM email_sends e WHERE e.letter_id = s.id AND e.purpose = 'forwarded-reply'), '[]') AS forwards
+                 FROM sends e WHERE e.letter_id = s.id AND e.purpose = 'forwarded-reply'), '[]') AS forwards
      FROM letters_from_supporters s JOIN letters l USING (id) JOIN notable_people n ON n.id = l.notable_person_id
        JOIN campaigns c ON c.slug = s.campaign
      WHERE s.id = $1`,

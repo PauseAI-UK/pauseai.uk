@@ -97,9 +97,9 @@ describeWithDatabase("answers to replies", () => {
     expect(sends[0].raw).toContain("Subject: Re: News");
     expect(sends[0].raw).toContain("In-Reply-To: <reply-1@mail.example.com>");
     expect(sends[0].raw).toContain("References: <copy-1@pauseai.uk> <reply-1@mail.example.com>");
-    expect(await query("SELECT purpose, sender, address FROM email_sends")).toEqual([
-      { purpose: "broadcast-answer", sender: HELLO, address: "jane@example.com" },
-    ]);
+    expect(
+      await query("SELECT s.purpose, x.sender, s.address FROM sends s JOIN email_sends x ON x.send_id = s.id"),
+    ).toEqual([{ purpose: "broadcast-answer", sender: HELLO, address: "jane@example.com" }]);
     // Sent, it settles the reply, and is shown in the thread.
     expect(await query("SELECT outcome, dealt_by FROM broadcast_replies")).toEqual([
       { outcome: "answered", dealt_by: JO },
@@ -192,7 +192,7 @@ describeWithDatabase("answers to replies", () => {
     const { reply } = await replied();
     // Gmail refusing it, then logging that failing: nothing went, so it can be sent again.
     server.use(http.post(SEND, () => HttpResponse.json({ error: { message: "no" } }, { status: 500 })));
-    await refuseWrites("email_sends", "NEW.outcome = 'failed'", "INSERT");
+    await refuseWrites("sends", "NEW.outcome = 'failed'", "INSERT");
     expect(await answerReply(reply, DRAFT, textOf("Hi"), JO)).toEqual({
       sent: false,
       reason: "failed",
@@ -361,7 +361,6 @@ describeWithDatabase("answers to replies to texts", () => {
       supporter_id: supporter,
       topics: ["events"],
       address: "+447700900123",
-      provider_message_id: `wamid.copy-${mailing}`,
     });
     const { id: reply } = await addRow("broadcast_replies", {
       message_id: copy,
@@ -406,8 +405,11 @@ describeWithDatabase("answers to replies to texts", () => {
       }),
     ]);
     expect(
-      await query("SELECT status, provider_message_id AS id, gmail_message_id AS gmail FROM broadcast_answers"),
-    ).toEqual([{ status: "sent", id: "wamid.answer", gmail: null }]);
+      await query(`SELECT a.status, s.message_id AS id, s.purpose, s.address, a.gmail_message_id AS gmail
+                   FROM broadcast_answers a JOIN sends s ON s.broadcast_answer_id = a.id`),
+    ).toEqual([
+      { status: "sent", id: "wamid.answer", purpose: "broadcast-answer", address: "+447700900123", gmail: null },
+    ]);
     expect(await query("SELECT outcome FROM broadcast_replies")).toEqual([{ outcome: "answered" }]);
   });
 
@@ -416,15 +418,16 @@ describeWithDatabase("answers to replies to texts", () => {
     whatsAppTakes();
     const reply = await textReplied();
     await answerReply(reply, DRAFT, words("Saturday at 11."), JO);
-    const [{ copy, answer }] = await query<{ copy: number; answer: number }>(
-      "SELECT r.message_id::int AS copy, a.id::int AS answer FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id",
+    const [{ copy, send }] = await query<{ copy: number; send: number }>(
+      `SELECT r.message_id::int AS copy, s.id::int AS send
+       FROM broadcast_answers a JOIN broadcast_replies r ON r.id = a.reply_id JOIN sends s ON s.broadcast_answer_id = a.id`,
     );
     await addRows(
-      "broadcast_message_events",
-      { message_id: null, answer_id: answer, at: "2026-11-02T10:00:00Z" },
-      { message_id: null, answer_id: answer, kind: "read", at: "2026-11-02T10:05:00Z" },
-      { message_id: copy, answer_id: null, kind: "replied", at: "2026-11-02T09:00:00Z" },
+      "send_events",
+      { send_id: send, kind: "delivered", at: "2026-11-02T10:00:00Z" },
+      { send_id: send, kind: "read", at: "2026-11-02T10:05:00Z" },
     );
+    await addRows("broadcast_message_events", { message_id: copy, kind: "replied", at: "2026-11-02T09:00:00Z" });
     expect((await answersTo(copy))[0].events).toEqual([
       { at: new Date("2026-11-02T10:05:00Z"), kind: "read", details: {} },
       { at: new Date("2026-11-02T10:00:00Z"), kind: "delivered", details: {} },
@@ -541,6 +544,8 @@ describeWithDatabase("answers to replies to texts", () => {
     await query("UPDATE broadcast_replies SET kind = NULL, reaction_to = NULL WHERE id = $1", [reply]);
     expect(sends).toEqual([]);
     expect(await reactToReply(reply, "👍", JO)).toEqual({ sent: false, reason: "failed" });
+    // Taking ours away, which WhatsApp refuses too, keeps nothing to forget.
+    expect(await reactToReply(reply, "", JO)).toEqual({ sent: false, reason: "failed" });
     vi.stubEnv("WHATSAPP_TOKEN", "");
     expect(await reactToReply(reply, "👍", JO)).toEqual({ sent: false, reason: "failed" });
     expect(await query("SELECT 1 FROM broadcast_answers")).toEqual([]);

@@ -1,22 +1,23 @@
 // Oversight's words: the emails the site has sent, the errors it has seen, and the audit log, which its pages and
 // its server code (lib/oversight/) share.
 import { count, plural } from "@/lib/content/plural";
-import type { Backend, Purpose } from "@/lib/email/email.server";
+import type { Purpose } from "@/lib/email/email.server";
+import { PROVIDER_NAMES, PROVIDERS, type Provider } from "@/lib/providers";
 import type { SentEmailOutcome } from "./sent-emails.server";
 
 export const oversightCopy = {
   sentEmails: {
     // Under the title.
-    intro: "Every email the site has sent",
-    search: "Address or subject",
-    total: (n: number) => count(n, "email", "emails"),
-    none: "No emails match.",
+    intro: "Every email and text the site has sent",
+    search: "Address, number or subject",
+    total: (n: number) => count(n, "message", "messages"),
+    none: "No messages match.",
     columns: {
       when: "When",
       what: "What",
       to: "To",
       from: "From",
-      backend: "Backend",
+      provider: "Provider",
       subject: "Subject",
       outcome: "Outcome",
       links: "Links",
@@ -40,8 +41,10 @@ export const oversightCopy = {
       "open-letter-link": "Open letter link",
       "broadcast-answer": "Broadcast answer",
       "mailing-answer": "Mailing answer",
+      "waiting-room": "Waiting room",
     } satisfies Record<Purpose, string>,
-    backends: { postmark: "Postmark", gmail: "Gmail" } satisfies Record<Backend["name"], string>,
+    // Each provider by its own name (PROVIDERS).
+    providers: Object.fromEntries(PROVIDER_NAMES.map((p) => [p, PROVIDERS[p].words.name])) as Record<Provider, string>,
     outcomes: {
       sent: "Sent",
       refused: "Refused",
@@ -56,7 +59,7 @@ export const oversightCopy = {
     filters: {
       purpose: "What",
       outcome: "Outcome",
-      backend: "Backend",
+      provider: "Provider",
       links: { letter: "Has a letter", campaign: "Has a campaign", mailing: "Has a mailing" },
     },
   },

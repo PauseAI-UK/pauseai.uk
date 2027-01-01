@@ -158,7 +158,7 @@ describe("BlocksTable", () => {
     const { fn, sent } = action();
     await table([{ ...exampleNumber, triesFrom: new Date("2099-01-02T10:00:00Z") }], fn);
     const row = rowOf("07700 900123");
-    await expect.element(row.getByText(copy.kinds["not-on-whatsapp"])).toBeVisible();
+    await expect.element(row.getByText(copy.kinds["unreachable"])).toBeVisible();
     // The icon says it's a text; its words say what blocked it.
     expect(row.getByRole("cell").nth(2).element().querySelector("svg")).not.toBeNull();
     await expect.element(row.getByText(copy.from.whatsapp)).toBeVisible();

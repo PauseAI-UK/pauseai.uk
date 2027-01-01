@@ -623,8 +623,9 @@ test("A mailing's letters bounce", async ({ page, request, flowDatabase }) => {
   await runQueue(request);
   const letters = runSql(
     flowDatabase,
-    `SELECT l.id, n.email, n.name, s.rfc_message_id FROM letters_from_pauseai m JOIN letters l USING (id)
-       JOIN notable_people n ON n.id = l.notable_person_id JOIN email_sends s ON s.letter_id = l.id
+    `SELECT l.id, n.email, n.name, e.rfc_message_id FROM letters_from_pauseai m JOIN letters l USING (id)
+       JOIN notable_people n ON n.id = l.notable_person_id JOIN sends s ON s.letter_id = l.id
+       JOIN email_sends e ON e.send_id = s.id
      WHERE m.mailing_id = ${sent} AND l.status = 'sent' ORDER BY l.id`,
   ).map((row) => row.split("\t"));
   expect(letters).toHaveLength(2);
@@ -923,7 +924,8 @@ async function pollyReplied(
   await runQueue(request);
   const [letter, sent] = runSql(
     database,
-    `SELECT l.id, s.rfc_message_id FROM letters_from_pauseai l JOIN email_sends s ON s.letter_id = l.id
+    `SELECT l.id, e.rfc_message_id FROM letters_from_pauseai l JOIN sends s ON s.letter_id = l.id
+       JOIN email_sends e ON e.send_id = s.id
      WHERE l.mailing_id = ${mailing}`,
   )[0].split("\t");
   deliverReply(database, mailbox, "polly-thanks.eml", sent);

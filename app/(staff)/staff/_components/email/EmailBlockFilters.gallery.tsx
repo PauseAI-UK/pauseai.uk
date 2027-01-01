@@ -29,7 +29,7 @@ export const emailBlockFiltersGallery: Example[] = [
         render: () => (
           <StaffPage as="div">
             <EmailBlockFilters
-              search={BLOCKED_ADDRESSES_LIST.read({ kind: "not-on-whatsapp" })}
+              search={BLOCKED_ADDRESSES_LIST.read({ kind: "unreachable" })}
               numbers
               action={BLOCKED_ADDRESSES_LIST.path}
             />

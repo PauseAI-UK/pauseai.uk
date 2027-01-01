@@ -627,16 +627,32 @@ FROM seed_letter_rows r JOIN letters_from_supporters s USING (id) JOIN notable_p
 
 -- Every email that went out, or didn't: the letters, two forwarded replies,
 -- staff login links, a bounce alert; one refused by a block, one that failed.
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id)
-SELECT sent_at, 'letter', id, (SELECT coalesce(email, '') FROM notable_people WHERE id = notable_person_id), 'sent', 'seed-message-' || id FROM seed_letter_rows WHERE sent_at IS NOT NULL;
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id)
-SELECT replied_at + interval '1 minute', 'forwarded-reply', id, 'replies@pauseai.uk', 'sent', 'seed-forward-' || id FROM seed_letter_rows WHERE replied_at IS NOT NULL AND postmark_mailbox IN ('seed-week-sam', 'seed-week-grace');
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id) VALUES
-  (now() - interval '3 days', 'staff-login', NULL, 'jo@pauseai.uk', 'sent', 'seed-login-jo'),
-  (now() - interval '1 day', 'staff-login', NULL, 'samuel.whitlock@pauseai.uk', 'sent', 'seed-login-sam'),
-  (now() - interval '3 days' + interval '5 minutes', 'staff-alert', NULL, 'admin@pauseai.uk', 'sent', 'seed-alert-bounce'),
-  (now() - interval '1 day', 'letter', NULL, 'no-such-mailbox@pauseai.uk', 'refused', NULL),
-  (now() - interval '8 days', 'letter', NULL, 'polly.placeholder.mp@parliament.uk', 'failed', NULL);
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, *, 'postmark' AS provider FROM (
+  SELECT sent_at, 'letter', id, (SELECT coalesce(email, '') FROM notable_people WHERE id = notable_person_id), 'sent', 'seed-message-' || id FROM seed_letter_rows WHERE sent_at IS NOT NULL
+) AS v0 (at, purpose, letter_id, address, outcome, message_id)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider)
+SELECT id, provider FROM v;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, *, 'postmark' AS provider FROM (
+  SELECT replied_at + interval '1 minute', 'forwarded-reply', id, 'replies@pauseai.uk', 'sent', 'seed-forward-' || id FROM seed_letter_rows WHERE replied_at IS NOT NULL AND postmark_mailbox IN ('seed-week-sam', 'seed-week-grace')
+) AS v0 (at, purpose, letter_id, address, outcome, message_id)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider)
+SELECT id, provider FROM v;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, *, 'postmark' AS provider FROM (
+  VALUES
+    (now() - interval '3 days', 'staff-login', NULL, 'jo@pauseai.uk', 'sent', 'seed-login-jo'),
+    (now() - interval '1 day', 'staff-login', NULL, 'samuel.whitlock@pauseai.uk', 'sent', 'seed-login-sam'),
+    (now() - interval '3 days' + interval '5 minutes', 'staff-alert', NULL, 'admin@pauseai.uk', 'sent', 'seed-alert-bounce'),
+    (now() - interval '1 day', 'letter', NULL, 'no-such-mailbox@pauseai.uk', 'refused', NULL),
+    (now() - interval '8 days', 'letter', NULL, 'polly.placeholder.mp@parliament.uk', 'failed', NULL)
+) AS v0 (at, purpose, letter_id, address, outcome, message_id)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider)
+SELECT id, provider FROM v;
 
 -- Delivery problems: the bounces that blocked Bouncy's address, Rob
 -- Removed marking Gus's letter as spam, which blocked his address, as
@@ -683,18 +699,23 @@ SELECT s.id, s.id, 'regulate-letter-pm', 'Please back a pause on frontier AI', (
   E'Dear Mr McTestface,\n\nPlease back a pause on frontier AI. It is the most urgent issue of our time.\n\nPat Proxy',
   false, 0.4, 'sent'
 FROM seed_proxied s;
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id)
-SELECT now() - interval '50 days', 'letter', id, 'test-mp@parliament.example', 'sent', 'gmail-seed-proxied-letter', 'gmail',
-  'fixture-letters@pauseai.uk', 'fixture-proxied-letter@pauseai.uk', 'thread-seed-proxied'
-FROM seed_proxied
-UNION ALL
-SELECT now() - interval '50 days', 'letter-copy', id, 'pat.proxy@example.com', 'sent', 'gmail-seed-proxied-copy', 'gmail',
-  'fixture-letters@pauseai.uk', 'fixture-proxied-copy@pauseai.uk', 'thread-seed-proxied-copy'
-FROM seed_proxied
-UNION ALL
-SELECT now() - interval '48 days', 'relay', id, 'pat.proxy@example.com', 'sent', 'gmail-seed-proxied-relay', 'gmail',
-  'fixture-letters@pauseai.uk', 'fixture-proxied-relay@pauseai.uk', 'thread-seed-proxied-copy'
-FROM seed_proxied;
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT now() - interval '50 days', 'letter', id, 'test-mp@parliament.example', 'sent', 'gmail-seed-proxied-letter', 'gmail',
+    'fixture-letters@pauseai.uk', 'fixture-proxied-letter@pauseai.uk', 'thread-seed-proxied'
+  FROM seed_proxied
+  UNION ALL
+  SELECT now() - interval '50 days', 'letter-copy', id, 'pat.proxy@example.com', 'sent', 'gmail-seed-proxied-copy', 'gmail',
+    'fixture-letters@pauseai.uk', 'fixture-proxied-copy@pauseai.uk', 'thread-seed-proxied-copy'
+  FROM seed_proxied
+  UNION ALL
+  SELECT now() - interval '48 days', 'relay', id, 'pat.proxy@example.com', 'sent', 'gmail-seed-proxied-relay', 'gmail',
+    'fixture-letters@pauseai.uk', 'fixture-proxied-relay@pauseai.uk', 'thread-seed-proxied-copy'
+  FROM seed_proxied
+) AS v0 (at, purpose, letter_id, address, outcome, message_id, provider, sender, rfc_message_id, gmail_thread_id)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider, sender, rfc_message_id, gmail_thread_id)
+SELECT id, provider, sender, rfc_message_id, gmail_thread_id FROM v;
 INSERT INTO letter_replies (letter_id, account, gmail_message_id, gmail_thread_id, rfc_message_id, from_address, from_name,
   subject, at, from_us, from_supporter, blob_key, size)
 SELECT id, 'fixture-letters@pauseai.uk', 'gmail-seed-office-reply', 'thread-seed-office-reply', 'fixture-office-reply@parliament.example',
@@ -978,10 +999,15 @@ FROM seed_written w;
 -- The follow-up went from Jo's Gmail: each letter's send, with its
 -- Message-ID and thread; Morag's bounced, as Jo's mailbox showed, and Polly
 -- answered hers, the reply kept whole (lib/server/fixtures/letter-replies/).
-INSERT INTO email_sends (at, purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id)
-SELECT w.due_at, 'mailing', w.id, lower(n.email), 'sent', 'gmail-seed-' || w.n, 'gmail', 'jo@pauseai.uk',
-  'fixture-letter-' || w.n || '@pauseai.uk', 'thread-seed-' || w.n
-FROM seed_written w JOIN notable_people n ON n.id = w.person WHERE w.state = 'sent';
+WITH v AS (SELECT nextval(pg_get_serial_sequence('sends', 'id')) AS id, * FROM (
+  SELECT w.due_at, 'mailing', w.id, lower(n.email), 'sent', 'gmail-seed-' || w.n, 'gmail', 'jo@pauseai.uk',
+    'fixture-letter-' || w.n || '@pauseai.uk', 'thread-seed-' || w.n
+  FROM seed_written w JOIN notable_people n ON n.id = w.person WHERE w.state = 'sent'
+) AS v0 (at, purpose, letter_id, address, outcome, message_id, provider, sender, rfc_message_id, gmail_thread_id)),
+sent AS (INSERT INTO sends (id, at, purpose, letter_id, address, outcome, message_id, provider, went_as) OVERRIDING SYSTEM VALUE
+  SELECT id, at, purpose, letter_id::bigint, address, outcome, message_id, provider, 'email' FROM v)
+INSERT INTO email_sends (send_id, provider, sender, rfc_message_id, gmail_thread_id)
+SELECT id, provider, sender, rfc_message_id, gmail_thread_id FROM v;
 SELECT setval(pg_get_serial_sequence('email_problems', 'id'), (SELECT max(id) FROM email_problems));
 INSERT INTO email_problems (at, address, message_id, kind, reason, can_reset, gmail_message_id)
 SELECT w.due_at + interval '5 minutes', lower(n.email), 'gmail-seed-1', 'soft',

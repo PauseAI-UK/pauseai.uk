@@ -209,7 +209,7 @@ test("Addresses to fix without Supporters", async ({ page, request, flowDatabase
   await lookUpTestMp(page, BASE, bouncy);
   await fillLetter(page, madeUpAddress("Jane Smith", 32));
   await sendLetter(page, bouncy);
-  const messageId = runSql(flowDatabase, "SELECT message_id FROM email_sends WHERE purpose = 'letter'")[0];
+  const messageId = runSql(flowDatabase, "SELECT message_id FROM sends WHERE purpose = 'letter'")[0];
   await postBounce(request, { messageId });
 
   await logIn(page, flowDatabase);

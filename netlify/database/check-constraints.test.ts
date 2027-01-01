@@ -9,7 +9,7 @@ import type { ImportRunStatus } from "@/lib/import-run-types";
 import { LETTER_KINDS, RECORDED_LETTER_EVENTS, RELAY_STATUSES, SUPPORTER_COPY_STATES } from "@/lib/letters/status";
 import { NATIONS } from "@/lib/politicians/filters";
 import { query, queryAsOwner } from "@/lib/server/db.server";
-import type { Backend, ProblemKind } from "@/lib/email/email.server";
+import type { ProblemKind } from "@/lib/email/email.server";
 import { PURPOSES } from "@/lib/email/purposes";
 import { SEND_OUTCOMES } from "@/lib/email/send-outcomes";
 import type { EntryLuma } from "@/lib/supporters/form-entries.server";
@@ -27,8 +27,9 @@ import type { OptOutSource } from "@/lib/supporters/opt-outs.server";
 import { OPT_OUT_LISTS } from "@/lib/supporters/opt-out-lists";
 import type { BroadcastReply } from "@/lib/broadcasts/replies.server";
 import { AFTER_WHATS } from "@/lib/broadcasts/rolling";
-import { CHANNELS, PROVIDER_NAMES } from "@/lib/providers";
-import { COPY_EVENTS, COPY_SKIP_REASONS, COPY_STATUSES, STOP_REASONS } from "@/lib/broadcasts/statuses";
+import { CHANNELS, PROVIDER_NAMES, providersOn, WENT_AS } from "@/lib/providers";
+import { COPY_OWN_EVENTS, COPY_SKIP_REASONS, COPY_STATUSES, STOP_REASONS } from "@/lib/broadcasts/statuses";
+import { SEND_EVENTS } from "@/lib/email/send-events";
 import {
   INTENTS,
   LIST_STATUSES,
@@ -76,9 +77,10 @@ const LISTED: Record<string, readonly string[]> = {
   "civicrm_contacts.intent": INTENTS,
   "civicrm_contacts.newsletter": LIST_STATUSES,
   "civicrm_contacts.volunteer_updates": LIST_STATUSES,
-  "email_sends.backend": every<Backend["name"]>()(["postmark", "gmail"]),
-  "email_sends.purpose": Object.keys(PURPOSES),
-  "email_sends.outcome": SEND_OUTCOMES,
+  "sends.provider": PROVIDER_NAMES,
+  "email_sends.provider": providersOn("email"),
+  "sends.purpose": Object.keys(PURPOSES),
+  "sends.outcome": SEND_OUTCOMES,
   "preference_choices.way": WAYS,
   "preference_choices.topic": every<Topic | "bulk">()(["newsletter", "events", "volunteering", "bulk"]),
   "errors_seen.kind": ERROR_KINDS,
@@ -145,7 +147,9 @@ const LISTED: Record<string, readonly string[]> = {
     "whatsapp",
   ]),
   "broadcast_replies.outcome": every<NonNullable<BroadcastReply["outcome"]>>()(["opted-out", "nothing", "answered"]),
-  "broadcast_message_events.kind": COPY_EVENTS,
+  "broadcast_message_events.kind": COPY_OWN_EVENTS,
+  "send_events.kind": SEND_EVENTS,
+  "sends.went_as": WENT_AS,
   "broadcast_messages.skip_reason": COPY_SKIP_REASONS,
   "broadcast_messages.status": COPY_STATUSES,
   "broadcast_answers.status": every<AnswerStatus>()(["sending", "sent"]),

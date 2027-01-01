@@ -1,3 +1,5 @@
+import { TEXT_PROVIDERS } from "@/lib/providers";
+import type { SendEventKind } from "@/lib/email/send-events";
 import { staffHref } from "@/lib/staff-links";
 import { ALLIANCE_HOST, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -20,8 +22,8 @@ import {
   useTestDatabase,
 } from "@/tests/database";
 import { recordGmail } from "@/tests/gmail-sends";
-import { TEMPLATE_FOOTER } from "./whatsapp-template";
 import {
+  addCopyEvent,
   addFollower,
   addFollowers,
   addTemplate,
@@ -1225,12 +1227,12 @@ describeWithDatabase("broadcasts to supporters", () => {
             example: { body_text_named_params: [{ param_name: "first_name", example: "Jane" }] },
           },
           // Saying a reply of stop stops the text's topic, with no button.
-          { type: "FOOTER", text: TEMPLATE_FOOTER },
+          { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine },
         ],
       });
       // Its footer kept as it went, for every page to show.
       expect(await query("SELECT meta_id, footer FROM whatsapp_template_variants")).toEqual([
-        { meta_id: "meta-1", footer: TEMPLATE_FOOTER },
+        { meta_id: "meta-1", footer: TEXT_PROVIDERS.whatsapp.stopLine },
       ]);
     });
 
@@ -1488,7 +1490,7 @@ describeWithDatabase("broadcasts to supporters", () => {
         textVersion: versionOf({ buttons: [{ text: " Coming " }] }),
       });
       expect(await submitTemplate(id, JO)).toBe("submitted");
-      const footer = { type: "FOOTER", text: TEMPLATE_FOOTER };
+      const footer = { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine };
       const body = expect.objectContaining({ type: "BODY" });
       expect(made.map((one) => one.components)).toEqual([
         [body, footer],
@@ -1534,7 +1536,7 @@ describeWithDatabase("broadcasts to supporters", () => {
       expect(await submitTemplate(id, JO)).toBe("submitted");
       const names = made.map((one) => one.name);
       expect(uploads).toEqual([`${names[0]}.png`, `${names[1]}.jpg`]);
-      const footer = { type: "FOOTER", text: TEMPLATE_FOOTER };
+      const footer = { type: "FOOTER", text: TEXT_PROVIDERS.whatsapp.stopLine };
       const body = expect.objectContaining({ type: "BODY" });
       expect(made.map((one) => one.components)).toEqual([
         [
@@ -2011,12 +2013,12 @@ describeWithDatabase("broadcasts to supporters", () => {
     await scheduleBroadcast(id, await readied(id, { subject: "Events", body: EVENT_WORDS }), JO);
     await startSending(id);
     // Jane's went; Gmail refused Sam's; Pat's send was cut off; Ann's bounced; Bo's never went.
-    const failed = async (address: string, details: object, kind = "failed") => {
-      await query(
-        `WITH c AS (UPDATE broadcast_messages SET status = 'failed' WHERE address = $1 RETURNING id)
-         INSERT INTO broadcast_message_events (message_id, kind, details) SELECT id, $3, $2 FROM c`,
-        [address, JSON.stringify(details), kind],
+    const failed = async (address: string, details: Record<string, unknown>, kind: SendEventKind = "failed") => {
+      const [{ id }] = await query<{ id: number }>(
+        "UPDATE broadcast_messages SET status = 'failed' WHERE address = $1 RETURNING id::int AS id",
+        [address],
       );
+      await addCopyEvent(id, kind, { details });
     };
     await query("UPDATE broadcast_messages SET status = 'sent' WHERE address = 'jane@example.com'");
     await failed("sam@example.com", { reason: "Gmail answered 400" });

@@ -12,6 +12,7 @@ import { docFromText } from "@/lib/letters/format";
 import { addFollower } from "@/tests/broadcast-fixtures";
 import { createBroadcastDraft } from "./new-draft.server";
 import { waitingRoomCopy, waitingRoomProblems } from "./waiting-room-copy";
+import { broadcastProblems } from "./copy";
 import { emailCopy } from "@/lib/email/copy";
 import { sweepNotifications } from "@/lib/email/notify.server";
 import { countWaitingRoom, REMIND_HOURS, toCheck, waitingRoomWaits } from "./waiting-room-count.server";
@@ -26,6 +27,7 @@ import {
   nothingToDo,
   receiveWaitingRoomMessage,
   setCommunityLink,
+  textFailed,
   waitingRoom,
   waitingRoomAt,
   waitingTabOf,
@@ -167,6 +169,43 @@ describeWithDatabase("the waiting room", () => {
       "SELECT count(DISTINCT supporter_id)::int AS supporters FROM supporter_links",
     );
     expect(supporters).toBe(1);
+  });
+
+  it("logs each message of ours with its send, and counts the link as not sent once WhatsApp fails it after all", async () => {
+    await setLink();
+    await asksAndReplies(REASON);
+    expect(
+      await query(
+        `SELECT s.purpose, s.address, s.message_id AS id, m.body FROM sends s
+         JOIN waiting_room_messages m ON m.id = s.waiting_room_message_id ORDER BY s.id`,
+      ),
+    ).toEqual([
+      { purpose: "waiting-room", address: JANE, id: "wamid.ours-1", body: texts.welcome },
+      { purpose: "waiting-room", address: JANE, id: "wamid.ours-2", body: texts.link(LINK) },
+    ]);
+    // Our own messages don't keep WhatsApp's ID: their sends do.
+    expect(await query("SELECT 1 FROM waiting_room_messages WHERE ours AND provider_message_id IS NOT NULL")).toEqual(
+      [],
+    );
+    const ours = async () => {
+      const [person] = (await waitingRoom("let-in")).people;
+      return person.messages.filter((message) => message.ours).map((message) => message.receipt);
+    };
+    expect(await ours()).toEqual([{ kind: "sent" }, { kind: "sent" }]);
+    const [welcome, link] = await query<{ id: number; send: number }>(
+      "SELECT waiting_room_message_id::int AS id, id::int AS send FROM sends ORDER BY id",
+    );
+    // The welcome failing is shown, and leaves the link as it was.
+    await addRow("send_events", { send_id: welcome.send, kind: "failed", details: { title: "Re-engagement message" } });
+    await textFailed(welcome.id);
+    expect(await jane()).toMatchObject({ linkSent: true });
+    await addRow("send_events", { send_id: link.send, kind: "failed", details: {} });
+    await textFailed(link.id);
+    expect(await jane()).toMatchObject({ linkSent: false });
+    expect(await ours()).toEqual([
+      { kind: "failed", why: "Re-engagement message" },
+      { kind: "failed", why: null },
+    ]);
   });
 
   it("leaves a supporter the name another record gives, not their WhatsApp name", async () => {
@@ -352,6 +391,17 @@ describeWithDatabase("the waiting room", () => {
     server.use(http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.json({ messages: [] })));
     await receiveWaitingRoomMessage(from(JOIN));
     expect(console.error).toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 0 }).what);
+  });
+
+  it("reports a message whose send broke off once, by its send, as it may have gone", async () => {
+    server.use(http.post(/graph\.facebook\.com\/.*\/messages$/, () => HttpResponse.error()));
+    await receiveWaitingRoomMessage(from(JOIN));
+    expect(console.error).toHaveBeenCalledWith(
+      broadcastProblems.textNotSent({ purpose: "waiting-room" }).what,
+      expect.anything(),
+    );
+    expect(console.error).not.toHaveBeenCalledWith(waitingRoomProblems.notSent({ code: 0 }).what);
+    expect(await query("SELECT outcome FROM sends")).toEqual([{ outcome: "failed" }]);
   });
 
   it("sends no link to someone who asks again once there's none to send", async () => {

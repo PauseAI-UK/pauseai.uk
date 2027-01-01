@@ -193,19 +193,23 @@ describeWithDatabase("submitLetter", () => {
       { tag: "jane.smith" },
       { tag: "testy.mctestface.mp" },
     ]);
-    expect(await query("SELECT purpose, address, outcome, backend, sender FROM email_sends ORDER BY id")).toEqual([
+    expect(
+      await query(
+        "SELECT purpose, address, outcome, sends.provider, sender FROM sends JOIN email_sends ON send_id = id ORDER BY id",
+      ),
+    ).toEqual([
       {
         purpose: "letter",
         address: "test-mp@parliament.example",
         outcome: "sent",
-        backend: "gmail",
+        provider: "gmail",
         sender: LETTERS_INBOX,
       },
       {
         purpose: "letter-copy",
         address: "jane@example.com",
         outcome: "sent",
-        backend: "gmail",
+        provider: "gmail",
         sender: LETTERS_INBOX,
       },
     ]);
@@ -407,8 +411,10 @@ describeWithDatabase("submitLetter", () => {
     expect(await submitLetter(FORM)).toEqual({ ok: true, queued: "not_connected" });
     await connectTestGmail(LETTERS_INBOX);
     await query(
-      `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-       SELECT 'relay', 'x@example.org', 'sent', 'm' || n, 'gmail', $1 FROM generate_series(1, $2) n`,
+      `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+         SELECT 'relay', 'x@example.org', 'sent', 'm' || n, 'gmail', 'email' FROM generate_series(1, $2) n
+         RETURNING id, provider)
+       INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, $1 FROM sent`,
       [LETTERS_INBOX, LETTERS_DAILY_LIMIT - 1],
     );
     // Room for the letter, but not its copy as well.

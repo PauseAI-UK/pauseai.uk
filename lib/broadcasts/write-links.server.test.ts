@@ -1,4 +1,5 @@
-import { FIRST_PROVIDER, type Channel } from "@/lib/providers";
+import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
+import { firstProvider, type Channel } from "@/lib/providers";
 import { beforeEach, expect, it, vi } from "vitest";
 import { addRow, describeWithDatabase, importFromLuma, useTestDatabase } from "@/tests/database";
 import { lumaEvent, lumaGuest } from "@/tests/luma-calendar";
@@ -33,7 +34,7 @@ async function copyTo(
   { daysAgo = 1, address = "jane@example.com", channel = "email" as Channel } = {},
 ): Promise<string> {
   const { id } = await addRow("mailings", {
-    provider: FIRST_PROVIDER[channel],
+    provider: firstProvider(PAUSEAI_UK_ORGANISATION, channel)!,
     title: "",
     topic: "newsletter",
     channel,

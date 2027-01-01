@@ -124,7 +124,7 @@ export async function answerLetterReply(
        r.rfc_message_id AS "rfcMessageId", r.from_address AS to, r.from_name AS "toName", r.subject,
        coalesce(nullif(m.from_name, ''), (SELECT g.name FROM gmail_connections g WHERE g.email = r.account))
          AS "fromName",
-       (SELECT s.rfc_message_id FROM email_sends s WHERE s.letter_id = r.letter_id AND s.outcome = 'sent'
+       (SELECT e.rfc_message_id FROM sends s JOIN email_sends e ON e.send_id = s.id WHERE s.letter_id = r.letter_id AND s.outcome = 'sent'
         ORDER BY s.id DESC LIMIT 1) AS "letterMessageId"
      FROM letter_replies r JOIN letters_from_pauseai p ON p.id = r.letter_id JOIN mailings m ON m.id = p.mailing_id
      WHERE r.id = $1 AND NOT r.from_us AND r.gmail_thread_id IS NOT NULL`,

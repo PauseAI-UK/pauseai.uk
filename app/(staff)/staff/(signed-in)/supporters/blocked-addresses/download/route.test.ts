@@ -24,7 +24,7 @@ describeWithDatabase("GET /staff/supporters/blocked-addresses/download", () => {
       reason: "No such mailbox",
       canReset: true,
     });
-    await addRow("whatsapp_unreachable", { number: "+447700900001" });
+    await addRow("unreachable_numbers", { number: "+447700900001" });
     const download = async (filters: string) => {
       const res = await downloadAs(
         GET,
@@ -37,6 +37,6 @@ describeWithDatabase("GET /staff/supporters/blocked-addresses/download", () => {
     const all = await download("");
     expect(all).toContain("gone@example.org");
     expect(all).toContain("+447700900001");
-    expect(await download("&kind=not-on-whatsapp")).not.toContain("gone@example.org");
+    expect(await download("&kind=unreachable")).not.toContain("gone@example.org");
   });
 });

@@ -6,7 +6,7 @@ import { currentOrganisation } from "@/lib/server/organisation.server";
 // it's for: apart from writing, scheduling and sending it
 // (./drafts.server.ts), so that the list, which starts a broadcast and
 // keeps its filter, doesn't reach what sends.
-import { byChannel, FIRST_PROVIDER } from "@/lib/providers";
+import { byChannel } from "@/lib/providers";
 import type { Params } from "@/lib/list-params";
 import { logChange } from "@/lib/server/audit.server";
 import { query, transaction } from "@/lib/server/db.server";
@@ -15,7 +15,7 @@ import { storedFilter } from "@/lib/stored-filters";
 import { consentLeftOut, type Topic } from "@/lib/supporters/contact-permissions";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 import { broadcastTerms, TEXT_SENDER_NAME, toGoing, type BroadcastChannel, type BroadcastTerms } from "./broadcasts";
-import { channelSends, textSenderNumber } from "./providers.server";
+import { sendingProvider, textSenderNumber } from "./providers.server";
 import { getWrittenBroadcast } from "./written.server";
 
 /** A broadcast's topics, as `mailings` keeps them: its first, and the others; an event message has none. */
@@ -46,7 +46,7 @@ const withoutConsent = (params: Params): Params => ({ ...params, contact: consen
  * an event message by it, to those of them going to their Event filter's
  * events. Returns its ID; undefined with no Consent filter answered yes
  * and no `going`, or on a channel the organisation can't send by, as texts
- * where it has no text sender (channelSends()).
+ * where it has no text sender (sendingProvider()).
  */
 export async function createBroadcastDraft(
   by: string,
@@ -55,9 +55,9 @@ export async function createBroadcastDraft(
 ): Promise<number | undefined> {
   const filter = storedFilter(SUPPORTERS_LIST, going ? withoutConsent(params) : params);
   const terms = going ? { channel: going, topics: [] } : broadcastTerms(filter.params.contact);
-  if (!terms || !(await channelSends(terms.channel))) return undefined;
+  const provider = terms && (await sendingProvider(terms.channel));
+  if (!terms || !provider) return undefined;
   const { sentFrom, fromName } = await senderOf(terms.channel);
-  const provider = FIRST_PROVIDER[terms.channel];
   return transaction(async (db) => {
     const [{ id }] = await query<{ id: number }>(
       `INSERT INTO mailings (title, audience, channel, topic, also_topics, filter, body, created_by, sent_from, from_name, state,

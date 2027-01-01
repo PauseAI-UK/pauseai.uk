@@ -176,7 +176,7 @@ export type SendHooks = {
  * Sends an email, unless its address is blocked. The provider refusing an
  * address it suppressed blocks it here too, and `hooks.blocked` is told.
  * Every try is logged in
- * email_sends; a failure is logged to the console as well. Never throws for
+ * sends, and what only an email has in email_sends; a failure is logged to the console as well. Never throws for
  * the provider, nor once the email has gone, as a failure to log it then is
  * reported and the send still returned: so whatever it throws, nothing went,
  * and a caller can put the email back to try again. Callers decide what to
@@ -204,9 +204,12 @@ export async function sendWith(
   let rfcId = backend.name === "gmail" ? (messageId ?? newMessageId(await currentOrganisation())) : (messageId ?? null);
   const log = (outcome: SendOutcome, id: string | null = null, threadId: string | null = null) =>
     query(
-      `INSERT INTO email_sends (purpose, letter_id, address, outcome, message_id, backend, sender, rfc_message_id, gmail_thread_id, subject, from_address,
-         broadcast_message_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `WITH send AS (
+         INSERT INTO sends (purpose, letter_id, address, outcome, message_id, provider, went_as, from_address,
+           broadcast_message_id)
+         VALUES ($1, $2, $3, $4, $5, $6, 'email', $11, $12) RETURNING id, provider)
+       INSERT INTO email_sends (send_id, provider, sender, rfc_message_id, gmail_thread_id, subject)
+       SELECT id, provider, $7, $8, $9, $10 FROM send`,
       [
         purpose,
         letterId,
@@ -436,13 +439,13 @@ const selectBlocks = (withSupporters: boolean) => `
     coalesce((SELECT json_agg(json_build_object('id', pol.id, 'name', pol.name, 'isTest', coalesce(seat.is_test, false)) ORDER BY pol.name COLLATE english)
               FROM notable_people pol LEFT JOIN politicians seat ON seat.id = pol.id WHERE pol.email_lower = b.address), '[]') AS politicians,
     (SELECT json_build_object('id', l.id, 'to', pol.name)
-     FROM email_sends s JOIN letters l ON l.id = s.letter_id JOIN notable_people pol ON pol.id = l.notable_person_id
+     FROM sends s JOIN letters l ON l.id = s.letter_id JOIN notable_people pol ON pol.id = l.notable_person_id
      WHERE s.message_id = p.message_id) AS letter,
-    (SELECT s.purpose FROM email_sends s WHERE s.message_id = p.message_id) AS purpose,
+    (SELECT s.purpose FROM sends s WHERE s.message_id = p.message_id) AS purpose,
     (SELECT json_build_object('id', c.id, 'broadcast', g.id, 'title', g.title)
-     FROM email_sends s JOIN broadcast_messages c ON c.id = s.broadcast_message_id JOIN mailings g ON g.id = c.mailing_id
+     FROM sends s JOIN broadcast_messages c ON c.id = s.broadcast_message_id JOIN mailings g ON g.id = c.mailing_id
      WHERE s.message_id = p.message_id) AS copy,
-    (SELECT count(*)::int FROM email_sends s WHERE s.address = b.address AND s.outcome = 'refused' AND s.at >= p.at) AS refused
+    (SELECT count(*)::int FROM sends s WHERE s.address = b.address AND s.outcome = 'refused' AND s.at >= p.at) AS refused
   FROM email_blocks b JOIN email_problems p ON p.id = b.problem_id`;
 
 /**

@@ -211,8 +211,8 @@ describeWithDatabase("reading the letters inbox", () => {
     expect(await submitLetter({ ...FORM, ...form })).toEqual({ ok: true });
     const [row] = await query<{ id: number; letter: string; copy: string }>(
       `SELECT l.id::int AS id,
-         (SELECT rfc_message_id FROM email_sends WHERE letter_id = l.id AND purpose = 'letter') AS letter,
-         (SELECT rfc_message_id FROM email_sends WHERE letter_id = l.id AND purpose = 'letter-copy') AS copy
+         (SELECT rfc_message_id FROM sends JOIN email_sends ON send_id = id WHERE letter_id = l.id AND purpose = 'letter') AS letter,
+         (SELECT rfc_message_id FROM sends JOIN email_sends ON send_id = id WHERE letter_id = l.id AND purpose = 'letter-copy') AS copy
        FROM letters l ORDER BY l.id DESC LIMIT 1`,
     );
     return row;
@@ -683,7 +683,7 @@ describeWithDatabase("reading the letters inbox", () => {
     expect(sent[0].headers.get("in-reply-to")).toBe(`<${letter.copy}>`);
     expect(sent[0].text).toBe(copy.notices.bounced("Testy McTestface MP"));
     expect((await events(letter.id)).map((e) => e.status).slice(2)).toEqual(["bounced", "notice"]);
-    expect(await query("SELECT purpose FROM email_sends WHERE purpose = 'staff-alert'")).toEqual([
+    expect(await query("SELECT purpose FROM sends WHERE purpose = 'staff-alert'")).toEqual([
       { purpose: "staff-alert" },
     ]);
   });

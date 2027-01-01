@@ -32,7 +32,7 @@ import { afterChoices, type AfterWhat } from "./rolling";
 import { linkCard } from "@/lib/server/outside-services/link-pages.server";
 import { query } from "@/lib/server/db.server";
 import { channelSends, providerSends, textSenderNumber } from "./providers.server";
-import { byChannel, FIRST_PROVIDER, type Provider } from "@/lib/providers";
+import { byChannel, firstProviders, type Provider } from "@/lib/providers";
 import { atOnce, broadcastSender } from "./drafts.server";
 import {
   approvedTemplates,
@@ -56,6 +56,7 @@ import { supportersFilterProblems } from "@/lib/supporters/filter-problems.serve
 import { supporterChoices, type SupporterChoices } from "@/lib/supporters/records.server";
 import { broadcastsCopy } from "./copy";
 import { COPY_STATE, COPY_STATES, COPY_WHY, HELD, TO_LOOK_AT, type CopyState } from "./copy-states.server";
+import { copyHistory } from "./copy-events";
 import type { BroadcastCopyEvent, BroadcastCopyStatus, BroadcastSkipReason, StopReason } from "./statuses";
 import { SUPPORTERS_LIST } from "@/lib/supporters/supporters-list";
 
@@ -255,7 +256,7 @@ export type MessageRecipient = {
 
 // When a copy last changed: the newest thing its history holds (sent, delivered, read, replied, a bounce, an
 // opt-out), or for one with no history, when it was sent.
-const CHANGED_AT = "coalesce((SELECT max(e.at) FROM broadcast_message_events e WHERE e.message_id = c.id), c.sent_at)";
+const CHANGED_AT = `coalesce((SELECT max(h.at) FROM ${copyHistory("c.id")} h), c.sent_at)`;
 
 /** Which of a broadcast's recipients its page lists. */
 export const MESSAGE_TABS = ["all", ...COPY_STATES] as const;
@@ -388,8 +389,9 @@ async function writerData(draft: WrittenBroadcast, me: string): Promise<Broadcas
 export async function newBroadcastPageData(
   me: string,
 ): Promise<{ draft: WrittenBroadcast; data: BroadcastWriterData }> {
-  const from = broadcastSenderOf(await currentOrganisation());
-  const start = { channel: "email", provider: FIRST_PROVIDER.email, sentFrom: from.email } as const;
+  const organisation = await currentOrganisation();
+  const from = broadcastSenderOf(organisation);
+  const start = { channel: "email", provider: firstProviders(organisation).email, sentFrom: from.email } as const;
   const [choices, sender, templates, parts, textNumber, campaigns] = await Promise.all([
     supporterChoices(),
     broadcastSender(start),
@@ -628,7 +630,8 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
        m.from_name AS "fromName", m.sent_from AS "sentFrom", m.provider, c.supporter_id::int AS "supporterId",
        c.merge_values ->> 'name' AS name, c.merge_values ->> 'place' AS place, c.address,
        CASE WHEN c.merge_values ? 'values' THEN c.merge_values END AS merge, c.status, c.skip_reason AS "skipReason", c.sent_at AS "sentAt",
-       c.provider_message_id AS "providerId",
+       (SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent'
+        ORDER BY s.at DESC, s.id DESC LIMIT 1) AS "providerId",
        ${COPY_STATE} AS state, ${COPY_WHY} AS why, c.topics,
        (SELECT d.footer FROM whatsapp_templates t JOIN whatsapp_template_variants d ON d.id = t.default_variant_id
         WHERE t.id = m.template_id) AS footer
@@ -639,7 +642,7 @@ export async function messageCopy(broadcastId: number, copyId: number): Promise<
   if (!row) return undefined;
   const [events, replies, answers, reactions, written, campaigns] = await Promise.all([
     query<BroadcastEvent>(
-      "SELECT at, kind, details FROM broadcast_message_events WHERE message_id = $1 ORDER BY at DESC, id DESC",
+      `SELECT at, kind, details FROM ${copyHistory("$1::bigint")} h ORDER BY at DESC, tier DESC, ord DESC`,
       [copyId],
     ),
     repliesTo(copyId),

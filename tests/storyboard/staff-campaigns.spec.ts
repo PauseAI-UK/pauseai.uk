@@ -27,6 +27,7 @@ import { addPauseaiEmails, importPoliticians, recordAnswers } from "./politician
 import { BASE, expect, frame, madeUpAddress, story, test } from "./fixtures";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
+import { messageFrom, postWhatsAppWebhook } from "../whatsapp-webhooks";
 import { asksCopy } from "@/lib/asks/copy";
 import { mailingsCopy } from "@/app/(staff)/staff/_components/mailings/copy";
 import { lettersCopy } from "@/app/(staff)/staff/_components/letters/copy";
@@ -403,21 +404,33 @@ test("An ask's pages", async ({ page, flowDatabase }) => {
   await frame(page, "Those who declined, in office or not");
 });
 
-test("Sent emails", async ({ page, flowDatabase }) => {
+test("Sent messages", async ({ page, request, flowDatabase }) => {
   opensClosedPages();
-  story("Sent emails lists every email the site has sent: what it was, who it was to and from, and how it went.");
+  story(
+    "Sent messages lists every email and text the site has sent: what it was, who it was to and from, by which provider, and how it went.",
+  );
   await sentLetterId(page, flowDatabase, madeUpAddress("Jane Smith", 42));
+  // A number we never texted replies "stop", which the site answers by WhatsApp.
+  await postWhatsAppWebhook(
+    request,
+    BASE,
+    messageFrom("447700900123", "wamid.sent-messages-stop", "wamid.never-sent", { text: "stop" }),
+  );
   await logIn(page, flowDatabase, EVERYTHING);
   await page.goto(`${BASE}${staffHref.sentEmails}`);
   await expect(page.getByRole("link", { name: "Jane Smith" }).first()).toBeVisible();
-  await frame(page, "The sent emails");
+  await frame(page, "The sent messages");
 
-  story("Staff can search by address or subject, and filter by kind.");
+  story("Staff can search by address, number or subject, and filter by kind or provider.");
   await addFilter(page, oversightCopy.sentEmails.filters.purpose, oversightCopy.sentEmails.purposes.letter);
   await expect(page).toHaveURL(/purpose=letter/);
   await frame(page, "Only letters");
+  await page.goto(`${BASE}${staffHref.sentEmails}`);
+  await addFilter(page, oversightCopy.sentEmails.filters.provider, oversightCopy.sentEmails.providers.whatsapp);
+  await expect(page).toHaveURL(/provider=whatsapp/);
+  await frame(page, "Only texts by WhatsApp");
 
-  story("Only those with Sent emails ticked can open it.");
+  story("Only those with Sent messages ticked can open it.");
   await logIn(page, flowDatabase, WITH_SUPPORTERS);
   await page.goto(`${BASE}${staffHref.sentEmails}`);
   await expectClosed(page, "admin/sent-emails");

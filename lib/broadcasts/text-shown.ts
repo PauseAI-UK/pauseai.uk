@@ -1,7 +1,7 @@
 import type { WrittenBroadcast } from "./written.server";
 import { cardLink } from "./link-card";
 import { inOrder } from "./text-parts";
-import { TEMPLATE_FOOTER } from "./whatsapp-template";
+import { stopLineOf } from "@/lib/providers";
 import type { MailingBlock } from "@/lib/mailings/doc";
 
 /**
@@ -14,13 +14,14 @@ export const pictureSource = (id: string) => (id.startsWith("data:") ? id : `/ap
 /** What a WhatsApp broadcast says: its default variant's parts, and its conditional variant's, each with the variant. */
 export type WrittenText = Pick<
   WrittenBroadcast,
-  "body" | "header" | "place" | "pictureId" | "buttons" | "variant" | "textVersion"
+  "body" | "header" | "place" | "pictureId" | "buttons" | "variant" | "textVersion" | "provider"
 >;
 
 /**
  * What a text shows someone: its own words, top and buttons, or its second
  * version's, for someone who meets its condition (`met`); with the footer
- * its template went to WhatsApp with, its buttons in WhatsApp's order, and
+ * its template went to WhatsApp with, or for words not sent yet, its
+ * provider's stop line, its buttons in WhatsApp's order, and
  * the address its card is for (cardLink).
  */
 export function textShown(written: WrittenText, met: boolean) {
@@ -29,7 +30,7 @@ export function textShown(written: WrittenText, met: boolean) {
   const buttons = inOrder(one.buttons);
   return {
     blocks,
-    footer: one.variant?.footer ?? TEMPLATE_FOOTER,
+    footer: one.variant?.footer ?? stopLineOf(written.provider),
     place: one.header === "location" ? one.place : null,
     picture: one.header === "image" && one.pictureId ? pictureSource(one.pictureId) : null,
     buttons,

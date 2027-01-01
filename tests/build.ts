@@ -74,7 +74,7 @@ const DEFAULTS = {
   conferences: { name: "PauseCon", created_by: "jo@pauseai.uk" },
   deals_with: { email: "jo@pauseai.uk", part: "admin/errors" },
   email_problems: { address: "jane.smith@example.com", kind: "hard", can_reset: false },
-  email_sends: { purpose: "mailing", address: "jane.smith@example.com", outcome: "sent" },
+  email_sends: { provider: "postmark" },
   errors_seen: {
     kind: "route",
     route: "/staff",
@@ -157,7 +157,8 @@ const DEFAULTS = {
   waiting_room_messages: { at: "2026-12-01T10:00:00Z", ours: false },
   watchers: { email: "jo@pauseai.uk", why: "created" },
   whatsapp_template_variants: { body: {}, status: "approved" },
-  whatsapp_unreachable: { number: "+447700900001" },
+  sends: { purpose: "mailing", outcome: "sent", provider: "postmark", went_as: "email" },
+  unreachable_numbers: { provider: "whatsapp", number: "+447700900001" },
 } satisfies { [T in Table]?: Pick<Partial_<T>, Required<T>> };
 
 /** The columns `T`'s defaults give. */
@@ -215,6 +216,32 @@ export function insertSql<T extends Table>(table: T, rows: Row<T>[], ifNew = fal
       `(${columns.map((column) => (row[column] === undefined ? "DEFAULT" : literal(table, column, row[column]))).join(", ")})`,
   );
   return `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${values.join(", ")} ${returning}`;
+}
+
+/** The columns only an email's send has, kept in email_sends beside its row of sends. */
+const EMAIL_ONLY = ["sender", "rfc_message_id", "gmail_thread_id", "subject", "imported"] as const;
+
+/** An email's send as a test names it: its columns of sends and of email_sends together. */
+export type EmailSendRow = Omit<Row<"sends">, "went_as"> & Pick<Row<"email_sends">, (typeof EMAIL_ONLY)[number]>;
+
+/**
+ * An INSERT of one email's send, its row of sends, went as an email and to
+ * Jane Smith unless it says whom, and its row of email_sends, by the same
+ * provider; returning its row of sends as JSON, as insertSql does.
+ */
+export function emailSendSql(row: EmailSendRow): string {
+  const send: Record<string, unknown> = { address: "jane.smith@example.com" };
+  const email: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(row)) {
+    if ((EMAIL_ONLY as readonly string[]).includes(column)) email[column] = value;
+    else send[column] = value;
+  }
+  const columns = Object.keys(email);
+  const values = columns.map((column) => `, ${literal("email_sends", column, email[column])}`).join("");
+  return `WITH send AS (${insertSql("sends", [{ ...send, went_as: "email" } as Row<"sends">])}),
+    email AS (INSERT INTO email_sends (send_id, provider${columns.map((column) => `, ${column}`).join("")})
+      SELECT (row->>'id')::bigint, row->>'provider'${values} FROM send)
+    SELECT row FROM send`;
 }
 
 /** A row as an INSERT returns it (insertSql): each column, as JSON gives it. */

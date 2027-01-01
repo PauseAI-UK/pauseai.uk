@@ -1,18 +1,12 @@
 import { broadcastsCopy } from "./copy";
 import type { WhatsAppMessage } from "./whatsapp-payloads.server";
+import type { KeptWords } from "./text-reports.server";
 
 // What a message someone sent our WhatsApp number says, for what's kept of it
 // as a reply (broadcast_replies): its kind, where it's more than words, and
 // whatever words it came with. Its files aren't fetched, so a photo is kept
 // as its caption, a voice note as nothing but that it was one.
 // https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/reference/messages
-
-/**
- * What's kept of a message: its kind, none for words alone, else WhatsApp's
- * name for it, or "voice" for a voice note; and its words, none if it came
- * with none.
- */
-export type KeptWords = { kind: string | null; body: string | null };
 
 /** Lines of text, those there are, one under another; null for none. */
 const lines = (...parts: (string | undefined)[]): string | null => parts.filter(Boolean).join("\n") || null;

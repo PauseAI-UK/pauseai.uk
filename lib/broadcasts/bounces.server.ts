@@ -8,21 +8,29 @@ import type { PurposeHook } from "@/lib/email/delivery-problems.server";
 // lib/email/delivery-problems.server.ts).
 
 /**
- * A copy of a broadcast's bounce or complaint, in its history: a hard
- * bounce marks it failed; a complaint is an opt-out of every bulk email,
- * which recordProblem keeps. A soft bounce only goes in its history, as
+ * What a copy of a broadcast's bounce or complaint does, the bounce kept
+ * on its send by the sending layer: a hard bounce marks it failed; a
+ * complaint is an opt-out from it, in its history once, though Postmark
+ * may report it twice, and of every bulk email, which recordProblem keeps. A soft bounce does nothing more, as
  * Postmark tries again, which shows the copy as delayed (COPY_STATE in
  * pages.server.ts).
  */
-const broadcastProblem: PurposeHook = async (_sent, problem) => {
-  const kind = { hard: "bounced", soft: "soft-bounced", complaint: "opted-out" }[problem.kind];
+const broadcastProblem: PurposeHook = async (sent, problem) => {
+  if (problem.kind === "soft") return;
+  const [copy] = await query<{ id: number }>(
+    "SELECT broadcast_message_id::int AS id FROM sends WHERE id = $1 AND broadcast_message_id IS NOT NULL",
+    [sent.sendId],
+  );
+  if (!copy) return;
+  if (problem.kind === "hard") {
+    await query("UPDATE broadcast_messages SET status = 'failed' WHERE id = $1", [copy.id]);
+    return;
+  }
   await query(
-    `WITH copy AS (
-       UPDATE broadcast_messages SET status = CASE WHEN $2 = 'bounced' THEN 'failed' ELSE status END
-       WHERE provider_message_id = $1 RETURNING id)
-     INSERT INTO broadcast_message_events (message_id, kind, details)
-     SELECT id, $2, jsonb_build_object('reason', $3::text) FROM copy`,
-    [problem.messageId, kind, problem.reason],
+    `INSERT INTO broadcast_message_events (message_id, kind, details)
+     SELECT $1, 'opted-out', jsonb_build_object('reason', $2::text)
+     WHERE NOT EXISTS (SELECT 1 FROM broadcast_message_events WHERE message_id = $1 AND kind = 'opted-out')`,
+    [copy.id, problem.reason],
   );
 };
 

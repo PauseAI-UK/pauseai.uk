@@ -1,5 +1,14 @@
 import "server-only";
-import { channelOf, FIRST_PROVIDER, type Channel, type Provider, type PROVIDERS } from "@/lib/providers";
+import {
+  channelOf,
+  firstProvider,
+  isTextProvider,
+  wentAsOf,
+  type Channel,
+  type Provider,
+  type ProviderOf,
+  type PROVIDERS,
+} from "@/lib/providers";
 import { currentOrganisation } from "@/lib/server/organisation.server";
 import type { Purpose } from "@/lib/email/purposes";
 import { GMAIL_DAILY_LIMIT, gmailAccount } from "@/lib/email/gmail-accounts.server";
@@ -13,17 +22,22 @@ import { FIXTURE_KEYS } from "@/lib/server/fixtures/whatsapp";
 import { GMAIL_SEND_GAP_MS } from "@/lib/server/outside-services/gmail.server";
 import {
   businessNumber,
+  sendReaction,
   sendTemplate,
+  sendText,
   type BusinessNumber,
-  type TemplateSend,
   type WhatsAppKeys,
 } from "@/lib/server/outside-services/whatsapp.server";
 import { problem } from "@/lib/server/problems.server";
 import { broadcastProblems } from "./copy";
 import type { BroadcastSkipReason } from "./statuses";
 import { markUnreachable } from "./unreachable.server";
-import { recordWhatsAppStop } from "./whatsapp-stops.server";
+import { recordTextStop } from "./text-stops.server";
 import { textSent } from "./whatsapp-texts.server";
+import type { SendOf } from "@/lib/email/sends.server";
+import type { MailingRecipientValues } from "@/lib/mailings/doc";
+import { whatsAppCopies, whatsAppTest, type SendTemplate, type TextCopies } from "./whatsapp-broadcasts.server";
+import type { WrittenBroadcast } from "./written.server";
 
 // What each provider does (PROVIDERS, lib/providers.ts, says what each is):
 // whether it can send, how many and how fast, sending a broadcast's copy,
@@ -107,11 +121,12 @@ export async function textSenderNumber(): Promise<string | null> {
  * less those texted in the last day, as Meta doesn't say how many it has
  * used and nothing else sends from it; null for no limit.
  */
-async function textsLeftToday(dailyLimit: number | null): Promise<number | null> {
+async function textsLeftToday(provider: ProviderOf<"text">, dailyLimit: number | null): Promise<number | null> {
   if (dailyLimit === null) return null;
   const [{ n }] = await query<{ n: number }>(
     `SELECT count(DISTINCT c.address)::int AS n FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
-     WHERE m.provider = 'whatsapp' AND c.sent_at > now() - interval '1 day'`,
+     WHERE m.provider = $1 AND c.sent_at > now() - interval '1 day'`,
+    [provider],
   );
   return Math.max(0, dailyLimit - n);
 }
@@ -125,16 +140,14 @@ export async function skip(id: number, reason: BroadcastSkipReason): Promise<voi
 }
 
 /**
- * A copy failed, with an event saying so and why: what its provider said,
- * or that its send never finished; at `at`, when its provider said so, or
- * now.
+ * A copy failed, with an event on its newest send saying so and why: what
+ * its provider said, or that its send never finished; at `at`, when its
+ * provider said so, or now. A copy with no send logged, as its run stopped
+ * before it could log one, gets one, failed.
  */
 export async function fail(id: number, why: Record<string, unknown>, at?: Date): Promise<void> {
-  await query(
-    `WITH copy AS (UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1 RETURNING id)
-     INSERT INTO broadcast_message_events (message_id, kind, details, at) SELECT id, 'failed', $2, coalesce($3, now()) FROM copy`,
-    [id, JSON.stringify(why), at ?? null],
-  );
+  await query("UPDATE broadcast_messages SET status = 'failed', sending_since = NULL WHERE id = $1", [id]);
+  await saidOf(id, why, at ?? now());
 }
 
 /** How long WhatsApp asks a copy to wait when the person has had enough marketing messages lately. */
@@ -148,7 +161,7 @@ const HELD_HOURS = 24;
 async function holdCopy(copyId: number): Promise<void> {
   await query(
     `UPDATE broadcast_messages SET status = 'scheduled', sending_since = NULL, handed_at = NULL,
-       provider_message_id = NULL, sent_at = NULL, not_before = now() + make_interval(hours => $2)
+       sent_at = NULL, not_before = now() + make_interval(hours => $2)
      WHERE id = $1`,
     [copyId, HELD_HOURS],
   );
@@ -179,36 +192,66 @@ export type RefusedCopy = {
  * then, while its broadcast is sending; anything else fails it. What the
  * provider said of one it couldn't deliver, or failed, is in its history.
  */
-async function applyRefusal(copy: RefusedCopy, unsent: DidNotGo): Promise<void> {
-  switch (unsent.why) {
-    case "blocked":
-      return skip(copy.id, "blocked");
-    case "unreachable":
-      await markUnreachable(copy.address, copy.id);
-      await skip(copy.id, "not-on-whatsapp");
-      if (copy.said) await saidOf(copy.id, copy.said, copy.at);
-      return;
-    case "stopped":
-      await recordWhatsAppStop(copy.address, "refused", copy.ref, copy.at, copy.id);
-      return skip(copy.id, "unsubscribed");
-    case "held":
-      // Its broadcast has stopped trying: there's no later for it.
-      return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
-    // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
-    case "later":
-    case "refused":
-      return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
-  }
+const refusedBy =
+  (provider: Provider) =>
+  async (copy: RefusedCopy, unsent: DidNotGo): Promise<void> => {
+    switch (unsent.why) {
+      case "blocked":
+        return skip(copy.id, "blocked");
+      case "unreachable":
+        await markUnreachable(provider, copy.address, copy.id);
+        await skip(copy.id, "unreachable");
+        if (copy.said) await saidOf(copy.id, copy.said, copy.at);
+        return;
+      case "stopped":
+        // Only a text provider refuses a copy as the person stopped its texts, which is their stop.
+        if (isTextProvider(provider))
+          await recordTextStop(provider, copy.address, "refused", copy.ref, copy.at, copy.id);
+        return skip(copy.id, "unsubscribed");
+      case "held":
+        // Its broadcast has stopped trying: there's no later for it.
+        return copy.sending ? holdCopy(copy.id) : fail(copy.id, copy.said ?? {}, copy.at);
+      // A report that a copy taken has failed after all, as a send can't say "later" of one it took.
+      case "later":
+      case "refused":
+        return fail(copy.id, copy.said ?? { reason: unsent.detail }, copy.at);
+    }
+  };
+
+/**
+ * Keeps on a copy's newest send that it failed at `at`, with what its
+ * provider said of it, as it said it; on a send logged for it then, failed,
+ * if it has none.
+ */
+async function saidOf(id: number, said: Record<string, unknown>, at: Date): Promise<void> {
+  await query(
+    `WITH newest AS (
+       SELECT s.id FROM sends s WHERE s.broadcast_message_id = $1 ORDER BY s.at DESC, s.id DESC LIMIT 1
+     ), made AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, broadcast_message_id)
+       SELECT $3, 'broadcast', m.provider, ${wentAsOf("m.provider")}, c.address, 'failed', c.id
+       FROM broadcast_messages c JOIN mailings m ON m.id = c.mailing_id
+       WHERE c.id = $1 AND NOT EXISTS (SELECT 1 FROM newest)
+       RETURNING id
+     )
+     INSERT INTO send_events (send_id, kind, details, at)
+     SELECT id, 'failed', $2, $3 FROM (SELECT id FROM newest UNION ALL SELECT id FROM made) s`,
+    [id, JSON.stringify(said), at],
+  );
 }
 
-/** Keeps in a copy's history what its provider said of it at `at`, as it said it. */
-async function saidOf(id: number, said: Record<string, unknown>, at: Date): Promise<void> {
-  await query("INSERT INTO broadcast_message_events (message_id, kind, details, at) VALUES ($1, 'failed', $2, $3)", [
-    id,
-    JSON.stringify(said),
-    at,
-  ]);
-}
+/**
+ * Sends a WhatsApp template, filled in, to `to`, as copy `copyId`, or none
+ * for a test; later, having asked WhatsApp nothing, where it didn't answer
+ * for our number just now (reported), as it may next time.
+ */
+export const sendWhatsAppTemplate: SendTemplate = async (to, template, purpose, copyId) => {
+  const backend = await textBackend();
+  if (!backend) return { sent: false, why: "later", fixNeeded: false, detail: "WhatsApp didn't answer" };
+  const of = copyId === null ? null : ({ kind: "copy", id: copyId } as const);
+  const text = { purpose, from: backend.number.number, to, of };
+  return (await textSent(text, () => sendTemplate(backend.keys, backend.number.id, to, template))).result;
+};
 
 /** What every provider does. */
 type ProviderBase = {
@@ -231,10 +274,27 @@ type ProviderBase = {
 /** A provider of email: it sends a message made for the person. */
 export type EmailProvider = ProviderBase & { send: SendMessage };
 
-/** A provider of texts: it sends a template, filled in for the person, to their number. */
+/**
+ * A provider of texts: it gets a broadcast's texts ready to send, or says they aren't, as a
+ * WhatsApp template not approved; sends a test of a
+ * written broadcast, with the fields of the person it's for, or nothing
+ * where it can't; says our number its texts go from, if it can be had now;
+ * sends words of our own, as `of`, for `purpose`, saying with what became
+ * of them the provider's code for a refusal; and puts an emoji on a
+ * text of theirs, by its ID, or takes ours away with none, where it takes
+ * emoji at all. Each send answers undefined where it can't send now,
+ * having asked it nothing. Every send is kept in the send log (textSent).
+ */
 export type TextProvider = ProviderBase & {
-  send(to: string, template: TemplateSend, purpose: Purpose): Promise<ChannelResult>;
+  copies(broadcastId: number): Promise<TextCopies | "not-ready">;
+  test(broadcast: WrittenBroadcast, values: MailingRecipientValues, to: string): Promise<ChannelResult | undefined>;
+  ourNumber(): Promise<string | null>;
+  sendWords(to: string, words: string, purpose: Purpose, of: SendOf): Promise<WordsSent | undefined>;
+  react: ((to: string, messageId: string, emoji: string, of: SendOf) => Promise<ChannelResult | undefined>) | null;
 };
+
+/** What became of words of our own sent as a text, and the provider's code for a refusal. */
+export type WordsSent = { result: ChannelResult; code: number | null };
 
 /** What a provider on each channel does. */
 type ProviderOn = { email: EmailProvider; text: TextProvider };
@@ -257,7 +317,7 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     // netlify/functions/run-job-background), about 16,000 an hour in all.
     gapMs: 180,
     unsuppress: unsuppressAtPostmark,
-    applyRefusal,
+    applyRefusal: refusedBy("postmark"),
     send: sendByPostmarkBroadcast,
   },
   gmail: {
@@ -268,26 +328,42 @@ export const COPY_PROVIDERS: { [P in Provider]: ProviderOn[(typeof PROVIDERS)[P]
     gapMs: GMAIL_SEND_GAP_MS,
     // A Gmail keeps no list of its own: its bounces are read from the mailbox, and blocked here alone.
     unsuppress: null,
-    applyRefusal,
+    applyRefusal: refusedBy("gmail"),
     send: sendByGmail,
   },
   whatsapp: {
     sendsHere: async () => Boolean(await whatsAppKeys()),
     ready: async () => Boolean(await textBackend()),
     dailyLimit: async () => (await textBackend())?.number.dailyLimit ?? null,
-    remainingToday: async () => textsLeftToday((await textBackend())?.number.dailyLimit ?? null),
+    remainingToday: async () => textsLeftToday("whatsapp", (await textBackend())?.number.dailyLimit ?? null),
     gapMs: 0,
-    // A number not on WhatsApp is kept here (whatsapp_unreachable), and WhatsApp has no list to lift it from.
+    // A number not on WhatsApp is kept here (unreachable_numbers), and WhatsApp has no list to lift it from.
     unsuppress: null,
-    applyRefusal,
-    send: async (to, template, purpose) => {
+    applyRefusal: refusedBy("whatsapp"),
+    copies: (broadcastId) => whatsAppCopies(broadcastId, sendWhatsAppTemplate),
+    test: (broadcast, values, to) =>
+      whatsAppTest(broadcast, values, to, async () => Boolean(await textBackend()), sendWhatsAppTemplate),
+    ourNumber: textSenderNumber,
+    sendWords: async (to, words, purpose, of) => {
       const backend = await textBackend();
-      // Nothing was asked of WhatsApp, which didn't answer for our number just now (reported): it may next time.
-      if (!backend) return { sent: false, why: "later", fixNeeded: false, detail: "WhatsApp didn't answer" };
-      return textSent(purpose, () => sendTemplate(backend.keys, backend.number.id, to, template));
+      if (!backend) return undefined;
+      const text = { purpose, from: backend.number.number, to, of };
+      const { result, code } = await textSent(text, () => sendText(backend.keys, backend.number.id, to, words));
+      return { result, code };
+    },
+    react: async (to, messageId, emoji, of) => {
+      const backend = await textBackend();
+      if (!backend) return undefined;
+      const text = { purpose: "broadcast-answer", from: backend.number.number, to, of } as const;
+      return (await textSent(text, () => sendReaction(backend.keys, backend.number.id, to, messageId, emoji))).result;
     },
   },
 };
+
+/** What text provider `provider` does (COPY_PROVIDERS). */
+export function textsBy(provider: ProviderOf<"text">): TextProvider {
+  return COPY_PROVIDERS[provider] as TextProvider;
+}
 
 /**
  * What `provider` does, as the kind its channel has, handed to the one of
@@ -309,9 +385,19 @@ export function providerSends(provider: Provider): Promise<boolean> {
   return COPY_PROVIDERS[provider].sendsHere();
 }
 
-/** Whether a broadcast on `channel` can be sent for the organisation in hand: by what a new one on it goes by. */
-export function channelSends(channel: Channel): Promise<boolean> {
-  return providerSends(FIRST_PROVIDER[channel]);
+/**
+ * What a new broadcast on `channel` goes by for the organisation in hand
+ * (firstProvider), if it can be sent by it here; null if not, as for a
+ * text where the organisation sends none.
+ */
+export async function sendingProvider(channel: Channel): Promise<Provider | null> {
+  const provider = firstProvider(await currentOrganisation(), channel);
+  return provider !== null && (await providerSends(provider)) ? provider : null;
+}
+
+/** Whether a broadcast on `channel` can be sent for the organisation in hand (sendingProvider). */
+export async function channelSends(channel: Channel): Promise<boolean> {
+  return (await sendingProvider(channel)) !== null;
 }
 
 /** When a refusal came, for a copy refused at its send. */

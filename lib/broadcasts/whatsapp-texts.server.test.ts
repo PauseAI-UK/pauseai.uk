@@ -3,7 +3,19 @@ import { broadcastProblems } from "./copy";
 import type { MailingDoc } from "@/lib/mailings/doc";
 import { EVENT_WORDS } from "@/tests/broadcast-fixtures";
 import { filledTemplate, paramName, templateText } from "./whatsapp-template";
-import { metaName, templateParams, textResult, textSent } from "./whatsapp-texts.server";
+import { metaName, templateParams, textResult, textSent, type TextToSend } from "./whatsapp-texts.server";
+import { keepTextSend } from "@/lib/email/sends.server";
+
+// The send log is the database's; here only what's handed to it.
+vi.mock("@/lib/email/sends.server", () => ({ keepTextSend: vi.fn(async () => 7) }));
+
+/** A text of `purpose` from our number to Jane's, with no message of ours kept. */
+const text = (purpose: TextToSend["purpose"]): TextToSend => ({
+  purpose,
+  from: "+447700900000",
+  to: "+447700900123",
+  of: null,
+});
 
 /** Words with both fields, each twice. */
 const BOTH: MailingDoc = {
@@ -68,25 +80,32 @@ it("keeps what WhatsApp said of a send", () => {
   expect(refused(null)).toEqual({ sent: false, why: "refused", detail: "No" });
 });
 
-it("says a text whose send threw may have gone, as WhatsApp may have taken it, and reports it", async () => {
+it("says a text whose send threw may have gone, as WhatsApp may have taken it, reports it, and logs each send", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(await textSent("broadcast-answer", async () => ({ sent: true, id: "wamid.1" }))).toEqual({
-    sent: true,
-    id: "wamid.1",
+  expect(await textSent(text("broadcast-answer"), async () => ({ sent: true, id: "wamid.1" }))).toEqual({
+    result: { sent: true, id: "wamid.1" },
+    code: null,
+    sendId: 7,
   });
-  expect(await textSent("broadcast-answer", () => Promise.reject(new Error("socket hang up")))).toEqual({
-    sent: false,
-    why: "may-have-gone",
+  expect(await textSent(text("broadcast-answer"), () => Promise.reject(new Error("socket hang up")))).toEqual({
+    result: { sent: false, why: "may-have-gone" },
+    code: null,
+    sendId: 7,
   });
+  expect(
+    await textSent(text("broadcast-answer"), async () => ({ sent: false, code: 131026, reason: "Undeliverable" })),
+  ).toEqual({ result: { sent: false, why: "unreachable" }, code: 131026, sendId: 7 });
   expect(error.mock.calls).toEqual([
     [broadcastProblems.textNotSent({ purpose: "broadcast-answer" }).what, "socket hang up"],
   ]);
+  // Sent with WhatsApp's ID for it; failed, as it may not have gone or was refused, with none.
+  expect(vi.mocked(keepTextSend).mock.calls.map(([send]) => send.messageId)).toEqual(["wamid.1", null, null]);
   error.mockRestore();
 });
 
 it("reports a text whose send threw as WhatsApp's failure, not an email's", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
-  await textSent("broadcast", () => Promise.reject(new Error("socket hang up")));
+  await textSent(text("broadcast"), () => Promise.reject(new Error("socket hang up")));
   const [[said]] = error.mock.calls as [string][];
   expect(said).toMatch(/WhatsApp/);
   expect(said).not.toMatch(/email/i);

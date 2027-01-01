@@ -90,8 +90,9 @@ export async function cannotSend(count: number): Promise<QueueReason | undefined
 /** The Message-ID a letter's email of `purpose` went with, if it went. */
 export async function sentMessageId(letterId: number, purpose: Purpose): Promise<string | undefined> {
   const [row] = await query<{ id: string }>(
-    `SELECT rfc_message_id AS id FROM email_sends
-     WHERE letter_id = $1 AND purpose = $2 AND outcome = 'sent' AND rfc_message_id IS NOT NULL ORDER BY id DESC LIMIT 1`,
+    `SELECT e.rfc_message_id AS id FROM sends s JOIN email_sends e ON e.send_id = s.id
+     WHERE s.letter_id = $1 AND s.purpose = $2 AND s.outcome = 'sent' AND e.rfc_message_id IS NOT NULL
+     ORDER BY s.id DESC LIMIT 1`,
     [letterId, purpose],
   );
   return row?.id;

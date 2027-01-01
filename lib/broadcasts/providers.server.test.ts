@@ -3,7 +3,7 @@ import { inOrganisation } from "@/lib/server/organisation.server";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/tests/fixtures/msw";
-import { addFollower } from "@/tests/broadcast-fixtures";
+import { addFollower, copyEvents } from "@/tests/broadcast-fixtures";
 import { sql } from "@/tests/build";
 import { addRow, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
@@ -21,6 +21,8 @@ import {
   textSenderNumber,
   whatsAppKeys,
   forgetNumbers,
+  sendWhatsAppTemplate,
+  textsBy,
 } from "./providers.server";
 
 // Each test sets Meta's answers its own way, so none sees our number as another's Meta said it.
@@ -132,14 +134,16 @@ it("lifts a block only at Postmark, which keeps its own list", () => {
 it("says a text can't go for now, asking nothing of WhatsApp, while it hasn't said our number", async () => {
   vi.stubEnv("DATA_FIXTURES", "");
   vi.stubEnv("WHATSAPP_TOKEN", "");
-  expect(await COPY_PROVIDERS.whatsapp.send("+447700900123", { name: "march_day_1", params: [] }, "broadcast")).toEqual(
-    {
-      sent: false,
-      why: "later",
-      fixNeeded: false,
-      detail: "WhatsApp didn't answer",
-    },
-  );
+  expect(await sendWhatsAppTemplate("+447700900123", { name: "march_day_1", params: [] }, "broadcast", 1)).toEqual({
+    sent: false,
+    why: "later",
+    fixNeeded: false,
+    detail: "WhatsApp didn't answer",
+  });
+  // Nor words of our own, or an emoji.
+  const whatsapp = textsBy("whatsapp");
+  expect(await whatsapp.sendWords("+447700900123", "Hello", "broadcast-answer", null)).toBeUndefined();
+  expect(await whatsapp.react!("+447700900123", "wamid.theirs", "👍", null)).toBeUndefined();
 });
 
 describeWithDatabase("what each provider can send", () => {
@@ -216,10 +220,7 @@ describeWithDatabase("a refusal of a copy", () => {
       "SELECT status, skip_reason AS skip, not_before IS NOT NULL AS held FROM broadcast_messages WHERE id = $1",
       [id],
     );
-    const events = await query<{ kind: string; details: object; at: Date }>(
-      "SELECT kind, details, at FROM broadcast_message_events WHERE message_id = $1 ORDER BY id",
-      [id],
-    );
+    const events = await copyEvents(id);
     // Each when its provider said it.
     expect(events.map((event) => event.at)).toEqual(events.map(() => at));
     return { ...row, events: events.map((event) => [event.kind, event.details]) };
@@ -229,7 +230,7 @@ describeWithDatabase("a refusal of a copy", () => {
     expect(await refused({ why: "blocked" })).toEqual({ status: "skipped", skip: "blocked", held: false, events: [] });
     expect(await refused({ why: "unreachable" })).toMatchObject({
       status: "skipped",
-      skip: "not-on-whatsapp",
+      skip: "unreachable",
       events: [],
     });
     // What WhatsApp said, where it says, is in its history.
@@ -238,11 +239,23 @@ describeWithDatabase("a refusal of a copy", () => {
       status: "skipped",
       events: [["failed", undeliverable]],
     });
-    expect(await query("SELECT count(*)::int AS n FROM whatsapp_unreachable")).toEqual([{ n: 1 }]);
+    expect(await query("SELECT count(*)::int AS n FROM unreachable_numbers")).toEqual([{ n: 1 }]);
     expect(await refused({ why: "stopped" })).toMatchObject({ status: "skipped", skip: "unsubscribed" });
     expect(await query("SELECT source_ref AS ref FROM opt_outs WHERE address = '+447700900123'")).toEqual([
       { ref: "refused wamid.1 all" },
     ]);
+  });
+
+  it("skips an email refused as stopped, keeping no stop of texts", async () => {
+    const id = await copy();
+    await COPY_PROVIDERS.postmark.applyRefusal(
+      { id, address: "+447700900123", sending: true, at: new Date(), ref: "pm-1", said: null },
+      { why: "stopped" },
+    );
+    expect(await query("SELECT skip_reason AS skip FROM broadcast_messages WHERE id = $1", [id])).toEqual([
+      { skip: "unsubscribed" },
+    ]);
+    expect(await query("SELECT count(*)::int AS n FROM opt_outs WHERE address = '+447700900123'")).toEqual([{ n: 0 }]);
   });
 
   it("holds one a day while its broadcast is sending, and fails it once it isn't", async () => {

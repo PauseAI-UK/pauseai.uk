@@ -31,27 +31,27 @@ describeWithDatabase("numbers WhatsApp can't reach", () => {
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: NUMBER });
     const first = await copyTo(supporter, "First", "2026-10-01T10:00:00Z");
     const second = await copyTo(supporter, "Second", "2026-10-08T10:00:00Z");
-    await markUnreachable(NUMBER, first.id);
-    await markUnreachable(NUMBER, second.id);
-    expect(await query("SELECT number, message_id::int AS copy FROM whatsapp_unreachable")).toEqual([
+    await markUnreachable("whatsapp", NUMBER, first.id);
+    await markUnreachable("whatsapp", NUMBER, second.id);
+    expect(await query("SELECT number, message_id::int AS copy FROM unreachable_numbers")).toEqual([
       { number: NUMBER, copy: second.id },
     ]);
-    expect(await unreachable([NUMBER, "+447700900002"])).toEqual(new Set([NUMBER]));
+    expect(await unreachable("whatsapp", [NUMBER, "+447700900002"])).toEqual(new Set([NUMBER]));
     // Just short of two months on, it still stops texts; just past, the next text tries it again.
-    await query("UPDATE whatsapp_unreachable SET at = now() - interval '2 months' + interval '1 minute'");
-    expect(await unreachable([NUMBER])).toEqual(new Set([NUMBER]));
-    await query("UPDATE whatsapp_unreachable SET at = now() - interval '2 months' - interval '1 minute'");
-    expect(await unreachable([NUMBER])).toEqual(new Set());
+    await query("UPDATE unreachable_numbers SET at = now() - interval '2 months' + interval '1 minute'");
+    expect(await unreachable("whatsapp", [NUMBER])).toEqual(new Set([NUMBER]));
+    await query("UPDATE unreachable_numbers SET at = now() - interval '2 months' - interval '1 minute'");
+    expect(await unreachable("whatsapp", [NUMBER])).toEqual(new Set());
   });
 
   it("lists a mark: when, when texts try it again, the copy refused, whose number it is, and how many were skipped", async () => {
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: NUMBER });
-    const refused = await copyTo(supporter, "Refused", "2026-10-01T10:00:00Z", "skipped", "not-on-whatsapp");
-    const skipped = await copyTo(supporter, "Skipped", "2026-10-08T10:00:00Z", "skipped", "not-on-whatsapp");
+    const refused = await copyTo(supporter, "Refused", "2026-10-01T10:00:00Z", "skipped", "unreachable");
+    const skipped = await copyTo(supporter, "Skipped", "2026-10-08T10:00:00Z", "skipped", "unreachable");
     // Skipped for another reason, so not counted.
     await copyTo(supporter, "Opted out", "2026-10-09T10:00:00Z", "skipped", "unsubscribed");
-    await markUnreachable(NUMBER, refused.id);
-    await query("UPDATE whatsapp_unreachable SET at = '2026-10-01T10:05:00Z'");
+    await markUnreachable("whatsapp", NUMBER, refused.id);
+    await query("UPDATE unreachable_numbers SET at = '2026-10-01T10:05:00Z'");
     expect(await numberBlocks([NUMBER, "+447700900002"])).toEqual([
       {
         number: NUMBER,
@@ -76,9 +76,9 @@ describeWithDatabase("numbers WhatsApp can't reach", () => {
   it("lists a mark whose copy has gone, every skip counted, and whose it is from the copies", async () => {
     // Jane's own record has no number: it's the copy to it that says it's hers.
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane");
-    const refused = await copyTo(supporter, "Refused", "2026-10-01T10:00:00Z", "skipped", "not-on-whatsapp");
-    await markUnreachable(NUMBER, refused.id);
-    await query("UPDATE whatsapp_unreachable SET message_id = NULL");
+    const refused = await copyTo(supporter, "Refused", "2026-10-01T10:00:00Z", "skipped", "unreachable");
+    await markUnreachable("whatsapp", NUMBER, refused.id);
+    await query("UPDATE unreachable_numbers SET message_id = NULL");
     const [block] = await numberBlocks([NUMBER]);
     expect(block).toMatchObject({ copy: null, supporters: [{ id: supporter, name: "Jane" }], refused: 1 });
     // With its copy gone, there's no refusal to list.
@@ -88,11 +88,11 @@ describeWithDatabase("numbers WhatsApp can't reach", () => {
   it("forgets a mark with a note of why, logged; not without one, nor a number with none", async () => {
     const supporter = await addFollower("usr-1", "jane@example.com", "Jane", { phone: NUMBER });
     const refused = await copyTo(supporter, "Refused", "2026-10-01T10:00:00Z");
-    await markUnreachable(NUMBER, refused.id);
+    await markUnreachable("whatsapp", NUMBER, refused.id);
     expect(await forgetUnreachable(NUMBER, "jo@pauseai.uk", " ")).toBe(false);
     expect(await forgetUnreachable(NUMBER, "jo@pauseai.uk", "She's on WhatsApp now")).toBe(true);
     expect(await forgetUnreachable(NUMBER, "jo@pauseai.uk", "Again")).toBe(false);
-    expect(await query("SELECT number FROM whatsapp_unreachable")).toEqual([]);
+    expect(await query("SELECT number FROM unreachable_numbers")).toEqual([]);
     expect(await query("SELECT actor, action, details FROM audit_log WHERE action = 'unblock address'")).toEqual([
       {
         actor: "jo@pauseai.uk",

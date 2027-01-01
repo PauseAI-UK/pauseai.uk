@@ -19,16 +19,19 @@ type Stands = Record<
 /**
  * An outside service's card: its name, as its title; what the site uses
  * its keys for, under the title, with the job that does linked where one
- * does (`job`); where to go on the service to get its keys, in the bubble
- * the "i" beside a key's name opens, with a link there (`list`); and how it
- * stands.
+ * does (`job`); and how it stands.
  */
 type OutsideWords = {
   name: string;
   usedBy: string;
-  find: string;
   stands: Stands;
 };
+
+/** Where Luma's keys are, both of them. */
+const LUMA_FOUND = "On Luma, open [your calendars](list), choose this organisation's, then Settings, then Developer.";
+
+/** Where Postmark's keys are, both of them. */
+const POSTMARK_FOUND = "On Postmark, open [your servers](list), and choose this organisation's.";
 
 export const keysCopy = {
   title: "Keys",
@@ -38,7 +41,6 @@ export const keysCopy = {
       name: "Luma",
       usedBy:
         "Imports our events, their guests and our calendar's subscribers in the [Luma import](job), and registers people who sign up on the site for events.",
-      find: "On Luma, open [your calendars](list), choose this organisation's, then Settings, then Developer.",
       stands: {
         works: "Connected to the calendar {named}",
         allSet: "Connected to the calendar {named}, and its webhook is set up",
@@ -53,7 +55,6 @@ export const keysCopy = {
       name: "Postmark",
       // Postmark sends every email, so no one job uses it, and there's no link.
       usedBy: "Sends our bulk and transactional emails.",
-      find: "On Postmark, open [your servers](list), and choose this organisation's.",
       stands: {
         works: "Connected to the server {named}",
         allSet: "Connected to the server {named}, and its streams and webhooks are set up",
@@ -64,26 +65,49 @@ export const keysCopy = {
         other: "Postmark couldn't be reached to check the token",
       },
     },
+    whatsapp: {
+      name: "WhatsApp",
+      // WhatsApp sends every text, so no one job uses it, and there's no link.
+      usedBy: "Sends our text broadcasts and waiting room messages.",
+      stands: {
+        works: "Connected to the number {named}",
+        // Never shown, as nothing is set up on WhatsApp's side for the site to check.
+        allSet: "Connected to the number {named}",
+        none: "No access token or account ID yet, so nothing can be texted",
+        unauthorised: "WhatsApp refuses this token",
+        "rate-limited": "WhatsApp is too busy to say whether the token works. Try again in a minute",
+        unreadable: "WhatsApp answered, but the site couldn't understand the response",
+        other: "WhatsApp couldn't be reached to check the token",
+      },
+    },
   } satisfies Record<OutsideWithKeys, OutsideWords>,
   /**
-   * How to get each key, in the bubble the "i" beside its name opens, after
-   * where to go on its service: what to do there, a step each. What the
+   * How to get each key, in the bubble the "i" beside its name opens: where
+   * to go on its service, with a link there (`list`), then what to do there,
+   * a step each. What the
    * service's screen says is in **bold**, and what to type in `backticks`
    * (components/ui/Marked.tsx).
    */
   help: {
     keys: {
-      luma: { name: "How to get Luma's API key", steps: ["Under **API keys**, add a key, and set it here."] },
+      luma: {
+        name: "How to get Luma's API key",
+        find: LUMA_FOUND,
+        steps: ["Under **API keys**, add a key, and set it here."],
+      },
       "luma-webhook": {
         name: "How Luma's webhook is set up",
+        find: LUMA_FOUND,
         steps: ["Under **Webhooks** you'll be able to see the webhook that **Set up webhook** made."],
       },
       postmark: {
         name: "How to get Postmark's Server API token",
+        find: POSTMARK_FOUND,
         steps: ["Under **API Tokens**, copy the **Server API token**, and set it here."],
       },
       "postmark-webhook": {
         name: "How to set up Postmark's webhooks",
+        find: POSTMARK_FOUND,
         steps: [
           "Open the transactional stream, then **Webhooks**, and add a webhook with the copied URL.",
           "Under **Basic auth credentials**, give `postmark` as the username, then the copied password.",
@@ -91,7 +115,21 @@ export const keysCopy = {
           "Do the same in the broadcast stream, ticking **Delivery** as well.",
         ],
       },
-    } satisfies Record<KeyService, { name: string; steps: readonly [string, ...string[]] }>,
+      whatsapp: {
+        name: "How to get WhatsApp's access token",
+        find: "On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
+        steps: [
+          "Under **Users**, open **System users**, and choose this organisation's.",
+          "Make sure its **Assigned assets** include the app, with **Manage app**, and both this organisation's WhatsApp account and its Messaging account.",
+          "Press **Generate token**, choose the app, set the expiry to **Never**, tick **business_management**, **whatsapp_business_management** and **whatsapp_business_messaging**, and set the token here. Meta shows a token only once.",
+        ],
+      },
+      "whatsapp-account": {
+        name: "How to get WhatsApp's account ID",
+        find: "On Meta, open [Business settings](list), and choose this organisation's business portfolio.",
+        steps: ["Under **Accounts**, open **Messaging accounts**, choose this organisation's, and set its ID here."],
+      },
+    } satisfies Record<KeyService, { name: string; find: string; steps: readonly [string, ...string[]] }>,
     // On a webhook's key's row, beside its other button: the address the webhook sends to.
     copyAddress: "Copy webhook URL",
     // In place of Set key, on the row of a key the site made, to give the service.
@@ -109,6 +147,8 @@ export const keysCopy = {
     "luma-webhook": "Webhook secret",
     postmark: "Server API token",
     "postmark-webhook": "Webhook password",
+    whatsapp: "Access token",
+    "whatsapp-account": "Account ID",
   } satisfies Record<KeyService, string>,
   /** Where a key comes from, under its name. */
   source: {

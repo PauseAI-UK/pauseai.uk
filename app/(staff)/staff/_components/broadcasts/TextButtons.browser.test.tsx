@@ -24,7 +24,7 @@ const kinds = () => [...document.querySelectorAll("tbody tr")].map((row) => row.
 describe("TextButtons", () => {
   it("has none at first, no table, only + Reply button and + Link button", async () => {
     const onChange = vi.fn();
-    await render(<TextButtons buttons={[]} onChange={onChange} />);
+    await render(<TextButtons buttons={[]} onChange={onChange} offered />);
     expect(page.getByRole("table").query()).toBeNull();
     expect(page.getByText(copy.heading).query()).toBeNull();
     await addReply().click();
@@ -34,7 +34,7 @@ describe("TextButtons", () => {
   });
 
   it("puts each button in a row of a table under its heading, with no column headings: its kind, its words, a link's address, and Remove", async () => {
-    await render(<TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} />);
+    await render(<TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} offered />);
     await expect.element(page.getByRole("table", { name: copy.heading })).toBeVisible();
     // No column headings: each box says what goes in it.
     expect(page.getByRole("columnheader").all()).toHaveLength(0);
@@ -50,7 +50,7 @@ describe("TextButtons", () => {
 
   it("changes a button's words, as long as WhatsApp takes, and removes one, keeping the rest", async () => {
     const onChange = vi.fn();
-    await render(<TextButtons buttons={replies("Yes", "No")} onChange={onChange} />);
+    await render(<TextButtons buttons={replies("Yes", "No")} onChange={onChange} offered />);
     await expect.element(boxes().nth(1)).toHaveAttribute("maxlength", String(MOST_BUTTON_CHARACTERS));
     await boxes().nth(1).fill("Maybe");
     expect(onChange).toHaveBeenLastCalledWith(replies("Yes", "Maybe"));
@@ -60,7 +60,7 @@ describe("TextButtons", () => {
 
   it("changes a link button's words and address, keeping each", async () => {
     const onChange = vi.fn();
-    await render(<TextButtons buttons={[link("Details")]} onChange={onChange} />);
+    await render(<TextButtons buttons={[link("Details")]} onChange={onChange} offered />);
     await addresses().fill("https://pauseai.uk/join");
     expect(onChange).toHaveBeenLastCalledWith([link("Details", "https://pauseai.uk/join")]);
     await boxes().fill("Join");
@@ -69,37 +69,37 @@ describe("TextButtons", () => {
 
   it("adds only reply buttons once there's a reply, three at most", async () => {
     const onChange = vi.fn();
-    const { rerender } = await render(<TextButtons buttons={replies("Yes")} onChange={onChange} />);
+    const { rerender } = await render(<TextButtons buttons={replies("Yes")} onChange={onChange} offered />);
     expect(addLink().query()).toBeNull();
     await addReply().click();
     expect(onChange).toHaveBeenLastCalledWith([...replies("Yes"), { text: "" }]);
     const most = Array.from({ length: MOST_TEXT_BUTTONS }, (_, i) => `Button ${i + 1}`);
-    await rerender(<TextButtons buttons={replies(...most)} onChange={onChange} />);
+    await rerender(<TextButtons buttons={replies(...most)} onChange={onChange} offered />);
     await expect.element(addReply()).toBeDisabled();
     expect(addLink().query()).toBeNull();
   });
 
   it("adds only link buttons once there's a link, two at most", async () => {
     const onChange = vi.fn();
-    const { rerender } = await render(<TextButtons buttons={[link("Details")]} onChange={onChange} />);
+    const { rerender } = await render(<TextButtons buttons={[link("Details")]} onChange={onChange} offered />);
     expect(addReply().query()).toBeNull();
     await addLink().click();
     expect(onChange).toHaveBeenLastCalledWith([link("Details"), { text: "", url: "" }]);
     const links = Array.from({ length: MOST_LINK_BUTTONS }, (_, i) => link(`Link ${i + 1}`));
-    await rerender(<TextButtons buttons={links} onChange={onChange} />);
+    await rerender(<TextButtons buttons={links} onChange={onChange} offered />);
     await expect.element(addLink()).toBeDisabled();
     expect(addReply().query()).toBeNull();
   });
 
   it("adds neither kind to reply and link buttons together, which WhatsApp won't send", async () => {
-    await render(<TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} />);
+    await render(<TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} offered />);
     expect(addReply().query()).toBeNull();
     expect(addLink().query()).toBeNull();
   });
 
   it("shows a chosen template's buttons as they are, and nothing at all for none", async () => {
     const { rerender, container } = await render(
-      <TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} fixed />,
+      <TextButtons buttons={[...replies("Yes"), link("Details")]} onChange={() => {}} offered fixed />,
     );
     await expect.element(boxes().first()).toBeDisabled();
     await expect.element(boxes().first()).toHaveValue("Yes");
@@ -107,7 +107,12 @@ describe("TextButtons", () => {
     expect(addReply().query()).toBeNull();
     expect(addLink().query()).toBeNull();
     expect(page.getByRole("button", { name: copy.remove }).query()).toBeNull();
-    await rerender(<TextButtons buttons={[]} onChange={() => {}} fixed />);
+    await rerender(<TextButtons buttons={[]} onChange={() => {}} offered fixed />);
+    expect(container.textContent).toBe("");
+  });
+
+  it("shows nothing at all where its provider has no buttons", async () => {
+    const { container } = await render(<TextButtons buttons={replies("Yes")} onChange={() => {}} offered={false} />);
     expect(container.textContent).toBe("");
   });
 });

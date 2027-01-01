@@ -20,7 +20,7 @@ import { oversightCopy } from "@/lib/oversight/copy";
 const PATH = SENT_EMAILS_LIST.path;
 const copy = oversightCopy.sentEmails;
 
-/** Someone an email is to or from: their name, linked if it can be, over their address; or the address alone. */
+/** Someone a message is to or from: their name, linked if it can be, over their address or number; or that alone. */
 function Person({ person, address }: { person: SentPerson | null; address: string | null }) {
   if (!person?.name) return <>{address}</>;
   return (
@@ -42,7 +42,7 @@ const SUBJECT_LENGTH = 40;
 /** A subject no longer than this is shown whole: cutting it would hide a word or two, and save no line. */
 const SUBJECT_WHOLE = 55;
 
-/** An email's subject, a long one cut short at a word, to unfold (ui/Shortened). */
+/** An email's subject, a long one cut short at a word, to unfold (ui/Shortened); none for a text. */
 function Subject({ subject }: { subject: string | null }) {
   if (subject === null || subject.length <= SUBJECT_WHOLE) return subject;
   return <Shortened short={cutAtWord(subject, SUBJECT_LENGTH)!} whole={subject} />;
@@ -67,7 +67,7 @@ const columns: (ListColumn<SentEmail> & { key: SentEmailSort | "links" })[] = [
   },
   { key: "to", label: copy.columns.to, cell: (e) => <Person person={e.to} address={e.address} /> },
   { key: "from", label: copy.columns.from, cell: (e) => <Person person={e.from} address={e.fromAddress} /> },
-  { key: "backend", label: copy.columns.backend, short: true, cell: (e) => copy.backends[e.backend] },
+  { key: "provider", label: copy.columns.provider, short: true, cell: (e) => copy.providers[e.provider] },
   { key: "subject", label: copy.columns.subject, words: "line", cell: (e) => <Subject subject={e.subject} /> },
   { key: "outcome", label: copy.columns.outcome, short: true, cell: (e) => <Outcome outcome={e.outcome} /> },
   {
@@ -97,9 +97,9 @@ const columns: (ListColumn<SentEmail> & { key: SentEmailSort | "links" })[] = [
 ];
 
 /**
- * The send log, for admins: its heading; a search and filters; then a row for each email, each
+ * The send log, for admins: its heading; a search and filters; then a row for each email or text, each
  * column but its links a sort, newest first unless another is chosen.
- * A row never shows the email's text.
+ * A row never shows the message's words.
  */
 export default function SentEmails({
   emails,

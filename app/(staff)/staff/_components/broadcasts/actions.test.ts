@@ -333,7 +333,7 @@ describeWithDatabase("the broadcast pages' Server Actions", () => {
         HttpResponse.json({ messages: [{ id: "wamid.reaction" }] }),
       ),
     );
-    const reply = await replyTo(await draft(), true);
+    const reply = await replyTo(await draft(TEXT), true);
     expect(await reactToReplyNow(reply + 1, "👍")).toEqual(GONE);
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(await reactToReplyNow(reply, "👍")).toEqual({ ok: true });

@@ -54,8 +54,8 @@ email address, relay the replies both ways (telling the MP's office when the
 sender's address stops working), and show staff what happened. The first line
 of their address is also filled in for them when a later link to write to
 their MP opens a campaign's form (Supporters, below). The send log
-(`email_sends`) keeps each email's subject and From address, for the list of
-sent emails only admins see.
+(`sends`, and `email_sends` for what only an email has) keeps each email's
+subject and From address, for the list of sent messages only admins see.
 
 **Condition:**
 
@@ -64,8 +64,9 @@ sent emails only admins see.
 - Article 9(2)(d) for the political opinion the letter shows (below).
 
 **Where:** `letters`, `letters_from_supporters` (`draft`, `letter`),
-`proxies`, `form_entries`, `letter_events`, `letter_relays`, `email_sends`,
-`letter_replies` (each message in Netlify Blobs); the letters inbox in Gmail.
+`proxies`, `form_entries`, `letter_events`, `letter_relays`, `sends`,
+`email_sends`, `letter_replies` (each message in Netlify Blobs); the letters
+inbox in Gmail.
 
 **Kept:** Until erased on request; the nightly backup archives the kept
 messages in R2 for 30 days. A letter's row in the send log stays after
@@ -93,7 +94,7 @@ letter; they're copied once from Airtable's "Web form emails" and the policy
 team's mailbox.
 
 **Where:** `letters_from_supporters` (with `airtable_id`, `letter`, `draft`,
-`own_words`), `form_entries` (`web-form`), `letters`, `email_sends`,
+`own_words`), `form_entries` (`web-form`), `letters`, `sends`, `email_sends`,
 `letter_events`, `letter_replies` (each message in Netlify Blobs).
 
 **Kept:** Until erased on request, like any letter. The record stays in
@@ -463,13 +464,14 @@ by `contact_permission()` and CiviCRM's `checkSuppression` just before each
 copy goes.
 
 **Where:** `mailings`, `broadcast_messages`, `broadcast_message_events`,
-`whatsapp_templates`, `whatsapp_template_variants`, `broadcast_headers`,
-`text_pictures`, `whatsapp_unreachable`.
+`sends`, `send_events`, `whatsapp_templates`, `whatsapp_template_variants`,
+`broadcast_headers`, `text_pictures`, `unreachable_numbers`.
 
 **Kept:** Kept with the rest of the history. Erasure deletes the copy's
 address, name, place and values, keeping that one was sent, so the broadcast's
-counts stay true, and the send log's rows of each copy; a copy not yet sent is
-skipped. Erasure deletes that a number of theirs isn't on WhatsApp. Emails go
+counts stay true, and the address on the send log's rows of each copy, which
+stay for the same reason; a copy not yet sent is skipped. The log of our
+answers to their replies, and of the waiting room's messages, goes with them. Erasure deletes that a number of theirs isn't on WhatsApp. Emails go
 by Gmail or Postmark's broadcast stream; texts by Meta's WhatsApp Cloud API, a
 processor of the number, the words, and whether it was delivered and read.
 Each address or number is sent to Global's CiviCRM by `checkSuppression`
@@ -1265,7 +1267,7 @@ and March to Freeze AI's postal address, its fiscal sponsor's.
 see what happened.
 
 **Where:** `mailings`, `broadcast_messages`, `broadcast_message_events`,
-`email_sends`, `email_blocks`.
+`sends`, `email_sends`, `send_events`, `email_blocks`.
 
 #### Contact preferences
 
@@ -1291,7 +1293,7 @@ did, with each download of its supporters and each erasure.
 
 **Where:** `staff_permissions`, `staff_sessions`, `staff_nav_seen`,
 `event_owners`, `deals_with`, `not_emailed`, `notifications`,
-`notification_sends`, `email_sends`, `saved_filters`, `organisation_keys`,
+`notification_sends`, `sends`, `email_sends`, `saved_filters`, `organisation_keys`,
 `notes`, `audit_log`.
 
 #### Its scheduled jobs' runs

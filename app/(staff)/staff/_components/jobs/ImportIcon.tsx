@@ -19,7 +19,8 @@ export type ImportSource =
   | "database"
   | "sending"
   | "news"
-  | "geonames";
+  | "geonames"
+  | "whatsapp";
 
 // Each service's own mark, in its own colours: Gmail's M, and Luma's
 // star, Postmark's P, CiviCRM's triangle and ControlAI's box, their own
@@ -27,7 +28,8 @@ export type ImportSource =
 // as Luma's is shaded and the others have no flat copy to hand. Our own database, no one's, is a stack of discs;
 // our sending, by several services, a paper plane, as the sidebar's Mailings;
 // the news, searched for coverage, a folded newspaper. GeoNames' is its own
-// mark, a globe, from geonames.org.
+// mark, a globe, from geonames.org. WhatsApp's is its own, drawn plainly: a
+// white handset in its green speech bubble.
 const MARKS: Record<ImportSource, ReactNode> = {
   gmail: (
     <svg viewBox="52 42 88 66">
@@ -101,6 +103,15 @@ const MARKS: Record<ImportSource, ReactNode> = {
     </svg>
   ),
   geonames: <Image src={`${STAFF_IMAGES}/geonames.png`} alt="" width={36} height={36} />,
+  whatsapp: (
+    <svg viewBox="0 0 24 24">
+      <path fill="var(--brand-whatsapp-green)" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" />
+      <path
+        fill="var(--white)"
+        d="M8.6 7.2c.3-.3.8-.3 1 .1l1 1.9c.2.3.1.7-.1 1l-.6.6c.5 1.1 1.4 2 2.5 2.6l.6-.6c.3-.3.7-.3 1-.1l1.9 1c.4.2.4.7.1 1l-.9.9c-.6.6-1.5.7-2.3.4-2.3-.9-4.1-2.7-5-5-.3-.8-.2-1.7.4-2.3z"
+      />
+    </svg>
+  ),
 };
 
 /** Where an import reads from, as its mark on a tile, named for screen readers and in a tip (ui/Bubble's Tip). */

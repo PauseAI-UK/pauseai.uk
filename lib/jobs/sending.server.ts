@@ -8,9 +8,20 @@ import { uncertainLetters } from "@/lib/letters/sending.server";
 import { reportUncertain, sendDueLetters, startDueMailings } from "@/lib/mailings/sending.server";
 import { sendDueBroadcasts, startDueBroadcasts } from "@/lib/broadcasts/sending.server";
 import { checkTemplates } from "@/lib/broadcasts/whatsapp-templates.server";
+import type { ProviderOf } from "@/lib/providers";
 import { sweepEveryKind } from "./notification-sweep.server";
 
 const JOB = "send-mailings";
+
+/**
+ * What each text provider learns before each sending, of what it was asked
+ * to make ready: WhatsApp, what it has decided of our templates. Kept here,
+ * not in COPY_PROVIDERS, as what it asks reaches the drafts and the sending,
+ * which reach COPY_PROVIDERS.
+ */
+const BEFORE_SENDING: Record<ProviderOf<"text">, () => Promise<void>> = {
+  whatsapp: checkTemplates,
+};
 
 /**
  * One run of the sending, kept in the import log: first marking letters a
@@ -38,8 +49,9 @@ export async function runSending(startedBy: string): Promise<SendingResult> {
       const queue = await sendLetterQueue(until);
       const started = await startDueMailings();
       const result: SendingResult = { started, ...(await sendDueLetters({ until })), queue };
-      // What WhatsApp has decided of our templates first, so a text on one it has paused doesn't go.
-      await checkTemplates();
+      // What each text provider has decided first, as WhatsApp of our templates, so a text on one it has paused
+      // doesn't go.
+      for (const before of Object.values(BEFORE_SENDING)) await before();
       const broadcasts = { started: await startDueBroadcasts(), ...(await sendDueBroadcasts(until)) };
       result.broadcasts = broadcasts;
       const anything =

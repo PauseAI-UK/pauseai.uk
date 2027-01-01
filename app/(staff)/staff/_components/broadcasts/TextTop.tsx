@@ -11,6 +11,7 @@ import { useSave } from "@/components/ui/useSave";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
 import { broadcastsCopy } from "@/lib/broadcasts/copy";
 import { placeWords, type TextHeader, type TextPlace } from "@/lib/broadcasts/text-parts";
+import type { TextFeatures } from "@/lib/providers";
 import DropArea from "../ui/DropArea";
 import Choices from "../ui/Choices";
 import { menuWiderClass } from "../ui/Menu";
@@ -310,6 +311,7 @@ export default function TextTop({
   onChange,
   findPlaces,
   uploadPicture,
+  offers,
   fixed = false,
   disabled = false,
   pasted,
@@ -322,6 +324,8 @@ export default function TextTop({
   onChange: (top: { header?: TextHeader | null; place?: TextPlace | null; pictureId?: string | null }) => void;
   findPlaces: FindPlaces;
   uploadPicture: UploadPicture;
+  /** The tops its provider has: a picture, a map, and the card it makes of the words' first link (writerOffers). */
+  offers: Pick<TextFeatures, "picture" | "map" | "linkCard">;
   fixed?: boolean;
   disabled?: boolean;
   /** A picture pasted elsewhere in Write, for its picture (PictureChooser). */
@@ -335,9 +339,9 @@ export default function TextTop({
       <Segmented<"link" | TextHeader>
         label={words.label}
         options={[
-          { value: "link", label: link ? words.linkPreview : words.none },
-          { value: "image", label: words.picture },
-          { value: "location", label: words.place },
+          { value: "link", label: offers.linkCard && link ? words.linkPreview : words.none },
+          ...(offers.picture ? [{ value: "image" as const, label: words.picture }] : []),
+          ...(offers.map ? [{ value: "location" as const, label: words.place }] : []),
         ]}
         value={header ?? "link"}
         disabled={fixed || disabled}

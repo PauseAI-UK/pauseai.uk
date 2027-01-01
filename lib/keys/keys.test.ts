@@ -13,11 +13,12 @@ import {
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION } from "@/lib/organisations";
 
 describe("the keys an organisation keeps", () => {
-  it("are those its jobs need, and those every organisation needs, each outside service's together", () => {
+  it("are those its jobs need, those every organisation needs, and those its texts go by, each outside service's together", () => {
     expect(servicesOf(ALLIANCE_ORGANISATION)).toEqual(["luma", "luma-webhook", "postmark", "postmark-webhook"]);
     expect(servicesByOutside(PAUSEAI_UK_ORGANISATION)).toEqual([
       ["luma", ["luma", "luma-webhook"]],
       ["postmark", ["postmark", "postmark-webhook"]],
+      ["whatsapp", ["whatsapp", "whatsapp-account"]],
     ]);
     expect(servicesOf({ ...ALLIANCE_ORGANISATION, lumaCalendar: null })).toEqual(["postmark", "postmark-webhook"]);
   });
@@ -28,6 +29,9 @@ describe("the keys an organisation keeps", () => {
     expect(variableOf("postmark")).toBe("POSTMARK_SERVER_TOKEN");
     expect(jobOfOutside("luma")).toBe("import-luma");
     expect(jobOfOutside("postmark")).toBeUndefined();
+    expect(variableOf("whatsapp")).toBe("WHATSAPP_TOKEN");
+    expect(variableOf("whatsapp-account")).toBe("WHATSAPP_ACCOUNT_ID");
+    expect(jobOfOutside("whatsapp")).toBeUndefined();
   });
 
   it("are pasted, but for a webhook's password, which the site makes, and a webhook's secret, which its service gives", () => {

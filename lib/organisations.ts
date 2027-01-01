@@ -2,6 +2,7 @@ import type { Body } from "./politician-houses";
 import { UK_NATIONS, US_STATES } from "./content/regions";
 import { PLACE_WORDS } from "./content/pauseai-uk/place-words";
 import type { ConsentSettings } from "./supporters/contact-permissions";
+import type { ProviderOf } from "./providers";
 import {
   canOpen,
   STAFF_PARTS,
@@ -60,8 +61,9 @@ export type NearTakes = "code or town" | "code or city";
  * a site has to ask before it sets a cookie, what it calls a postal
  * code, one and many, what it calls the regions its places are in, with
  * each one's name by its code (lib/content/regions.ts), where its
- * supporters' places are found (PLACE_SOURCES), and its parliaments, whose
- * members an organisation with Politicians keeps (lib/politician-houses.ts).
+ * supporters' places are found (PLACE_SOURCES), its parliaments, whose
+ * members an organisation with Politicians keeps (lib/politician-houses.ts),
+ * and how its money is written: before an amount, and after a part of one.
  */
 const COUNTRIES = {
   GB: {
@@ -72,6 +74,7 @@ const COUNTRIES = {
     region: { label: "Nation", names: UK_NATIONS },
     places: "postcodes-io",
     parliaments: ["parliament", "scottish-parliament", "senedd", "ni-assembly"],
+    money: { symbol: "£", part: "p" },
   },
   US: {
     locale: "en-US",
@@ -81,6 +84,7 @@ const COUNTRIES = {
     region: { label: "State", names: US_STATES },
     places: "postal-code-list",
     parliaments: [],
+    money: { symbol: "$", part: "¢" },
   },
 } as const satisfies Record<
   string,
@@ -92,6 +96,7 @@ const COUNTRIES = {
     region: { label: string; names: Readonly<Record<string, string>> };
     places: PlaceSource;
     parliaments: readonly Body[];
+    money: { symbol: string; part: string };
   }
 >;
 
@@ -141,6 +146,8 @@ export type Organisation = {
    * is given.
    */
   email: { domain: string; defaultSender: string; postalAddress: string | null };
+  /** Who sends its texts (TextSettings), or null where it sends none. */
+  texts: TextSettings | null;
   /** Who owns its events, and what its calendar's tags mean, for its Events part. */
   events: EventSettings;
   /**
@@ -165,6 +172,13 @@ export type Organisation = {
  * An organisation's events (lib/events/): who owns one when nobody on staff
  * has chosen, and what its Luma calendar's tags mean.
  */
+/**
+ * Who sends an organisation's texts, and what that provider charges it for
+ * each text delivered, in a hundredth of its money (pence, cents), by the
+ * provider's price list from `since`, an ISO date, as it may change.
+ */
+export type TextSettings = { provider: ProviderOf<"text">; each: number; since: string };
+
 export type EventSettings = {
   /**
    * Who owns an event when nobody on staff has chosen: the first rule whose
@@ -209,6 +223,10 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       lists: ["updates", "updates-luma", "volunteering"],
     },
     email: { domain: "pauseai.uk", defaultSender: "policy@pauseai.uk", postalAddress: null },
+    // A marketing message to the UK on Meta's GBP rate card from 1 October 2026, checked 9 November 2026 (the rate
+    // cards are linked from https://developers.facebook.com/docs/whatsapp/pricing#rate-cards-and-volume-tiers).
+    // Meta may change it on the first of any quarter.
+    texts: { provider: "whatsapp", each: 4.58, since: "2026-10-01" },
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [{ place: "Oxford", owner: "sean@pauseai.uk" }] },
       onlineTag: "Online",
@@ -271,6 +289,7 @@ export const ORGANISATIONS: readonly [Organisation, Organisation] = [
       defaultSender: "hello@marchtofreeze.ai",
       postalAddress: "Ban RSI, 2108 N St, Ste N, Sacramento CA 95816",
     },
+    texts: null,
     // Its calendar has no tags, so its events aren't tagged.
     events: {
       owners: { default: "joseph@pauseai.uk", byPlace: [] },
@@ -405,6 +424,11 @@ export function hasSeveralTimeZones(organisation: Organisation): boolean {
 /** Whether an organisation's site has to ask before it sets a cookie that isn't needed, as its country's law has it. */
 export function asksCookieConsent(organisation: Organisation): boolean {
   return COUNTRIES[organisation.country].cookieConsent;
+}
+
+/** How an organisation's country writes money: the symbol before an amount, and after a hundredth of one ("£", "p"). */
+export function moneyOf(organisation: Organisation): { symbol: string; part: string } {
+  return COUNTRIES[organisation.country].money;
 }
 
 /** What an organisation's country calls a postal code, one and many, as the staff pages' words say it: "ZIP code", "ZIP codes". */

@@ -600,9 +600,9 @@ describeWithDatabase("permissionsFor", () => {
         "INSERT INTO form_entries (form, name, email, phone, contact_consent) VALUES ('march-2026-11', 'J', 'j@example.com', '07700 900123', true)",
       ),
     ).rejects.toThrow(/phone_check/);
-    await expect(query("INSERT INTO whatsapp_unreachable (number) VALUES ('447700900123')")).rejects.toThrow(
-      /phone_check/,
-    );
-    await query("INSERT INTO whatsapp_unreachable (number) VALUES ('+447700900123')");
+    await expect(
+      query("INSERT INTO unreachable_numbers (provider, number) VALUES ('whatsapp', '447700900123')"),
+    ).rejects.toThrow(/phone_check/);
+    await query("INSERT INTO unreachable_numbers (provider, number) VALUES ('whatsapp', '+447700900123')");
   });
 });

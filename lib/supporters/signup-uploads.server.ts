@@ -131,7 +131,7 @@ async function whatWeHold(rows: SignupRow[], input: SignupUploadInput, organisat
     // What stops all bulk email to each, which a new entry's yes can't get past, and whether they've had a notice of it lately.
     query<{ email: string; reason: string; noticed: boolean }>(
       `SELECT e.email, d.reason, EXISTS (
-           SELECT 1 FROM email_sends s WHERE s.purpose = 'bulk-notice' AND s.address = e.email
+           SELECT 1 FROM sends s WHERE s.purpose = 'bulk-notice' AND s.address = e.email
              AND s.at > now() - make_interval(days => $2)) AS noticed
        FROM unnest($1::text[]) e (email)
          CROSS JOIN LATERAL contact_permission('newsletter', 'email', e.email) d

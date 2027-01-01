@@ -1,6 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
 import { PAUSEAI_UK_ORGANISATION } from "@/lib/organisations";
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS, TEXT_PROVIDERS } from "@/lib/providers";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -14,7 +14,6 @@ import { chooseDay } from "@/tests/browser/date-picker";
 import { addDays, shortDay, today } from "@/lib/calendar-days";
 import { navigation } from "@/tests/browser/navigation";
 import { EMPTY_MAILING_DOC, type MailingDoc } from "@/lib/mailings/doc";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import { MOST_PICTURE_BYTES } from "@/lib/broadcasts/text-parts";
 import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import BroadcastWriter from "./BroadcastWriter";
@@ -1562,11 +1561,11 @@ describe("BroadcastWriter, by text", () => {
   it("previews a bubble, and sends a test to a number only on an approved template", async () => {
     const actions = await renderWriter({ draft: onMarch });
     // Its footer, saying a reply of stop stops these texts.
-    await expect.element(page.getByText(TEMPLATE_FOOTER, { exact: true })).toBeVisible();
+    await expect.element(page.getByText(TEXT_PROVIDERS.whatsapp.stopLine, { exact: true })).toBeVisible();
     await expect.element(page.getByText(/Hi Jane, the march meets/)).toBeVisible();
     // What they'll cost, and the rate, as it may have changed.
     await expect
-      .element(page.getByText(textCost(exampleBroadcastData.count, PAUSEAI_UK_ORGANISATION).rate))
+      .element(page.getByText(textCost(exampleBroadcastData.count, PAUSEAI_UK_ORGANISATION)!.rate))
       .toBeVisible();
     // What will go names the WhatsApp number it's from, the name under it.
     const send = page.getByLabelText("6Send", { exact: false });
@@ -2055,7 +2054,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     expect(button(copy.textVersions.removeVariant).query()).toBeNull();
     expect(button(copy.submitTemplate).query()).toBeNull();
     // Its preview, with the footer it'll go with, can't be tested till WhatsApp approves it.
-    await expect.element(preview().getByText(TEMPLATE_FOOTER, { exact: true })).toBeVisible();
+    await expect.element(preview().getByText(TEXT_PROVIDERS.whatsapp.stopLine, { exact: true })).toBeVisible();
     await expect.element(page.getByText(copy.testVia.textNew)).toBeVisible();
     // The top of the page says it's waiting, as for the text's own words.
     const sent = version("pending").variant;
@@ -2119,7 +2118,7 @@ describe("BroadcastWriter, a text's top, buttons and second version", () => {
     });
     expect(page.getByText(copy.chooseTemplate).query()).toBeNull();
     await expect.element(preview().getByText("Thanks for writing.")).toBeVisible();
-    await expect.element(preview().getByText(TEMPLATE_FOOTER, { exact: true })).toBeVisible();
+    await expect.element(preview().getByText(TEXT_PROVIDERS.whatsapp.stopLine, { exact: true })).toBeVisible();
     await expect.element(preview().getByText(examplePlace.address, { exact: true })).not.toBeInTheDocument();
   });
 

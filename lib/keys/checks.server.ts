@@ -17,6 +17,9 @@ import {
   type LumaWebhookSetup,
 } from "@/lib/server/outside-services/luma-webhook-setup.server";
 import { OutsideFailure, type FailureKind } from "@/lib/server/outside-services/outside-failure.server";
+import { businessNumber, managerLink, WhatsAppRequestError } from "@/lib/server/outside-services/whatsapp.server";
+import { currentOrganisation } from "@/lib/server/organisation.server";
+import { phoneWords } from "@/lib/phone";
 import {
   postmarkServer,
   postmarkStreams,
@@ -38,9 +41,24 @@ import {
 export type KeyCheck = { works: true; said: string; link: string } | { works: false; kind: FailureKind };
 
 /**
+ * Our WhatsApp number, as Meta says it with the token and the account ID
+ * kept beside it, written the organisation's country's way, and the
+ * account in WhatsApp Manager. Without an account ID, the token can't be
+ * asked with, as it may reach several accounts: as a key refused, though
+ * the card says the ID is missing before asking.
+ */
+async function whatsAppNumber(token: string): Promise<{ said: string; link: string }> {
+  const accountId = await organisationKey("whatsapp-account");
+  if (!accountId) throw new WhatsAppRequestError("No WhatsApp account ID beside the token", null, null, 401);
+  const { number } = await businessNumber({ token, accountId });
+  return { said: phoneWords(number, (await currentOrganisation()).country), link: managerLink(accountId) };
+}
+
+/**
  * What the site asks each service with its key, and what the service named
  * and its page there: null for a key there's nothing to ask with, as a
- * webhook's secret, which only signs what the service sends.
+ * webhook's secret, which only signs what the service sends, or WhatsApp's
+ * account ID, which is asked with beside its token.
  */
 const ASKS: { [Service in KeyService]: (() => Promise<{ said: string; link: string }>) | null } = {
   luma: async () => {
@@ -53,6 +71,8 @@ const ASKS: { [Service in KeyService]: (() => Promise<{ said: string; link: stri
     return { said: name, link };
   },
   "postmark-webhook": null,
+  whatsapp: async () => whatsAppNumber((await organisationKey("whatsapp"))!),
+  "whatsapp-account": null,
 };
 
 /**
@@ -221,6 +241,8 @@ const GIVEN: { [Service in KeyService]: ((organisation: Organisation) => Promise
   "luma-webhook": lumaWebhookSecret,
   postmark: null,
   "postmark-webhook": null,
+  whatsapp: null,
+  "whatsapp-account": null,
 };
 
 /**
@@ -240,7 +262,8 @@ export async function setUpKey(service: KeyService, organisation: Organisation, 
  * How each outside service is set up on its side, for its card, once its
  * main key works: Luma has the calendar's webhook, which signs with the
  * secret the site keeps; Postmark has its streams and webhooks, which
- * send the webhook's user and password the site made.
+ * send the webhook's user and password the site made; WhatsApp has nothing
+ * set up for an organisation, as its webhook is the site's Meta app's.
  */
 const SETUPS: {
   [Outside in OutsideWithKeys]: (organisation: Organisation, made: MadeKey[]) => Promise<SetupLine[]>;
@@ -248,6 +271,7 @@ const SETUPS: {
   luma: (organisation) => lumaSetup(organisation),
   postmark: (organisation, made) =>
     postmarkSetup(organisation, made.find((each) => each.service === "postmark-webhook")!.key),
+  whatsapp: async () => [],
 };
 
 /** A key the site made for an organisation, as its card shows it. */

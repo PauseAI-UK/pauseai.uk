@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/now";
 import { ORGANISATIONS, type Organisation } from "@/lib/organisations";
 import { query } from "@/lib/server/db.server";
+import { addSendEvent } from "./sends.server";
 import { currentOrganisation, inOrganisation } from "@/lib/server/organisation.server";
 import { organisationKey } from "@/lib/server/organisation-keys.server";
 import type { DeliveryProblem } from "./email.server";
@@ -108,16 +109,20 @@ export function complaintProblem(payload: PostmarkProblem): DeliveryProblem {
 type PostmarkDelivery = z.infer<typeof POSTMARK_SHAPES.Delivery>;
 
 /**
- * Marks a copy of a broadcast delivered, once, from a Delivery record,
- * which the broadcast stream's webhook brings: a delivery of anything else
+ * Keeps on an email's send, once, that it was delivered, from a Delivery
+ * record, which the broadcast stream's webhook brings; and marks the copy
+ * of a broadcast it was, if it was one, delivered. One we have no send of
  * changes nothing.
  */
 export async function recordDelivery(payload: PostmarkDelivery): Promise<void> {
-  const at = !Number.isNaN(Date.parse(payload.DeliveredAt)) ? payload.DeliveredAt : now();
-  await query(
-    `WITH copy AS (
-       UPDATE broadcast_messages SET status = 'delivered' WHERE provider_message_id = $1 AND status = 'sent' RETURNING id)
-     INSERT INTO broadcast_message_events (message_id, kind, at) SELECT id, 'delivered', $2 FROM copy`,
-    [payload.MessageID, at],
+  const at = !Number.isNaN(Date.parse(payload.DeliveredAt)) ? new Date(payload.DeliveredAt) : now();
+  const [send] = await query<{ id: number; copy: number | null }>(
+    `SELECT id::int AS id, broadcast_message_id::int AS copy FROM sends WHERE message_id = $1`,
+    [payload.MessageID],
   );
+  if (!send) return;
+  await addSendEvent(send.id, "delivered", at);
+  if (send.copy !== null) {
+    await query("UPDATE broadcast_messages SET status = 'delivered' WHERE id = $1 AND status = 'sent'", [send.copy]);
+  }
 }

@@ -83,6 +83,24 @@ describe("KeyCard", () => {
     await expect.element(page.getByText(keysCopy.outside.luma.stands.none)).toBeVisible();
   });
 
+  it("says there's no key yet where WhatsApp has its token but not its account ID, as it can't be asked without both", async () => {
+    await render(
+      <KeyCardExample
+        card={{
+          outside: "whatsapp",
+          views: [
+            { service: "whatsapp", source: PASTED, check: { works: false, kind: "unauthorised" } },
+            { service: "whatsapp-account", source: { from: "none" } },
+          ],
+          setup: [],
+          made: [],
+        }}
+      />,
+    );
+    await expect.element(page.getByText(keysCopy.outside.whatsapp.stands.none)).toBeVisible();
+    await expect.element(page.getByText(keysCopy.outside.whatsapp.stands.unauthorised)).not.toBeInTheDocument();
+  });
+
   it("says how Luma failed: refusing the key, too busy, an answer the site can't read, or anything else", async () => {
     await card({ source: PASTED, check: { works: false, kind: "unauthorised" } });
     await expect.element(page.getByText(keysCopy.outside.luma.stands.unauthorised)).toBeVisible();
@@ -161,7 +179,7 @@ describe("KeyCard's help", () => {
     }
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress })).not.toBeInTheDocument();
     await expect
-      .element(page.getByRole("link", { name: partWords(keysCopy.outside.luma.find, "list") }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.help.keys["luma-webhook"].find, "list") }).first())
       .toHaveAttribute("href", "https://luma.com/home/calendars");
     await page.getByRole("button", { name: keysCopy.help.keys.luma.name }).click();
     await expect.element(page.getByText(unmarked(keysCopy.help.keys.luma.steps[0]))).toBeVisible();
@@ -246,7 +264,7 @@ describe("Postmark's card", () => {
     await expect.element(page.getByRole("button", { name: keysCopy.help.copyAddress }).last()).toBeVisible();
     await page.getByRole("button", { name: keysCopy.help.keys["postmark-webhook"].name }).click();
     await expect
-      .element(page.getByRole("link", { name: partWords(keysCopy.outside.postmark.find, "list") }).first())
+      .element(page.getByRole("link", { name: partWords(keysCopy.help.keys["postmark-webhook"].find, "list") }).first())
       .toHaveAttribute("href", "https://account.postmarkapp.com/servers");
   });
 });

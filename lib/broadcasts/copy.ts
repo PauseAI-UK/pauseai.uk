@@ -266,9 +266,9 @@ export const broadcastsCopy = {
     textBy: "WhatsApp",
     // Send.
     cost: {
-      text: (pounds: string) => `About £${pounds}`,
-      // After it, smaller and grey: the rate it's worked out at, and since when, as it may have changed.
-      textRate: (pence: number, from: string) => `${pence}p each, rate as at ${from}`,
+      text: (symbol: string, amount: string) => `About ${symbol}${amount}`,
+      // After it, smaller and grey: the rate it's worked out at, in a hundredth of the money ("p"), and since when, as it may have changed.
+      textRate: (each: number, part: string, from: string) => `${each}${part} each, rate as at ${from}`,
     },
     schedule: (n: number, channel: Channel) => `Schedule ${counted(n, channel)}`,
     // At the foot of a text on new words: sending them to WhatsApp, and while it reviews them.
@@ -335,6 +335,7 @@ export const broadcastsCopy = {
       "too-many-buttons": "A text can have three buttons at most.",
       "buttons-mixed": "A text's buttons must all be reply buttons, or all link buttons.",
       "no-picture": "Choose the picture the header shows.",
+      "too-long": "Shorten the text to 1,024 characters or fewer.",
       "not-connected": "The Gmail inbox it's sent from isn't connected.",
       "too-slow": "That's too many to send before it stops trying. Send it to fewer people, or keep trying for longer.",
       "no-number": "No WhatsApp number is configured, so texts can't be sent.",
@@ -673,7 +674,7 @@ export const broadcastsCopy = {
         "no-permission": "their consent ended",
         // An event message's copy, to someone who cancelled or was declined after it was scheduled.
         "not-going": "they're no longer going",
-        "not-on-whatsapp": "they're not on WhatsApp",
+        unreachable: "they're not on WhatsApp",
         "bad-number": "their number isn't written in full, with + and its country code",
         suppressed: "PauseAI Global says not to email them",
         cancelled: "we stopped the broadcast",

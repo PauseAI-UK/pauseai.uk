@@ -6,7 +6,6 @@ import { server } from "@/tests/fixtures/msw";
 import { sql } from "@/tests/build";
 import {
   addRow,
-  addRows,
   addTestContact,
   addTestLetter,
   addTestMp,
@@ -15,6 +14,7 @@ import {
   describeWithDatabase,
   refuseWrites,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import {
@@ -54,9 +54,7 @@ afterEach(() => {
 });
 
 const sends = () =>
-  query(
-    'SELECT purpose, letter_id AS "letterId", address, outcome, message_id AS "messageId" FROM email_sends ORDER BY id',
-  );
+  query('SELECT purpose, letter_id AS "letterId", address, outcome, message_id AS "messageId" FROM sends ORDER BY id');
 const audit = () => query("SELECT actor, action, details FROM audit_log ORDER BY id");
 
 describeWithDatabase("send", () => {
@@ -222,9 +220,9 @@ describeWithDatabase("send", () => {
       backend: { name: "postmark" },
     });
     expect(headers).toEqual([{ Name: "Message-ID", Value: "<m@pauseai.uk>" }]);
-    expect(await query("SELECT backend, sender, rfc_message_id FROM email_sends")).toEqual([
-      { backend: "postmark", sender: "jo@pauseai.uk", rfc_message_id: "m@pauseai.uk" },
-    ]);
+    expect(
+      await query("SELECT sends.provider, sender, rfc_message_id FROM sends JOIN email_sends ON send_id = id"),
+    ).toEqual([{ provider: "postmark", sender: "jo@pauseai.uk", rfc_message_id: "m@pauseai.uk" }]);
   });
 
   it("sends an email written only as text with its words as HTML too, its links as written", async () => {
@@ -283,21 +281,23 @@ describeWithDatabase("send by Gmail", () => {
       backend: { name: "gmail", account: expect.any(String) },
     });
     expect(auth).toBe("Bearer fixture-access:jo@pauseai.uk");
-    expect(await query("SELECT backend, sender, message_id, rfc_message_id, gmail_thread_id FROM email_sends")).toEqual(
-      [
-        {
-          backend: "gmail",
-          sender: "jo@pauseai.uk",
-          message_id: "g1",
-          rfc_message_id: (sent as { messageId: string }).messageId,
-          gmail_thread_id: "t1",
-        },
-      ],
-    );
-    await send(EMAIL, "mailing", null, { backend: GMAIL, messageId: "given@pauseai.uk" });
-    expect(await query("SELECT rfc_message_id FROM email_sends ORDER BY id DESC LIMIT 1")).toEqual([
-      { rfc_message_id: "given@pauseai.uk" },
+    expect(
+      await query(
+        `SELECT sends.provider, sender, message_id, rfc_message_id, gmail_thread_id FROM sends JOIN email_sends ON send_id = id`,
+      ),
+    ).toEqual([
+      {
+        provider: "gmail",
+        sender: "jo@pauseai.uk",
+        message_id: "g1",
+        rfc_message_id: (sent as { messageId: string }).messageId,
+        gmail_thread_id: "t1",
+      },
     ]);
+    await send(EMAIL, "mailing", null, { backend: GMAIL, messageId: "given@pauseai.uk" });
+    expect(
+      await query("SELECT rfc_message_id FROM sends JOIN email_sends ON send_id = id ORDER BY id DESC LIMIT 1"),
+    ).toEqual([{ rfc_message_id: "given@pauseai.uk" }]);
   });
 
   it("keeps the Message-ID Gmail sent it with, when Gmail gave it one of its own, which replies and bounces name", async () => {
@@ -325,7 +325,7 @@ describeWithDatabase("send by Gmail", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     await connectTestGmail();
     server.use(http.post(SEND, () => HttpResponse.json({ id: "g3", threadId: "t3" })));
-    await refuseWrites("email_sends", "NEW.outcome = 'sent'", "INSERT");
+    await refuseWrites("sends", "NEW.outcome = 'sent'", "INSERT");
     expect(await send(EMAIL, "mailing", null, { backend: GMAIL })).toMatchObject({ sent: true, id: "g3" });
     expect(String(error.mock.calls.at(-1)![0])).toContain("mailing");
   });
@@ -377,9 +377,9 @@ describeWithDatabase("send by Gmail", () => {
     expect(error.mock.calls[0][0]).toBe(
       emailProblems.sendFailedByGmail({ purpose: "mailing", account: staffAccount("jo@pauseai.uk") }).what,
     );
-    expect(await query("SELECT outcome, backend, sender, rfc_message_id FROM email_sends")).toEqual([
-      { outcome: "failed", backend: "gmail", sender: "jo@pauseai.uk", rfc_message_id: null },
-    ]);
+    expect(
+      await query("SELECT outcome, sends.provider, sender, rfc_message_id FROM sends JOIN email_sends ON send_id = id"),
+    ).toEqual([{ outcome: "failed", provider: "gmail", sender: "jo@pauseai.uk", rfc_message_id: null }]);
   });
 
   it("fails to be tried again when it breaks off before the email is handed to Gmail, as nothing went", async () => {
@@ -422,7 +422,7 @@ describeWithDatabase("send by Gmail", () => {
     expect(error.mock.calls[0][0]).toBe(
       emailProblems.sendFailedByGmail({ purpose: "mailing", account: staffAccount("jo@pauseai.uk") }).what,
     );
-    expect(await query("SELECT outcome FROM email_sends")).toEqual([{ outcome: "failed" }]);
+    expect(await query("SELECT outcome FROM sends")).toEqual([{ outcome: "failed" }]);
   });
 });
 
@@ -499,9 +499,11 @@ describeWithDatabase("send, of a broadcast's copy", () => {
       MessageStream: "broadcast",
       Headers: [unsubscribe, { Name: "Message-ID", Value: "<copy-1@pauseai.uk>" }],
     });
-    expect(await query("SELECT rfc_message_id AS rfc, broadcast_message_id::int AS copy FROM email_sends")).toEqual([
-      { rfc: "copy-1@pauseai.uk", copy },
-    ]);
+    expect(
+      await query(
+        "SELECT rfc_message_id AS rfc, broadcast_message_id::int AS copy FROM sends JOIN email_sends ON send_id = id",
+      ),
+    ).toEqual([{ rfc: "copy-1@pauseai.uk", copy }]);
     // With headers of its own and no Message-ID, they go as they are.
     await send({ ...EMAIL, Headers: [unsubscribe] }, "broadcast");
     expect(body).toMatchObject({ MessageStream: "outbound", Headers: [unsubscribe] });
@@ -622,7 +624,7 @@ describeWithDatabase("emailBlocks and blockOn", () => {
     const mp = await addTestMp();
     const polly = await addTestPolitician({ email: "Test-MP@parliament.example" });
     const letterId = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       at: sql("now() - interval '1 day'"),
       purpose: "letter",
       letter_id: letterId,
@@ -646,8 +648,7 @@ describeWithDatabase("emailBlocks and blockOn", () => {
       details: { status: "5.1.1", account: "jo@pauseai.uk" },
     });
     // One refused before the bounce, which doesn't count, and one after.
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       {
         at: sql("now() - interval '2 days'"),
         purpose: "letter",

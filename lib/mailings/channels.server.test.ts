@@ -44,15 +44,13 @@ describeWithDatabase("sendByGmail", () => {
       '"Jo Staff" <jo@pauseai.uk>',
       '"Polly" <polly@example.org>',
     ]);
-    expect(await query("SELECT purpose, letter_id, sender FROM email_sends")).toEqual([
+    expect(await query("SELECT purpose, letter_id, sender FROM sends JOIN email_sends ON send_id = id")).toEqual([
       { purpose: "mailing", letter_id: String(letterId), sender: "jo@pauseai.uk" },
     ]);
     // With no name of its own, in the account's.
     await sendByGmail({ ...MESSAGE_TO_POLLY, from: { name: "", address: "jo@pauseai.uk" } }, "mailing-test");
     expect(parseMime(raw).headers.get("from")).toBe("jo@pauseai.uk");
-    expect(await query("SELECT letter_id FROM email_sends WHERE purpose = 'mailing-test'")).toEqual([
-      { letter_id: null },
-    ]);
+    expect(await query("SELECT letter_id FROM sends WHERE purpose = 'mailing-test'")).toEqual([{ letter_id: null }]);
     // To someone with no name, or one that's nothing once it's made safe for a header: their address alone.
     for (const name of [null, ' "" ']) {
       await sendByGmail({ ...MESSAGE_TO_POLLY, to: { name, address: "polly@example.org" } }, "mailing-test");

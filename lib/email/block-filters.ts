@@ -6,7 +6,7 @@ import type { SortSpec } from "@/lib/staff-sort";
 // or text found it out.
 
 /** What blocks an address or number: a hard bounce, a complaint, a hold in CiviCRM, or WhatsApp refusing a text. */
-export const BLOCK_KINDS = ["hard", "complaint", "hold", "not-on-whatsapp"] as const;
+export const BLOCK_KINDS = ["hard", "complaint", "hold", "unreachable"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /**

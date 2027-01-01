@@ -55,7 +55,7 @@ describe("sentEmailsSearch", () => {
       q: " jane ",
       purpose: ["letter", "!relay"],
       outcome: "sent",
-      backend: "!gmail",
+      provider: "!gmail",
       link: ["campaign", "!mailing", "nonsense"],
       sort: "subject",
       dir: "asc",
@@ -67,7 +67,7 @@ describe("sentEmailsSearch", () => {
       q: " jane ",
       purpose: ["letter", "!relay"],
       outcome: ["sent"],
-      backend: ["!gmail"],
+      provider: ["!gmail"],
       link: ["campaign", "!mailing", "nonsense"],
       page: "2",
     });
@@ -76,9 +76,9 @@ describe("sentEmailsSearch", () => {
       sort: { key: "subject", dir: "asc" },
       purpose: ["letter"],
       outcome: ["sent"],
-      backend: undefined,
+      provider: undefined,
       link: ["campaign"],
-      not: { purpose: ["relay"], backend: ["gmail"], link: ["mailing"] },
+      not: { purpose: ["relay"], provider: ["gmail"], link: ["mailing"] },
       page: 2,
     });
     expect(sentEmailsSearch({}).filter).toEqual({
@@ -86,7 +86,7 @@ describe("sentEmailsSearch", () => {
       sort: { key: "when", dir: "desc" },
       purpose: undefined,
       outcome: undefined,
-      backend: undefined,
+      provider: undefined,
       link: undefined,
       not: undefined,
       page: 1,

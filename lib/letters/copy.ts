@@ -402,7 +402,7 @@ export const lettersCopy = {
       // As held, above.
       unreached: "Didn't reach",
       "unreached:bounced": "Didn't reach: bounced",
-      "unreached:not-on-whatsapp": "Didn't reach: not on WhatsApp",
+      "unreached:unreachable": "Didn't reach: not on WhatsApp",
       "not-sent": "Not sent",
       "not-sent:cancelled": "Not sent: we cancelled",
       "not-sent:unsubscribed": "Not sent: opted out before",
@@ -411,7 +411,7 @@ export const lettersCopy = {
       "not-sent:not-going": "Not sent: no longer going",
       "not-sent:suppressed": "Not sent: PauseAI Global",
       "not-sent:blocked": "Not sent: address blocked",
-      "not-sent:not-on-whatsapp": "Not sent: not on WhatsApp",
+      "not-sent:unreachable": "Not sent: not on WhatsApp",
       // A text whose number isn't in international format (+, the country code, then the number).
       "not-sent:bad-number": "Not sent: number bad format",
       // A mailing's letter to a politician who has left office, or has no address we know.

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { query } from "@/lib/server/db.server";
-import { addRow, addTestLetter, addTestMp, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addEmailSends,
+  addRow,
+  addTestLetter,
+  addTestMp,
+  describeWithDatabase,
+  useTestDatabase,
+} from "@/tests/database";
 import { webhookRequest } from "@/tests/postmark-webhooks";
 import { POST } from "./route";
 import { serverProblems } from "@/lib/server/copy";
@@ -29,7 +36,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records a bounce on the letter, and blocks the address", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: id,
       address: "test-mp@parliament.example",
@@ -41,7 +48,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
     expect(await query("SELECT address FROM email_blocks")).toEqual([{ address: "test-mp@parliament.example" }]);
   });
 
-  it("marks a copy of a broadcast delivered, once, from the delivery webhook", async () => {
+  it("keeps an email delivered on its send, once, and marks a broadcast's copy delivered, from the delivery webhook", async () => {
     const { id: mailing } = await addRow("mailings", {
       title: "",
       topic: "newsletter",
@@ -49,13 +56,25 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
       body: {},
       created_by: "staff@pauseai.uk",
     });
-    await addRow("broadcast_messages", { mailing_id: mailing, provider_message_id: "pm-1" });
+    const { id: copy } = await addRow("broadcast_messages", { mailing_id: mailing });
+    await addEmailSends(
+      { purpose: "broadcast", message_id: "pm-1", broadcast_message_id: copy },
+      { purpose: "staff-alert", message_id: "pm-2" },
+    );
     const delivered = { RecordType: "Delivery", MessageID: "pm-1", DeliveredAt: "2026-11-02T10:00:00Z" };
     expect(await (await POST(webhookRequest("/api/postmark/bounce", delivered))).json()).toEqual({ recorded: true });
     await POST(webhookRequest("/api/postmark/bounce", { ...delivered, DeliveredAt: "not a time" }));
+    // Any other email's delivery is kept on its send, with now for a time that isn't one; one we have no send of, nowhere.
+    await POST(webhookRequest("/api/postmark/bounce", { ...delivered, MessageID: "pm-2", DeliveredAt: "not a time" }));
+    await POST(webhookRequest("/api/postmark/bounce", { ...delivered, MessageID: "pm-unknown" }));
     expect(await query("SELECT status FROM broadcast_messages")).toEqual([{ status: "delivered" }]);
-    expect(await query("SELECT kind, at FROM broadcast_message_events")).toEqual([
-      { kind: "delivered", at: new Date("2026-11-02T10:00:00Z") },
+    expect(
+      await query(
+        "SELECT s.message_id AS id, e.kind, e.at = '2026-11-02T10:00:00Z' AS given FROM send_events e JOIN sends s ON s.id = e.send_id ORDER BY e.id",
+      ),
+    ).toEqual([
+      { id: "pm-1", kind: "delivered", given: true },
+      { id: "pm-2", kind: "delivered", given: false },
     ]);
   });
 
@@ -97,7 +116,7 @@ describeWithDatabase("POST /api/postmark/bounce", () => {
   it("records an automatic reply to our bounce address on the letter, once, without marking it bounced", async () => {
     const mp = await addTestMp();
     const id = await addTestLetter({ politicianId: mp, senderName: "Jane", senderEmail: "jane@example.com" });
-    await addRow("email_sends", {
+    await addEmailSends({
       purpose: "letter",
       letter_id: id,
       address: "test-mp@parliament.example",

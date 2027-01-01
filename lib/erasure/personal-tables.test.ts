@@ -3,6 +3,7 @@ import { query } from "@/lib/server/db.server";
 import { docFromMarkup } from "@/lib/letters/format";
 import {
   addAuditEntry,
+  addEmailSends,
   addRow,
   addRows,
   addTestMp,
@@ -44,6 +45,10 @@ type Seeded = {
   letter: number;
   /** Her letter's own send to the MP. */
   letterSend: number;
+  /** Her copy's send. */
+  copySend: number;
+  /** The sends erasure deletes: a link we emailed her, and our answer to her reply. */
+  goneSends: number[];
   copy: number;
   reply: number;
   /** Our answer to her reply. */
@@ -63,70 +68,75 @@ type Seeded = {
 
 /**
  * Which rows of each table are hers, as a condition on its rows `t`; and
- * those its entry's `except` is about, for an entry that has one. A new
+ * those each of its entry's exceptions is about, in the same order. A new
  * entry in the register has no condition here until it's given one, and no
  * row until the test adds one, either of which fails.
  */
-const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((jane: Seeded) => string) | null }> = {
-  supporters: { rows: (jane) => `t.id = ${jane.id}`, except: null },
-  supporter_links: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: null },
-  supporter_merges: { rows: (jane) => `t.into_id = ${jane.id}`, except: null },
-  notes: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: null },
-  form_entries: { rows: () => `t.email_lower = '${EMAIL}'`, except: null },
-  form_entry_luma: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
-  signup_upload_entries: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
-  conference_signups: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: null },
-  letters: { rows: (jane) => `t.id = ${jane.letter}`, except: null },
-  letters_from_supporters: { rows: (jane) => `t.id = ${jane.letter}`, except: null },
-  letter_events: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
-  letter_replies: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
-  letter_relays: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: null },
-  proxies: { rows: () => `t.supporter_email = '${EMAIL}'`, except: null },
-  email_sends: {
-    rows: (jane) => `t.address = '${EMAIL}' AND t.id <> ${jane.letterSend}`,
-    except: (jane) => `t.id = ${jane.letterSend}`,
+const HERS: Record<PersonalTable, { rows: (jane: Seeded) => string; except: ((jane: Seeded) => string)[] }> = {
+  supporters: { rows: (jane) => `t.id = ${jane.id}`, except: [] },
+  supporter_links: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: [] },
+  supporter_merges: { rows: (jane) => `t.into_id = ${jane.id}`, except: [] },
+  notes: { rows: (jane) => `t.supporter_id = ${jane.id}`, except: [] },
+  form_entries: { rows: () => `t.email_lower = '${EMAIL}'`, except: [] },
+  form_entry_luma: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: [] },
+  signup_upload_entries: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: [] },
+  conference_signups: { rows: (jane) => `t.entry_id = ${jane.entry}`, except: [] },
+  letters: { rows: (jane) => `t.id = ${jane.letter}`, except: [] },
+  letters_from_supporters: { rows: (jane) => `t.id = ${jane.letter}`, except: [] },
+  letter_events: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: [] },
+  letter_replies: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: [] },
+  letter_relays: { rows: (jane) => `t.letter_id = ${jane.letter}`, except: [] },
+  proxies: { rows: () => `t.supporter_email = '${EMAIL}'`, except: [] },
+  sends: {
+    rows: (jane) => `t.id IN (${jane.goneSends.join(", ")})`,
+    except: [(jane) => `t.id = ${jane.letterSend}`, (jane) => `t.id = ${jane.copySend}`],
   },
-  luma_people: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
-  luma_guests: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
-  luma_event_hosts: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
+  email_sends: {
+    rows: (jane) => `t.send_id IN (${jane.goneSends.join(", ")})`,
+    except: [(jane) => `t.send_id IN (${jane.letterSend}, ${jane.copySend})`],
+  },
+  send_events: {
+    rows: (jane) => `t.send_id = ${jane.copySend}`,
+    except: [(jane) => `t.send_id IN (${jane.goneSends.join(", ")})`],
+  },
+  luma_people: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
+  luma_guests: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
+  luma_event_hosts: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
   // The protest she hosts.
-  luma_events: { rows: () => "t.id = 'evt-fixture-london-protest'", except: null },
-  luma_erased: { rows: () => "t.user_id = 'usr-fixture-1'", except: null },
-  civicrm_contacts: { rows: () => "t.contact_id = 101", except: null },
-  civicrm_erased: { rows: () => "t.contact_id = 101", except: null },
+  luma_events: { rows: () => "t.id = 'evt-fixture-london-protest'", except: [] },
+  luma_erased: { rows: () => "t.user_id = 'usr-fixture-1'", except: [] },
+  civicrm_contacts: { rows: () => "t.contact_id = 101", except: [] },
+  civicrm_erased: { rows: () => "t.contact_id = 101", except: [] },
   civicrm_updates: {
     rows: (jane) => `t.id IN (${jane.answered.join(", ")})`,
-    except: (jane) => `t.id = ${jane.unanswered}`,
+    except: [(jane) => `t.id = ${jane.unanswered}`],
   },
   whatsapp_erased: {
     rows: () => `t.number_hash IN (whatsapp_number_hash('${LUMA_NUMBER}'), whatsapp_number_hash('${FORM_NUMBER}'))`,
-    except: null,
+    except: [],
   },
-  email_erased: { rows: () => `t.email_hash = email_hash('${EMAIL}')`, except: null },
-  opt_outs: { rows: () => `t.address IN ('${EMAIL}', '${FORM_NUMBER}')`, except: null },
-  email_problems: { rows: () => `t.address = '${EMAIL}'`, except: null },
-  email_blocks: { rows: () => `t.address = '${EMAIL}'`, except: null },
-  preference_links: { rows: () => "t.token_hash LIKE 'jane-%'", except: null },
-  open_letter_requests: { rows: () => "t.token_hash = 'jane-letter'", except: null },
-  open_letter_signatures: { rows: () => "t.college = 'Newnham'", except: null },
-  preference_choices: { rows: () => "t.wording = 'Yes, Jane'", except: null },
-  whatsapp_unreachable: { rows: () => `t.number = '${FORM_NUMBER}'`, except: null },
-  waiting_room: { rows: (jane) => `t.id = ${jane.waiting}`, except: null },
-  waiting_room_messages: { rows: (jane) => `t.person_id = ${jane.waiting}`, except: null },
-  unmatched_mail: { rows: () => "t.gmail_message_id = 'jane-unmatched'", except: null },
-  one_off_messages: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: null },
-  one_off_threads: { rows: (jane) => `t.id = ${jane.ownThread}`, except: (jane) => `t.id = ${jane.sharedThread}` },
-  one_off_erased: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: null },
-  broadcast_messages: { rows: (jane) => `t.id = ${jane.copy}`, except: null },
-  broadcast_message_events: {
-    rows: (jane) => `t.message_id = ${jane.copy}`,
-    except: (jane) => `t.answer_id = ${jane.answer}`,
-  },
-  broadcast_replies: { rows: (jane) => `t.id = ${jane.reply}`, except: null },
-  broadcast_answers: { rows: (jane) => `t.reply_id = ${jane.reply}`, except: null },
-  mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: (jane) => `t.id = ${jane.draft}` },
-  saved_filters: { rows: (jane) => `t.id = ${jane.filter}`, except: null },
-  audit_log: { rows: () => `t.action = 'erase supporter' OR t.details ->> 'address' = '${EMAIL}'`, except: null },
+  email_erased: { rows: () => `t.email_hash = email_hash('${EMAIL}')`, except: [] },
+  opt_outs: { rows: () => `t.address IN ('${EMAIL}', '${FORM_NUMBER}')`, except: [] },
+  email_problems: { rows: () => `t.address = '${EMAIL}'`, except: [] },
+  email_blocks: { rows: () => `t.address = '${EMAIL}'`, except: [] },
+  preference_links: { rows: () => "t.token_hash LIKE 'jane-%'", except: [] },
+  open_letter_requests: { rows: () => "t.token_hash = 'jane-letter'", except: [] },
+  open_letter_signatures: { rows: () => "t.college = 'Newnham'", except: [] },
+  preference_choices: { rows: () => "t.wording = 'Yes, Jane'", except: [] },
+  unreachable_numbers: { rows: () => `t.number = '${FORM_NUMBER}'`, except: [] },
+  waiting_room: { rows: (jane) => `t.id = ${jane.waiting}`, except: [] },
+  waiting_room_messages: { rows: (jane) => `t.person_id = ${jane.waiting}`, except: [] },
+  unmatched_mail: { rows: () => "t.gmail_message_id = 'jane-unmatched'", except: [] },
+  one_off_messages: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: [] },
+  one_off_threads: { rows: (jane) => `t.id = ${jane.ownThread}`, except: [(jane) => `t.id = ${jane.sharedThread}`] },
+  one_off_erased: { rows: () => "t.gmail_message_id LIKE 'jane-%'", except: [] },
+  broadcast_messages: { rows: (jane) => `t.id = ${jane.copy}`, except: [] },
+  broadcast_message_events: { rows: (jane) => `t.message_id = ${jane.copy}`, except: [] },
+  broadcast_replies: { rows: (jane) => `t.id = ${jane.reply}`, except: [] },
+  broadcast_answers: { rows: (jane) => `t.reply_id = ${jane.reply}`, except: [] },
+  mailings: { rows: (jane) => `t.id = ${jane.broadcast}`, except: [(jane) => `t.id = ${jane.draft}`] },
+  saved_filters: { rows: (jane) => `t.id = ${jane.filter}`, except: [] },
+  audit_log: { rows: () => `t.action = 'erase supporter' OR t.details ->> 'address' = '${EMAIL}'`, except: [] },
 };
 
 /**
@@ -216,7 +226,7 @@ async function janeEverywhere(): Promise<Seeded> {
   );
   const [{ letter, letterSend }] = await query<{ letter: number; letterSend: number }>(
     `SELECT s.id::int AS letter, e.id::int AS "letterSend" FROM letters_from_supporters s
-       JOIN email_sends e ON e.letter_id = s.id AND e.purpose = 'letter'`,
+       JOIN sends e ON e.letter_id = s.id AND e.purpose = 'letter'`,
   );
   await addRow("notes", { supporter_id: id, body: "Met her at the stall", written_by: "jo@pauseai.uk" });
   await addRow("supporter_merges", { from_id: id + 1000, into_id: id });
@@ -262,7 +272,7 @@ async function janeEverywhere(): Promise<Seeded> {
     { address: EMAIL, way: "email", topic: "volunteering", wording: "Yes, Jane" },
     { address: LUMA_NUMBER, way: "text", topic: "events", wording: "Yes, Jane" },
   );
-  await addRow("whatsapp_unreachable", { number: FORM_NUMBER });
+  await addRow("unreachable_numbers", { number: FORM_NUMBER });
   // She wrote to our WhatsApp number, answering no text of ours: a chat in the waiting room.
   await keepStray({
     number: FORM_NUMBER,
@@ -278,7 +288,12 @@ async function janeEverywhere(): Promise<Seeded> {
     sender: EMAIL,
     subject: "About me",
   });
-  await addRow("email_sends", { purpose: "preferences-link", address: EMAIL, message_id: "jane-link" });
+  const [linkSend] = await addEmailSends({
+    purpose: "preferences-link",
+    address: EMAIL,
+    message_id: "jane-link",
+    subject: `Your link, ${NAME}`,
+  });
 
   // One-off emails: a thread that's only hers, and one where the politician's answer doesn't quote her address.
   const ownThread = await addRow("one_off_threads", { subject: "A question", latest_at: sql("now()") });
@@ -325,10 +340,22 @@ async function janeEverywhere(): Promise<Seeded> {
     address: EMAIL,
     merge_values: { name: NAME },
   });
-  await addRow("broadcast_message_events", {
-    message_id: copy.id,
+  const [copySend] = await addEmailSends({
+    purpose: "broadcast",
+    address: EMAIL,
+    message_id: "jane-copy",
+    subject: `News for ${NAME}`,
+    broadcast_message_id: copy.id,
+  });
+  await addRow("send_events", {
+    send_id: copySend.id,
     kind: "bounced",
     details: { reason: `550 5.1.1 <${EMAIL}>: Recipient address rejected` },
+  });
+  await addRow("broadcast_message_events", {
+    message_id: copy.id,
+    kind: "opted-out",
+    details: { reason: `Complaint from ${EMAIL}` },
   });
   await saveLetterReply("hello@pauseai.uk/jane-reply.eml.gz", Buffer.from("x"));
   const reply = await addRow("broadcast_replies", {
@@ -347,7 +374,14 @@ async function janeEverywhere(): Promise<Seeded> {
     body: {},
     sent_at: sql("now()"),
   });
-  await addRow("broadcast_message_events", { answer_id: answer.id, kind: "delivered" });
+  const [answerSend] = await addEmailSends({
+    purpose: "broadcast-answer",
+    address: EMAIL,
+    message_id: "jane-answer",
+    subject: "Re: News",
+    broadcast_answer_id: answer.id,
+  });
+  await addRow("send_events", { send_id: answerSend.id, kind: "delivered" });
 
   const filter = await addRow("saved_filters", {
     list: "supporters",
@@ -367,6 +401,8 @@ async function janeEverywhere(): Promise<Seeded> {
     entry: entry.id,
     letter,
     letterSend,
+    copySend: copySend.id,
+    goneSends: [linkSend.id, answerSend.id],
     copy: copy.id,
     reply: reply.id,
     answer: answer.id,
@@ -443,11 +479,11 @@ describeWithDatabase("the register of personal tables", () => {
         before: await count(table, hers.rows(jane)),
         onErasure: entry.onErasure,
       });
-      // An entry with an exception has rows for it, and one without has none.
-      expect(hers.except === null, `${table}'s exception`).toBe(entry.except === null);
-      if (hers.except && entry.except) {
-        const where = hers.except(jane);
-        seeded.push({ table, where, before: await count(table, where), onErasure: entry.except.onErasure });
+      // Each exception of an entry has rows for it.
+      expect(hers.except.length, `${table}'s exceptions`).toBe(entry.except.length);
+      for (const [i, except] of entry.except.entries()) {
+        const where = hers.except[i](jane);
+        seeded.push({ table, where, before: await count(table, where), onErasure: except.onErasure });
       }
       // A table found by an address has a row under her email, and one under a number, whichever it can hold.
       if (entry.found.by !== "address") continue;
@@ -473,7 +509,9 @@ describeWithDatabase("the register of personal tables", () => {
     // reached. A table that isn't in the register holds no one, so mustn't.
     const mayName = new Set<string>(
       personalTables()
-        .filter(([, entry]) => mayNameHer(entry.onErasure) || (entry.except && mayNameHer(entry.except.onErasure)))
+        .filter(
+          ([, entry]) => mayNameHer(entry.onErasure) || entry.except.some((except) => mayNameHer(except.onErasure)),
+        )
         .map(([table]) => table),
     );
     const every = await query<{ table: Table }>(

@@ -26,7 +26,15 @@ function Wired({
     actions,
     unlessStale: (answer) => answer,
   });
-  return <TemplateWriter text={text} draftTemplate={undefined} data={exampleBroadcastData} restored={0} />;
+  return (
+    <TemplateWriter
+      text={text}
+      provider="whatsapp"
+      draftTemplate={undefined}
+      data={exampleBroadcastData}
+      restored={0}
+    />
+  );
 }
 
 export function TemplateWriterExample() {

@@ -13,14 +13,13 @@ import type { BroadcastWriterData } from "@/lib/broadcasts/pages.server";
 import type { VariantParts } from "@/lib/broadcasts/template-choice";
 import { inOrder, type TextButton, type TextPlace } from "@/lib/broadcasts/text-parts";
 import type { VersionStanding } from "@/lib/broadcasts/version-standing";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { WhatsAppVariant, WrittenBroadcast } from "@/lib/broadcasts/written.server";
 import { looksLikeEmail } from "@/lib/email-address";
 import { conditionsIn, fieldsIn, letterFor, plainCondition, type MailingDoc } from "@/lib/mailings/doc";
 import { conditionLabels } from "@/lib/mailings/fields";
 import { broadcastSenderOf } from "@/lib/organisations";
 import { phoneWords } from "@/lib/phone";
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS, stopLineOf, type Provider } from "@/lib/providers";
 import { earliestRun, sendsAt, staffClock } from "@/lib/staff-time";
 import { ProblemList, TestSent } from "../mailings/DraftWriter";
 import { MailingLetter } from "../mailings/MailingLetter";
@@ -36,9 +35,12 @@ import type { TemplateWriting } from "./useTemplateWriter";
 
 const copy = broadcastsCopy.broadcastPages;
 
-/** A version's footer in the preview: its template's, as it went to WhatsApp, or for new words, the one they'd go with. */
-const footerOf = (stand: VersionStanding<WhatsAppVariant>): string =>
-  (stand.approved ?? stand.waiting)?.footer ?? TEMPLATE_FOOTER;
+/**
+ * A version's footer in the preview: its template's, as it went to
+ * WhatsApp, or for new words, the one they'd go with, `provider`'s stop line.
+ */
+const footerOf = (stand: VersionStanding<WhatsAppVariant>, provider: Provider): string | null =>
+  (stand.approved ?? stand.waiting)?.footer ?? stopLineOf(provider);
 
 /** How long the words' link must stay the same before its page is asked for its card, so typing it doesn't ask for each letter. */
 const CARD_PAUSE_MS = 600;
@@ -59,7 +61,7 @@ function TextPreview({
   buttons,
 }: {
   words: TextDoc;
-  footer: string;
+  footer: string | null;
   time: string;
   linkCard: BroadcastWriterActions["linkCard"];
   /** The place its map shows, or where its picture is, in place of its link's card. */
@@ -96,12 +98,12 @@ function TextPreview({
 }
 
 /** One version of a text as the preview shows it: its place, if its header's a map, or where its picture is, if it's a picture; its buttons, in WhatsApp's order; and its footer. */
-const versionShown = (parts: VariantParts, stand: VersionStanding<WhatsAppVariant>) => ({
+const versionShown = (parts: VariantParts, stand: VersionStanding<WhatsAppVariant>, provider: Provider) => ({
   body: parts.body,
   place: parts.header === "location" ? parts.place : null,
   picture: parts.header === "image" && parts.pictureId ? pictureSource(parts.pictureId) : null,
   buttons: inOrder(parts.buttons),
-  footer: footerOf(stand),
+  footer: footerOf(stand, provider),
 });
 
 /**
@@ -178,7 +180,7 @@ export default function BroadcastPreview({
   // A text's second version, for those who meet its condition, if it has one.
   const textVersion = text &&
     conditional && {
-      ...versionShown(conditional, text.stands.only),
+      ...versionShown(conditional, text.stands.only, draft.provider),
       condition: conditional.condition,
       // Testable once WhatsApp has approved its words, fixed or not.
       words: text.stands.only.approved ? ("chosen" as const) : ("new" as const),
@@ -211,7 +213,7 @@ export default function BroadcastPreview({
   // The version the made-up recipient gets: the second one, if they meet its condition.
   const theirs = textVersion?.met
     ? textVersion
-    : text && { ...versionShown(text.written, text.stands.except), words: text.words };
+    : text && { ...versionShown(text.written, text.stands.except, draft.provider), words: text.words };
   const met = [...everyone, ...used.filter((c) => meets[c])];
   const recipient = fakeRecipient(met, draft.channel, [
     ...fieldsIn(body),

@@ -1,6 +1,6 @@
 import { staffHref } from "@/lib/staff-links";
 import { readFileSync } from "node:fs";
-import { PROVIDERS } from "@/lib/providers";
+import { PROVIDERS, TEXT_PROVIDERS } from "@/lib/providers";
 import { join } from "node:path";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { staffVocabulary } from "@/lib/staff-vocabulary";
@@ -24,7 +24,6 @@ import { holdActions } from "./loading-steps";
 import { hydrated, inView, openBubble, openGroup, reload, showTip, press } from "./settle";
 import { BASE, expect, expectConsole, frame, story, test } from "./fixtures";
 import { newestText, OUR_CHAT, shownText, templateSent, textFrame } from "./whatsapp-steps";
-import { TEMPLATE_FOOTER } from "@/lib/broadcasts/whatsapp-template";
 import type { Section } from "./report/frames";
 import { addRowTo } from "./rows";
 import { importPoliticians } from "./politician-steps";
@@ -167,7 +166,7 @@ function addTemplates(database: string) {
       body: hi(words),
       created_by: by,
       approved_at: sql(`'2026-10-01T10:00:00Z'::timestamptz - ${n + 1} * interval '1 day'`),
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
     });
     addRowTo(database, "whatsapp_templates", { name, default_variant_id: variant.id, created_by: by });
   });
@@ -192,8 +191,8 @@ async function sentBroadcast(
   await runSending(request);
   const copies = runSql(
     database,
-    `SELECT id || '|' || address || '|' || coalesce(provider_message_id, '') FROM broadcast_messages
-     WHERE mailing_id = ${id} ORDER BY id`,
+    `SELECT c.id || '|' || c.address || '|' || coalesce((SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1), '') FROM broadcast_messages c
+     WHERE c.mailing_id = ${id} ORDER BY c.id`,
   ).map((line) => line.split("|"));
   if (channel === "text") {
     const [first, second] = copies;
@@ -888,8 +887,8 @@ test("A Google Maps link first in a text", async ({ page, request, flowDatabase 
   await frame(page, "No warning, the march's page first", { window: true });
 });
 
-test("WhatsApp won't take a new template", async ({ page, request, flowDatabase }) => {
-  story("Staff write a new template for a text and send it for approval, but it's longer than WhatsApp allows.");
+test("Words too long for WhatsApp", async ({ page, request, flowDatabase }) => {
+  story("Staff write a new template for a text, longer than WhatsApp takes.");
   await importLuma(request, BASE);
   await logIn(page, flowDatabase);
   await startFromList(page, TEXT, TEXTABLE);
@@ -898,14 +897,12 @@ test("WhatsApp won't take a new template", async ({ page, request, flowDatabase 
   await page.keyboard.insertText("The march meets at 11:00 at Parliament Square. ".repeat(25).trim());
   await savedAfter(page, () => page.getByLabel(copy.templateName).fill("March day: where to meet"));
   await savedAfter(page, () => page.getByLabel(mailingCopy.hour, { exact: false }).selectOption("14"));
+  story("Under Send for approval, the writer says to shorten them, and the button is off till they're short enough.");
   const preview = page.getByRole("region", { name: copy.sections.preview });
-  await preview.getByRole("button", { name: copy.submitTemplate }).click();
-  story(
-    "WhatsApp refuses it. A red alert under the button gives its reason, and the template stays, to change and send again.",
-  );
-  await expect(preview.getByRole("alert")).toBeVisible();
-  await inView(preview.getByRole("alert"));
-  await frame(page, "WhatsApp's refusal, under the button", { window: true });
+  await expect(preview.getByText(copy.problems["too-long"])).toBeVisible();
+  await expect(preview.getByRole("button", { name: copy.submitTemplate })).toBeDisabled();
+  await inView(preview.getByText(copy.problems["too-long"]));
+  await frame(page, "Words too long, under Send for approval", { window: true });
 });
 
 test("WhatsApp approves new words", async ({ page, request, flowDatabase }) => {
@@ -965,7 +962,7 @@ function addDueText(database: string, title: string, scheduledBy: string, status
     approved_at: approved ? sql("now() - interval '1 day'") : null,
     meta_name: "flow_text_1",
     category: approved ? "MARKETING" : null,
-    footer: TEMPLATE_FOOTER,
+    footer: TEXT_PROVIDERS.whatsapp.stopLine,
   });
   const template = addRowTo(database, "whatsapp_templates", {
     name: title,
@@ -1008,7 +1005,7 @@ async function textSent(request: APIRequestContext, database: string) {
   await runSending(request);
   const [copy, number, wamid] = runSql(
     database,
-    `SELECT id || '|' || substr(address, 2) || '|' || provider_message_id FROM broadcast_messages WHERE mailing_id = ${id}`,
+    `SELECT c.id || '|' || substr(c.address, 2) || '|' || (SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1) FROM broadcast_messages c WHERE c.mailing_id = ${id}`,
   )[0].split("|");
   return { id, copy, number, wamid };
 }
@@ -1123,7 +1120,7 @@ function addTwoVariants(database: string) {
       body: paragraph({ type: "text", text }),
       created_by: "jo@pauseai.uk",
       approved_at: "2026-10-01T10:00:00Z",
-      footer: TEMPLATE_FOOTER,
+      footer: TEXT_PROVIDERS.whatsapp.stopLine,
     });
   const first = variant(
     "We are flyering on Saturday, for all but those who registered",
@@ -1421,7 +1418,7 @@ function addProtestText(database: string, startedBy?: string): string {
             approved_at: sql("now() - interval '1 hour'"),
             meta_name: metaName,
             category: "MARKETING",
-            footer: TEMPLATE_FOOTER,
+            footer: TEXT_PROVIDERS.whatsapp.stopLine,
           }
         : { status: "draft" }),
       ...row,
@@ -1719,7 +1716,7 @@ async function textAnswered(page: Page, request: APIRequestContext, database: st
   await page.getByRole("textbox", { name: copy.replies.answerLabel }).fill("Yes, there's a lift by the main doors.");
   await page.getByRole("button", { name: copy.replies.send }).click();
   await expect(page.getByText(copy.replies.sentBy(staffEmail()))).toBeVisible();
-  const [answer] = runSql(database, "SELECT provider_message_id FROM broadcast_answers");
+  const [answer] = runSql(database, "SELECT message_id FROM sends WHERE broadcast_answer_id IS NOT NULL");
   return { ...sent, answer: answer! };
 }
 
@@ -1797,6 +1794,18 @@ test("Stop, replied in WhatsApp", async ({ page, request, flowDatabase }) => {
   await frame(page, "Their page, texts stopped");
 });
 
+test("WhatsApp's keys", async ({ page, flowDatabase }) => {
+  story(
+    "PauseAI UK's texts go by WhatsApp, so its Keys page has a card for WhatsApp: the access token, and the WhatsApp account it's for. Asked with them, WhatsApp says our number.",
+  );
+  addStaffAccount(flowDatabase, staffEmail(), ["admin"]);
+  await logInAsStaff(page, BASE, staffEmail(), staffHref.keys);
+  const card = page.getByRole("region", { name: /^WhatsApp/ });
+  await expect(card.getByRole("link", { name: "07700 900000" })).toBeVisible();
+  await inView(card);
+  await frame(page, "WhatsApp's card, connected to our number");
+});
+
 test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) => {
   story(
     "A text goes, but WhatsApp's webhook says it couldn't deliver it: the number isn't on WhatsApp, or they haven't accepted its latest terms, or their app is too old. Texts skip the number for two months.",
@@ -1809,7 +1818,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcastCopy(sent.id, sent.copy)}`);
-  await expect(page.getByText(stateWords.tags["unreached:not-on-whatsapp"]!).first()).toBeVisible();
+  await expect(page.getByText(stateWords.tags["unreached:unreachable"]!).first()).toBeVisible();
   await frame(page, "Their copy, which didn't reach them");
   story("The next text, on the same template, skips the number.");
   const [next] = runSql(
@@ -1832,7 +1841,7 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
   await runSending(request);
   story("The number is listed with the supporters' blocked addresses, and says when texts try it again.");
   await page.goto(`${BASE}${staffHref.blockedAddresses}`);
-  const row = page.getByRole("row").filter({ hasText: emailCopy.emails.kinds["not-on-whatsapp"] });
+  const row = page.getByRole("row").filter({ hasText: emailCopy.emails.kinds["unreachable"] });
   await expect(row).toBeVisible();
   await frame(page, "The number, with the blocked addresses");
   story("Staff filter the list to the numbers WhatsApp couldn't reach: its causes are under email and text.");
@@ -1841,8 +1850,8 @@ test("A number WhatsApp can't reach", async ({ page, request, flowDatabase }) =>
     .filter({ has: page.locator("summary", { hasText: emailCopy.emails.columns.kind }) });
   await openGroup(causes.locator("summary"));
   await frame(page, "The causes, by email and text");
-  await causes.getByRole("link", { name: emailCopy.emails.kinds["not-on-whatsapp"], exact: true }).click();
-  await expect(page).toHaveURL(/kind=not-on-whatsapp/);
+  await causes.getByRole("link", { name: emailCopy.emails.kinds["unreachable"], exact: true }).click();
+  await expect(page).toHaveURL(/kind=unreachable/);
   await expect(row).toBeVisible();
   await frame(page, "Only numbers not on WhatsApp");
   story(
@@ -2033,17 +2042,18 @@ test("A text partly sent", async ({ page, request, flowDatabase }) => {
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id,
-         not_before)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, not_before)
        SELECT ${sent.id}, p.id, '+4477009004' || lpad(p.n::text, 2, '0'),
          CASE WHEN p.n = 1 THEN 'delivered' ELSE 'scheduled' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
          CASE WHEN p.n = 1 THEN now() - interval '50 minutes' END,
-         CASE WHEN p.n = 1 THEN 'wamid.flow-partly-1' END,
          CASE WHEN p.n = 2 THEN now() + interval '1 day' END
-       FROM people p RETURNING id, status)
-     INSERT INTO broadcast_message_events (message_id, kind, at)
-     SELECT id, 'delivered', now() - interval '49 minutes' FROM c WHERE status = 'delivered'`,
+       FROM people p RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, from_address, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'whatsapp', 'whatsapp', '+447700900000', address, 'sent', 'wamid.flow-partly-1', id
+       FROM c WHERE sent_at IS NOT NULL RETURNING id)
+     INSERT INTO send_events (send_id, kind, at) SELECT id, 'delivered', now() - interval '49 minutes' FROM s`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(sent.id)}`);
@@ -2328,9 +2338,10 @@ test("An email that takes more than a day", async ({ page, request, flowDatabase
   // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', '${HELLO}'
-     FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i`,
+    `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i RETURNING id, provider)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, '${HELLO}' FROM sent`,
   );
   const id = addDue(flowDatabase, "Leafleting on Sunday", staffEmail());
   await runSending(request);
@@ -2430,17 +2441,21 @@ test("Postmark says nothing of an email's copies", async ({ page, request, flowD
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com',
          CASE WHEN p.n = 1 THEN 'delivered' WHEN p.n = 7 THEN 'scheduled' ELSE 'sent' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         CASE WHEN p.n < 7 THEN '2026-10-16T11:40:00Z'::timestamptz END,
-         CASE WHEN p.n < 7 THEN 'pm-silent-' || p.n END
-       FROM people p WHERE p.n <= 7 RETURNING id, status, address)
-     INSERT INTO broadcast_message_events (message_id, kind, at, details)
-     SELECT id, CASE WHEN status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-16T11:40:02Z',
-       CASE WHEN status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
-     FROM c WHERE status = 'delivered' OR address = 'person2@example.com'`,
+         CASE WHEN p.n < 7 THEN '2026-10-16T11:40:00Z'::timestamptz END
+       FROM people p WHERE p.n <= 7 RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'postmark', 'email', address, 'sent', 'pm-silent-' || split_part(split_part(address, '@', 1), 'person', 2), id
+       FROM c WHERE sent_at IS NOT NULL RETURNING id, provider, broadcast_message_id),
+     e AS (INSERT INTO email_sends (send_id, provider) SELECT id, provider FROM s)
+     INSERT INTO send_events (send_id, kind, at, details)
+     SELECT s.id, CASE WHEN c.status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-16T11:40:02Z',
+       CASE WHEN c.status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
+     FROM s JOIN c ON c.id = s.broadcast_message_id WHERE c.status = 'delivered' OR c.address = 'person2@example.com'`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(id!)}`);
@@ -2486,15 +2501,20 @@ test("Giving up on delayed emails", async ({ page, request, flowDatabase }) => {
      WITH people AS (SELECT k.supporter_id AS id, split_part(split_part(p.email, '@', 1), 'person', 2)::int AS n
        FROM luma_people p JOIN supporter_links k ON k.luma_user_id = p.user_id WHERE p.email LIKE 'person%@example.com'),
      c AS (
-       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at, provider_message_id)
+       INSERT INTO broadcast_messages (mailing_id, supporter_id, address, status, merge_values, sent_at)
        SELECT ${id}, p.id, 'person' || p.n || '@example.com', CASE WHEN p.n = 1 THEN 'delivered' ELSE 'sent' END,
          json_build_object('name', 'Person ' || p.n, 'place', 'Leeds', 'values', json_build_object('firstName', 'Person'), 'meets', '[]'::json),
-         '2026-10-15T14:40:00Z', 'pm-give-up-' || p.n
-       FROM people p RETURNING id, status)
-     INSERT INTO broadcast_message_events (message_id, kind, at, details)
-     SELECT id, CASE WHEN status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-15T14:40:02Z',
-       CASE WHEN status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
-     FROM c`,
+         '2026-10-15T14:40:00Z'
+       FROM people p RETURNING id, status, address, sent_at),
+     s AS (
+       INSERT INTO sends (at, purpose, provider, went_as, address, outcome, message_id, broadcast_message_id)
+       SELECT sent_at, 'broadcast', 'postmark', 'email', address, 'sent', 'pm-give-up-' || split_part(split_part(address, '@', 1), 'person', 2), id
+       FROM c RETURNING id, provider, broadcast_message_id),
+     e AS (INSERT INTO email_sends (send_id, provider) SELECT id, provider FROM s)
+     INSERT INTO send_events (send_id, kind, at, details)
+     SELECT s.id, CASE WHEN c.status = 'delivered' THEN 'delivered' ELSE 'soft-bounced' END, '2026-10-15T14:40:02Z',
+       CASE WHEN c.status = 'delivered' THEN '{}'::jsonb ELSE '{"reason": "Mailbox full"}'::jsonb END
+     FROM s JOIN c ON c.id = s.broadcast_message_id`,
   );
   await logIn(page, flowDatabase);
   await page.goto(`${BASE}${staffHref.broadcast(id!)}`);
@@ -2619,7 +2639,7 @@ test("Replies waiting on two broadcasts", async ({ page, request, flowDatabase }
   // The text's reply, as WhatsApp's webhook brings it, answering the copy that reached them.
   const [number, wamid] = runSql(
     flowDatabase,
-    `SELECT substr(address, 2) || '|' || provider_message_id FROM broadcast_messages WHERE id = ${text.copy}`,
+    `SELECT substr(c.address, 2) || '|' || (SELECT s.message_id FROM sends s WHERE s.broadcast_message_id = c.id AND s.outcome = 'sent' ORDER BY s.at DESC LIMIT 1) FROM broadcast_messages c WHERE c.id = ${text.copy}`,
   )[0].split("|");
   await postWhatsAppWebhook(
     request,
@@ -2805,9 +2825,10 @@ test("A broadcast's times, changed too late", async ({ page, request, flowDataba
   // The day's sends so far, all but two of its limit: rows, as no flow sends thousands in its time.
   runSql(
     flowDatabase,
-    `INSERT INTO email_sends (purpose, address, outcome, message_id, backend, sender)
-     SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', '${HELLO}'
-     FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i`,
+    `WITH sent AS (INSERT INTO sends (purpose, address, outcome, message_id, provider, went_as)
+       SELECT 'broadcast', 'earlier-' || i || '@example.com', 'sent', 'earlier-' || i, 'gmail', 'email'
+       FROM generate_series(1, ${GMAIL_DAILY_LIMIT - 2}) i RETURNING id, provider)
+     INSERT INTO email_sends (send_id, provider, sender) SELECT id, provider, '${HELLO}' FROM sent`,
   );
   const id = addDue(flowDatabase, "Stall on Saturday", staffEmail());
   await runSending(request);

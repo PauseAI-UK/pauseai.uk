@@ -19,8 +19,8 @@ export { GMAIL_DAILY_LIMIT };
  */
 export type GmailAccount = { email: string; name: string; connectedAt: Date; sentToday: number; remaining: number };
 
-const SENT_TODAY = `(SELECT count(*)::int FROM email_sends s
-  WHERE s.sender = a.email AND s.outcome = 'sent' AND s.at > now() - interval '1 day')`;
+const SENT_TODAY = `(SELECT count(*)::int FROM sends s JOIN email_sends e ON e.send_id = s.id
+  WHERE e.sender = a.email AND s.outcome = 'sent' AND s.at > now() - interval '1 day')`;
 
 /** Every connected account, by address. */
 export async function gmailAccounts(): Promise<GmailAccount[]> {

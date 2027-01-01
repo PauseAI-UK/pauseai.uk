@@ -330,6 +330,8 @@
   --brand-gmail-yellow: #fbbc04;
   --brand-gmail-red: #ea4335;
   --brand-gmail-dark-red: #c5221f;
+  /* WhatsApp's green, for its mark on the Keys page (ImportIcon). */
+  --brand-whatsapp-green: #25d366;
 
   /* The march sign-up (app/(sites)/_components/): PauseAI's own orange, brighter than
      the site's. Text on it is dark; orange text goes only on the dark hero. */

@@ -46,7 +46,7 @@ describeWithDatabase("sendByLettersInbox", () => {
       `"Jane Smith (via PauseAI)" <${proxy}>`,
       '"Polly" <polly@example.org>',
     ]);
-    expect(await query("SELECT purpose, letter_id, sender FROM email_sends")).toEqual([
+    expect(await query("SELECT purpose, letter_id, sender FROM sends JOIN email_sends ON send_id = id")).toEqual([
       { purpose: "letter", letter_id: null, sender: LETTERS_INBOX },
     ]);
     expect(await lettersInboxLeftToday()).toBe(LETTERS_DAILY_LIMIT - 1);

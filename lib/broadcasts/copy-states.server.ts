@@ -1,5 +1,6 @@
 import "server-only";
 import { MOST_FINISH_MINUTES } from "./broadcasts";
+import { copyHasEvent } from "./copy-events";
 import { DELAYED, SOFT_BOUNCED } from "./delayed";
 import { howOptedOutFrom, optedOutFrom } from "@/lib/supporters/opt-outs.server";
 
@@ -9,8 +10,8 @@ import { howOptedOutFrom, optedOutFrom } from "@/lib/supporters/opt-outs.server"
 
 // Why a copy's broadcast stopped by itself, when it did (its wait_reason), so a copy it left unsent can say so.
 const STOPPED_BY = "(SELECT CASE WHEN g.gave_up THEN g.wait_reason END FROM mailings g WHERE g.id = c.mailing_id)";
-const WAS_READ = "EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = c.id AND e.kind = 'read')";
-const BOUNCED = "EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = c.id AND e.kind = 'bounced')";
+const WAS_READ = copyHasEvent("c", "e.kind = 'read'");
+const BOUNCED = copyHasEvent("c", "e.kind = 'bounced'");
 // They asked us to stop after it reached them: its provider said so (a WhatsApp stop, a spam complaint), or an
 // opt-out was made from it (our link, their mail app's Unsubscribe, their reply).
 const OPTED_OUT = `(EXISTS (SELECT 1 FROM broadcast_message_events e WHERE e.message_id = c.id AND e.kind = 'opted-out')
@@ -21,10 +22,9 @@ const REPLIED = "EXISTS (SELECT 1 FROM broadcast_replies r WHERE r.message_id = 
 export const TO_LOOK_AT =
   "EXISTS (SELECT 1 FROM broadcast_replies r WHERE r.message_id = c.id AND NOT r.automatic AND r.outcome IS NULL)";
 // A text's number WhatsApp said isn't on it when this copy went, rather than known before.
-const FOUND_UNREACHABLE = "EXISTS (SELECT 1 FROM whatsapp_unreachable u WHERE u.message_id = c.id)";
+const FOUND_UNREACHABLE = "EXISTS (SELECT 1 FROM unreachable_numbers u WHERE u.message_id = c.id)";
 // Its send cut off, so it may have gone (fail in broadcast-sending.server.ts).
-const UNFINISHED = `EXISTS (SELECT 1 FROM broadcast_message_events e
-  WHERE e.message_id = c.id AND e.kind = 'failed' AND e.details ? 'unfinished')`;
+const UNFINISHED = copyHasEvent("c", "e.kind = 'failed' AND e.details ? 'unfinished'");
 
 /**
  * Where a copy stands, one state each, the first that applies: a reply to
@@ -72,7 +72,7 @@ export const COPY_STATE = `CASE
   WHEN c.status IN ('scheduled', 'sending') THEN 'to-go'
   WHEN c.status IN ('sent', 'delivered') AND ${OPTED_OUT} THEN 'opted-out'
   WHEN (c.status = 'failed' AND NOT ${BOUNCED}) OR (c.status = 'cancelled' AND ${STOPPED_BY} IS NOT NULL) THEN 'error'
-  WHEN c.status = 'failed' OR (c.skip_reason = 'not-on-whatsapp' AND ${FOUND_UNREACHABLE}) THEN 'unreached'
+  WHEN c.status = 'failed' OR (c.skip_reason = 'unreachable' AND ${FOUND_UNREACHABLE}) THEN 'unreached'
   WHEN c.status IN ('skipped', 'cancelled') THEN 'not-sent'
   WHEN ${REPLIED} THEN 'replied'
   WHEN ${WAS_READ} THEN 'read'
@@ -97,7 +97,7 @@ export const COPY_WHY = `CASE ${COPY_STATE}
       THEN ${DELAYED_BY}
     ELSE coalesce(${STOPPED_BY}, CASE WHEN ${UNFINISHED} THEN 'unfinished'
       ELSE (SELECT g.provider FROM mailings g WHERE g.id = c.mailing_id) END) END
-  WHEN 'unreached' THEN CASE WHEN ${BOUNCED} THEN 'bounced' ELSE 'not-on-whatsapp' END
+  WHEN 'unreached' THEN CASE WHEN ${BOUNCED} THEN 'bounced' ELSE 'unreachable' END
   WHEN 'not-sent' THEN CASE WHEN c.status = 'cancelled' THEN 'cancelled'
     WHEN c.skip_reason = 'unsubscribed' AND ${STOPPED_VIA} = 'whatsapp-refused' THEN 'whatsapp'
     ELSE c.skip_reason END

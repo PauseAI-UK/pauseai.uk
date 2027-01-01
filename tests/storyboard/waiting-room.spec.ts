@@ -218,6 +218,62 @@ test("Let in over a day later, by a staff member's own WhatsApp", async ({ page:
   await frame(browser, "Let in, and who messaged them");
 });
 
+test("A link WhatsApp couldn't deliver", async ({ page: browser, flowDatabase }) => {
+  linkSet(flowDatabase);
+  const kim = addRowTo(flowDatabase, "waiting_room", {
+    number: "+447700900330",
+    profile_name: "Kim",
+    came_from: "footer",
+    asked_at: sql("now() - interval '3 days'"),
+    state: "let-in",
+    decided_by: "jo@pauseai.uk",
+    decided_at: sql("now() - interval '2 days'"),
+  });
+  for (const [ours, body, ago] of [
+    [false, "Hi PauseAI UK, I'd like to join (footer)", "3 days"],
+    [true, texts.welcome, "3 days"],
+    [false, "I want to help stop the race to superintelligence", "3 days"],
+    [true, `${texts.welcome} ${LINK}`, "2 days"],
+  ] as const) {
+    const message = addRowTo(flowDatabase, "waiting_room_messages", {
+      person_id: kim.id,
+      at: sql(`now() - interval '${ago}'`),
+      ours,
+      body,
+    });
+    if (!ours) continue;
+    const send = addRowTo(flowDatabase, "sends", {
+      at: sql(`now() - interval '${ago}'`),
+      purpose: "waiting-room",
+      provider: "whatsapp",
+      went_as: "whatsapp",
+      from_address: "+447700900000",
+      address: kim.number,
+      outcome: "sent",
+      message_id: `wamid.kim-${message.id}`,
+      waiting_room_message_id: message.id,
+    });
+    if (body.includes(LINK)) {
+      addRowTo(flowDatabase, "send_events", {
+        send_id: send.id,
+        at: sql(`now() - interval '${ago}'`),
+        kind: "failed",
+        details: { code: 131047, title: "Re-engagement message" },
+      });
+    }
+  }
+  story(
+    "Staff let Kim in two days after her last message. WhatsApp took the link, then said it couldn't deliver it, as it was over a day since she wrote. Her chat says so, and her row offers a message from the staff member's own WhatsApp.",
+  );
+  await logIn(browser, flowDatabase, WITH_SUPPORTERS);
+  await openWaitingRoom(browser, "let-in");
+  const row = browser.getByRole("listitem", { name: "Kim" });
+  await row.getByText("I want to help stop the race", { exact: false }).first().click();
+  await expect(row.getByText("Re-engagement message", { exact: false })).toBeVisible();
+  await expect(row.getByRole("link", { name: page.message })).toBeVisible();
+  await frame(browser, "The link not delivered, and Message from your WhatsApp");
+});
+
 test("Asked why, after only a postcode", async ({ page: browser, request, flowDatabase }) => {
   linkSet(flowDatabase);
   story("Becky asks to join, and answers with her postcode and email alone. Our number asks her why she's interested.");

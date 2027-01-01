@@ -5,12 +5,12 @@ import { gzipSync } from "node:zlib";
 import { sql } from "@/tests/build";
 import {
   addRow,
-  addRows,
   addTestLetter,
   addTestPolitician,
   describeWithDatabase,
   useDatabaseUpTo,
   useTestDatabase,
+  addEmailSends,
 } from "@/tests/database";
 import { migrate } from "@/scripts/db-migrate.mjs";
 import { query } from "@/lib/server/db.server";
@@ -123,13 +123,12 @@ describeWithDatabase("a letter's thread", () => {
   it("moves one that answers a message the letter has, or an email it went as, by Gmail or Postmark", async () => {
     const id = await letter();
     await onLetter(id, { gmail: "r1", thread: "gt-r1", rfc: "kept@parliament.uk" });
-    await addRows(
-      "email_sends",
+    await addEmailSends(
       {
         letter_id: id,
         address: "x",
         message_id: "g-sent",
-        backend: "gmail",
+        provider: "gmail",
         sender: "joseph@pauseai.uk",
         rfc_message_id: "sent@pauseai.uk",
       },
@@ -138,7 +137,7 @@ describeWithDatabase("a letter's thread", () => {
         letter_id: id,
         address: "x",
         message_id: "pm-sent",
-        backend: "postmark",
+        provider: "postmark",
         sender: null,
         rfc_message_id: null,
       },
@@ -154,11 +153,11 @@ describeWithDatabase("a letter's thread", () => {
 
   it("moves one in a Gmail thread an email of the letter's went in, from the mailbox it went from", async () => {
     const id = await letter();
-    await addRow("email_sends", {
+    await addEmailSends({
       letter_id: id,
       address: "x",
       message_id: "g-sent",
-      backend: "gmail",
+      provider: "gmail",
       sender: "joseph@pauseai.uk",
       gmail_thread_id: "gt-sent",
     });

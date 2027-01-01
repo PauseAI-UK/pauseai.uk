@@ -33,9 +33,11 @@ export async function letterAnswered(account: string, message: GmailMessageHeade
   const refs = [...messageIds(message.headers.get("in-reply-to")), ...messageIds(message.headers.get("references"))];
   const [row] = await query<{ letterId: number }>(
     `SELECT letter_id::int AS "letterId" FROM (
-       SELECT letter_id, 1 AS rank FROM email_sends WHERE (purpose = 'mailing' OR imported) AND rfc_message_id = ANY($1)
+       SELECT s.letter_id, 1 AS rank FROM sends s JOIN email_sends e ON e.send_id = s.id
+         WHERE (s.purpose = 'mailing' OR e.imported) AND e.rfc_message_id = ANY($1)
        UNION ALL SELECT letter_id, 2 FROM letter_replies WHERE rfc_message_id = ANY($1)
-       UNION ALL SELECT letter_id, 3 FROM email_sends WHERE (purpose = 'mailing' OR imported) AND sender = $2 AND gmail_thread_id = $3
+       UNION ALL SELECT s.letter_id, 3 FROM sends s JOIN email_sends e ON e.send_id = s.id
+         WHERE (s.purpose = 'mailing' OR e.imported) AND e.sender = $2 AND e.gmail_thread_id = $3
        UNION ALL SELECT letter_id, 4 FROM letter_replies WHERE account = $2 AND gmail_thread_id = $3
      ) found WHERE letter_id IS NOT NULL ORDER BY rank LIMIT 1`,
     [refs, account, message.threadId],
@@ -221,10 +223,10 @@ const CLAIMED_THREADS = `
         AND ((r.account = m.account AND r.gmail_thread_id = m.gmail_thread_id)
           OR r.rfc_message_id = ANY(m.in_reply_to) OR r.rfc_message_id = m.rfc_message_id))
     OR EXISTS (
-      SELECT 1 FROM email_sends e WHERE e.letter_id = $1
+      SELECT 1 FROM sends s JOIN email_sends e ON e.send_id = s.id WHERE s.letter_id = $1
         AND ((e.sender = m.account AND e.gmail_thread_id = m.gmail_thread_id)
           OR e.rfc_message_id = ANY(m.in_reply_to)
-          OR (e.backend = 'postmark' AND e.message_id || '@mtasv.net' = ANY(m.in_reply_to))))`;
+          OR s.message_id || '@mtasv.net' = ANY(m.in_reply_to)))`;
 
 /**
  * Moves the one-off threads in a letter's thread onto the letter, so a Gmail

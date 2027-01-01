@@ -1,7 +1,14 @@
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sql } from "@/tests/build";
-import { addRow, addTestPolitician, connectTestGmail, describeWithDatabase, useTestDatabase } from "@/tests/database";
+import {
+  addRow,
+  addTestPolitician,
+  connectTestGmail,
+  describeWithDatabase,
+  useTestDatabase,
+  addEmailSends,
+} from "@/tests/database";
 import { query } from "@/lib/server/db.server";
 import { parseMime } from "@/lib/email-parsing/mime.server";
 import { messageContent } from "@/lib/letters/threads.server";
@@ -77,11 +84,11 @@ describeWithDatabase("a mailing's letter thread", () => {
 
   it("gives the letter as it went, its Gmail thread, and each reply's text, oldest first", async () => {
     const { mailing, letter: id } = await letter();
-    await addRow("email_sends", {
+    await addEmailSends({
       letter_id: id,
       address: "p@example.org",
       message_id: "g1",
-      backend: "gmail",
+      provider: "gmail",
       sender: "jo@pauseai.uk",
       gmail_thread_id: "thread-1",
     });
