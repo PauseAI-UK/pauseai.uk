@@ -37,6 +37,12 @@ it.each([
   expect(atUniversity(letter, email)).toBe(can);
 });
 
+it("takes each university's addresses on its own letter alone", () => {
+  expect(atUniversity(OPEN_LETTERS.oxford, "jane.smith@balliol.ox.ac.uk")).toBe(true);
+  expect(atUniversity(OPEN_LETTERS.oxford, "js123@cam.ac.uk")).toBe(false);
+  expect(atUniversity(letter, "jane.smith@balliol.ox.ac.uk")).toBe(false);
+});
+
 it("tidies what it keeps", () => {
   const request = { name: "Jane Smith", email: "js123@cam.ac.uk", college: "Newnham", role: "undergraduate" };
   expect(checkSigning(letter, jane)).toEqual({

@@ -4,7 +4,7 @@
 import { SaveState } from "@/components/ui/SaveState";
 import { Button } from "@/components/ui/Button";
 import Actions from "@/components/ui/Actions";
-import { FileInput, Select, TextArea, TextInput } from "@/components/ui/Controls";
+import { FileInput, SegmentedLinks, Select, TextArea, TextInput } from "@/components/ui/Controls";
 import DatePicker, { DateRange } from "@/components/ui/DatePicker";
 import { LinkIcon, QuoteIcon } from "@/components/ui/EditorIcons";
 import { Field, FieldError, FieldGroup, FieldSet, Hint, Label } from "@/components/ui/Field";
@@ -286,6 +286,25 @@ export const forms: Group = {
       file: "components/ui/Controls.tsx",
       variants: [
         { label: "Three options, one picked", render: () => <Densities>{() => <SegmentedExample />}</Densities> },
+      ],
+    },
+    {
+      name: "SegmentedLinks",
+      file: "components/ui/Controls.tsx",
+      variants: [
+        {
+          label: "Two pages, the first on show",
+          render: () => (
+            <SegmentedLinks
+              label="Example page"
+              links={[
+                { label: "This page", href: "/gallery/forms" },
+                { label: "Another page", href: "/gallery/ui" },
+              ]}
+              current="/gallery/forms"
+            />
+          ),
+        },
       ],
     },
     {

@@ -1,6 +1,6 @@
 import "client-only";
 import { ARRIVED, planCrowd, STEPS, whereAt, type CrowdPlan } from "./crowd-plan";
-import { drawStudent, FEET, LOOKS, POSES, STUDENT_SIZE } from "./figures.client";
+import { drawStudent, FEET, POSES, STUDENT_SIZE, type Look } from "./figures.client";
 
 // Draws an open letter's crowd on a canvas: the words' dashed outline, and
 // the students who walk in to fill them (./crowd-plan.ts says where each goes).
@@ -48,8 +48,8 @@ function setWords(words: readonly string[], width: number, height: number) {
   return { inside, area, outline };
 }
 
-/** A student in one look and step or pose, drawn the first time they're wanted. */
-function drawings() {
+/** A student in one of `looks` and a step or pose, drawn the first time they're wanted. */
+function drawings(looks: readonly Look[]) {
   const kept = new Map<string, HTMLCanvasElement>();
   return (look: number, step: { n: number; way: number } | null, pose: number): HTMLCanvasElement => {
     const key = step ? `${look} ${step.way} ${step.n}` : `${look} ${pose}`;
@@ -60,7 +60,7 @@ function drawings() {
       drawing.height = STUDENT_SIZE.height * FINE;
       const c = drawing.getContext("2d")!;
       c.setTransform(FINE, 0, 0, FINE, (STUDENT_SIZE.width / 2) * FINE, FEET * FINE);
-      drawStudent(c, LOOKS[look], step ? step.n / STEPS : null, step ? (step.way * Math.PI) / 4 : POSES[pose]);
+      drawStudent(c, looks[look], step ? step.n / STEPS : null, step ? (step.way * Math.PI) / 4 : POSES[pose]);
       kept.set(key, drawing);
     }
     return drawing;
@@ -68,7 +68,7 @@ function drawings() {
 }
 
 /**
- * Draws the crowd of `count` spelling `words` on `canvas`, and again
+ * Draws the crowd of `count`, in `looks`, spelling `words` on `canvas`, and again
  * whenever the canvas changes size. They walk in, unless `still`. `arrived`
  * is called with the crowd's plan once they're all in place, and with null
  * while they aren't. Returns what stops it.
@@ -77,13 +77,20 @@ export function showCrowd(
   canvas: HTMLCanvasElement,
   {
     words,
+    looks,
     count,
     still,
     arrived,
-  }: { words: readonly string[]; count: number; still: boolean; arrived: (plan: CrowdPlan | null) => void },
+  }: {
+    words: readonly string[];
+    looks: readonly Look[];
+    count: number;
+    still: boolean;
+    arrived: (plan: CrowdPlan | null) => void;
+  },
 ): () => void {
   const c = canvas.getContext("2d")!;
-  const drawing = drawings();
+  const drawing = drawings(looks);
   let frame = 0;
   /** How long the crowd has walked, kept when the canvas changes size, and when it was last drawn walking. */
   let ms = still ? ARRIVED : 0;
@@ -97,7 +104,7 @@ export function showCrowd(
     canvas.width = width * dots;
     canvas.height = height * dots;
     const set = setWords(words, width, height);
-    const plan = planCrowd(count, set, { width, height, looks: LOOKS.length, poses: POSES.length });
+    const plan = planCrowd(count, set, { width, height, looks: looks.length, poses: POSES.length });
     const { scale } = plan;
     arrived(null);
     const paint = () => {

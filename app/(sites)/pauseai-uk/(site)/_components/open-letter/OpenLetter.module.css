@@ -20,6 +20,10 @@
   color: var(--white);
 }
 
+.switch {
+  margin-bottom: var(--space-6);
+}
+
 .top {
   display: flex;
   flex-wrap: wrap;

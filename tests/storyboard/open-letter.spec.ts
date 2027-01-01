@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { openLettersCopy as staffCopy } from "@/app/(staff)/staff/_components/open-letters/copy";
 import { cambridgeLetter as letter } from "@/lib/content/pauseai-uk/open-letters/cambridge";
+import { oxfordLetter } from "@/lib/content/pauseai-uk/open-letters/oxford";
 import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
+import type { OpenLetter } from "@/lib/open-letters/open-letters";
 import { emailFrame } from "./email-frame";
 import { BASE, expect, frame, story, test } from "./fixtures";
 import { addStaffAccount, logInAsStaff, staffEmail, WITH_SUPPORTERS } from "./login-steps";
@@ -18,20 +20,21 @@ export const section: Section = { name: "Open letters", part: "Public site", ord
 
 // PauseAI Cambridge's open letter to the University: its page and crowd,
 // signing it by the link emailed to a university address, and the signature
-// on the signer's page on the staff site.
+// on the signer's page on the staff site; and PauseAI Oxford's, by the
+// switch between them.
 
 /** Sixty signatures, two in three of them named, so the crowd has a few in every letter. */
-function addSignatures(database: string) {
+function addSignatures(database: string, to: OpenLetter = letter) {
   for (let i = 1; i <= 60; i++) {
     const entry = addRowTo(database, "form_entries", {
-      form: letter.form,
+      form: to.form,
       name: `Student ${i}`,
-      email: `student${i}@cam.ac.uk`,
+      email: `student${i}@${to.domains[0]}`,
       contact_consent: false,
     });
     addRowTo(database, "open_letter_signatures", {
       entry_id: entry.id,
-      college: letter.colleges[i % letter.colleges.length],
+      college: to.colleges[i % to.colleges.length],
       show_name: i % 3 > 0,
     });
   }
@@ -112,6 +115,17 @@ test("Signing the open letter to Cambridge", { tag: "@phone" }, async ({ page, f
   await expect(page.getByRole("listitem").filter({ hasText: "Jane Smith" })).toBeVisible();
   await inView(page.locator("#signatories"), { at: "start" });
   await frame(page, "Her name among the signatories");
+});
+
+test("Switching to Oxford's open letter", { tag: "@phone" }, async ({ page, flowDatabase }) => {
+  story("PauseAI Oxford has an open letter to its own University. The switch at the top of Cambridge's goes to it.");
+  addSignatures(flowDatabase, oxfordLetter);
+  await openLetter(page);
+  await page.getByRole("navigation", { name: copy.switch }).getByRole("link", { name: "Oxford" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: copy.title("Oxford") })).toBeVisible();
+  await expect(page.getByText(copy.signed(60))).toBeVisible();
+  await expect(page.locator("[data-arrived=true]")).toBeVisible();
+  await frame(page, "Oxford's letter, its crowd in Oxford's gowns");
 });
 
 test("A signature on a supporter's page", async ({ page, flowDatabase }) => {

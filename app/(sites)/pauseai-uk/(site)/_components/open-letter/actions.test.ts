@@ -30,8 +30,8 @@ describeWithDatabase("the open letters' actions", () => {
   });
 
   it("refuse a letter there isn't, and whatever else isn't as the form sends it", async () => {
-    expect(await askToSignNow("oxford", jane)).toEqual({ ok: false, reason: "not-sent" });
-    expect(await signNow("oxford", "token")).toEqual({ ok: false, reason: "link-expired" });
+    expect(await askToSignNow("durham", jane)).toEqual({ ok: false, reason: "not-sent" });
+    expect(await signNow("durham", "token")).toEqual({ ok: false, reason: "link-expired" });
     const broken = { ...jane, name: { first: "Jane" } } as unknown as SigningInput;
     expect(await askToSignNow("cambridge", broken)).toMatchObject({ reason: "invalid", fields: { name: "wrong" } });
   });

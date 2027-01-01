@@ -1,6 +1,7 @@
 import "client-only";
+import type { OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
 
-// Draws a stick student in a Cambridge gown, for an open letter's crowd
+// Draws a stick student in a gown, for an open letter's crowd
 // (./draw-crowd.client.ts). Each is a small 3D skeleton and gown, seen from
 // slightly above. Units are metres; a metre is METRE pixels of a drawing.
 
@@ -14,22 +15,42 @@ const METRE = 79;
 const TILT = 0.576;
 const SIN = Math.sin(TILT);
 const COS = Math.cos(TILT);
-/** How high above the ground the gown ends, and how much of the arm its sleeve covers. */
-const HEM = 0.46;
-const SLEEVE = 0.95;
+
+/**
+ * A gown: how high above the ground it ends, how much of the arm its sleeves
+ * cover, null for a gown with none, and whether a flat strip hangs from the
+ * back of each shoulder.
+ */
+type Gown = { hem: number; sleeve: number | null; streamers: boolean };
+const CAMBRIDGE: Gown = { hem: 0.46, sleeve: 0.95, streamers: false };
+/** Oxford's two for undergraduates: a scholar's, and the short one of everyone else, a commoner. */
+const SCHOLAR: Gown = { hem: 0.46, sleeve: 0.58, streamers: false };
+const COMMONER: Gown = { hem: 0.84, sleeve: null, streamers: true };
+/** The hem that the gown's folds and trail are drawn for: a shorter gown has less of each. */
+const FULL_HEM = 0.46;
 
 /** A drawing's size, in its pixels, and how far down it the feet are. */
 export const STUDENT_SIZE = { width: 120, height: 168 };
 export const FEET = 137;
 
-export type Look = { carries: "nothing" | "scarf" | "book"; tall: number };
-/** The looks in the crowd. Who gets which says nothing of who signed. */
-export const LOOKS: readonly Look[] = [
-  { carries: "nothing", tall: 1 },
-  { carries: "scarf", tall: 1.04 },
-  { carries: "book", tall: 0.95 },
-  { carries: "nothing", tall: 0.92 },
-];
+export type Look = { gown: Gown; carries: "nothing" | "scarf" | "book"; tall: number };
+/** The looks in each letter's crowd. Who gets which says nothing of who signed. */
+export const LOOKS: Record<OpenLetterName, readonly Look[]> = {
+  cambridge: [
+    { gown: CAMBRIDGE, carries: "nothing", tall: 1 },
+    { gown: CAMBRIDGE, carries: "scarf", tall: 1.04 },
+    { gown: CAMBRIDGE, carries: "book", tall: 0.95 },
+    { gown: CAMBRIDGE, carries: "nothing", tall: 0.92 },
+  ],
+  oxford: [
+    { gown: COMMONER, carries: "nothing", tall: 1 },
+    { gown: COMMONER, carries: "scarf", tall: 1.03 },
+    { gown: COMMONER, carries: "book", tall: 0.94 },
+    { gown: SCHOLAR, carries: "nothing", tall: 1.02 },
+    { gown: SCHOLAR, carries: "scarf", tall: 0.95 },
+    { gown: SCHOLAR, carries: "book", tall: 0.98 },
+  ],
+};
 /** Which way someone standing faces: 0 is towards us, and a quarter turn to the right. */
 export const POSES: readonly number[] = [0, 0.42, -0.42, 0.95, -0.95, 1.5, -1.5, 2.6, -2.6];
 
@@ -130,21 +151,24 @@ export function drawStudent(c: CanvasRenderingContext2D, look: Look, walk: numbe
     },
   });
 
+  const { hem, sleeve: covers, streamers } = look.gown;
+  /** How long the gown is, to a full one's 1. */
+  const long = (1.4 - hem) / (1.4 - FULL_HEM);
   // The gown: `u` is -1 to 1 round the back, `q` 0 at the neck and 1 at the hem.
   const gown = (u: number, q: number): Place => {
     const round = u * (Math.PI - pick(0.62, 0.5) - pick(0.25, 0.05) * q);
     const neck = Math.min(1, q / 0.1);
     const below = Math.max(0, (q - 0.1) / 0.9);
-    const wide = mix(0.06, 0.185, Math.sin((neck * Math.PI) / 2)) + 0.13 * below ** 1.1;
-    const deep = mix(0.05, 0.1, neck) + 0.15 * below;
+    const wide = mix(0.06, 0.185, Math.sin((neck * Math.PI) / 2)) + 0.13 * long * below ** 1.1;
+    const deep = mix(0.05, 0.1, neck) + 0.15 * long * below;
     const fold = 1 + 0.085 * q * q * Math.cos(round * 5 + pick(t, 0.6));
-    const trail = pick(-(0.21 + 0.04 * Math.sin(2 * t)) * q ** 1.7, 0);
+    const trail = pick(-(0.21 + 0.04 * Math.sin(2 * t)) * long * q ** 1.7, 0);
     const sway = pick(0.035 * q * q * Math.sin(t - 0.9), 0);
-    const lift = pick(0.07 * q ** 3 * Math.cos(round) * (1 + 0.5 * Math.sin(2 * t + 1)), 0);
+    const lift = pick(0.07 * long * q ** 3 * Math.cos(round) * (1 + 0.5 * Math.sin(2 * t + 1)), 0);
     return [
       lean * (1 - q) - deep * fold * Math.cos(round) + trail,
       wide * fold * Math.sin(round) + sway,
-      mix(1.4, HEM, q) + lift,
+      mix(1.4, hem, q) + lift,
     ];
   };
   const strips = 22;
@@ -182,17 +206,29 @@ export function drawStudent(c: CanvasRenderingContext2D, look: Look, walk: numbe
     ];
     line([shoulder, elbow, hand], 0.055, INK, 0.05);
     // The sleeve, wider and hanging lower towards the hand.
-    const sleeve = evenly(7).map((j) => {
-      const v = j * SLEEVE;
-      const [from, to, along] = v < 0.52 ? [shoulder, elbow, v / 0.52] : [elbow, hand, (v - 0.52) / 0.48];
-      const [f, s, z] = from.map((part, i) => mix(part, to[i], along));
-      const width = 0.055 + 0.05 * j;
-      const top: Place = [f + width * 0.75, s + side * 0.03, z + width * 0.35];
-      const under: Place = [f - width - pick(0.05 * j, 0), s + side * 0.03, z - 0.03 - 0.15 * j ** 1.8];
-      return { top, under };
-    });
-    const lit = -side * cos > 0.2 ? 0.42 : 0.12;
-    patch([...sleeve.map(({ top }) => top), ...sleeve.map(({ under }) => under).reverse()], cloth(lit), 0.09);
+    if (covers !== null) {
+      const sleeve = evenly(7).map((j) => {
+        const v = j * covers;
+        const [from, to, along] = v < 0.52 ? [shoulder, elbow, v / 0.52] : [elbow, hand, (v - 0.52) / 0.48];
+        const [f, s, z] = from.map((part, i) => mix(part, to[i], along));
+        const width = 0.055 + 0.05 * j;
+        const top: Place = [f + width * 0.75, s + side * 0.03, z + width * 0.35];
+        const under: Place = [f - width - pick(0.05 * j, 0), s + side * 0.03, z - 0.03 - 0.15 * j ** 1.8];
+        return { top, under };
+      });
+      const lit = -side * cos > 0.2 ? 0.42 : 0.12;
+      patch([...sleeve.map(({ top }) => top), ...sleeve.map(({ under }) => under).reverse()], cloth(lit), 0.09);
+    }
+    // A strip, flat, down the back from the shoulder.
+    if (streamers) {
+      const edge = (out: number) =>
+        evenly(5).map((q): Place => [
+          lean - 0.09 - pick((0.26 + 0.05 * Math.sin(2 * t + side)) * q ** 1.5, 0.03 * q),
+          side * (0.185 + out + 0.03 * q),
+          1.33 - 0.56 * q + pick(0.07 * q * q, 0),
+        ]);
+      patch([...edge(-0.03), ...edge(0.035).reverse()], cloth(side * cos < 0 ? 0.4 : 0.1), 0.02);
+    }
     if (holds) {
       const [f, s, z] = hand;
       patch(

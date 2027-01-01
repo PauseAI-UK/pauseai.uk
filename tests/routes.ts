@@ -72,6 +72,7 @@ export const DYNAMIC_EXAMPLES: Record<string, string> = {
   "/safeai-us/[...missing]": "/safeai-us/missing",
   // A link to sign the letter that's no one's: the page saying it no longer works.
   "/cambridge/open-letter/sign/[token]": "/cambridge/open-letter/sign/no-such-link",
+  "/oxford/open-letter/sign/[token]": "/oxford/open-letter/sign/no-such-link",
   // A group of the component gallery (fixture builds only).
   "/gallery/[group]": "/gallery/ui",
 };

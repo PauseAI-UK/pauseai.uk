@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonAnchor } from "@/components/ui/Button";
+import { SegmentedLinks } from "@/components/ui/Controls";
 import Section, { SectionHeader } from "@/components/ui/Section";
 import { OPEN_LETTERS, type OpenLetterName } from "@/lib/content/pauseai-uk/open-letters";
 import { openLetterCopy as copy } from "@/lib/content/pauseai-uk/open-letters/copy";
@@ -16,8 +17,14 @@ import SignedBanner from "./SignedBanner";
 import SignForm from "./SignForm";
 import styles from "./OpenLetter.module.css";
 
+/** Every letter's page, for the switch between them. */
+const LETTERS = Object.values<OpenLetter>(OPEN_LETTERS).map(({ university, path }) => ({
+  label: university,
+  href: path,
+}));
+
 /**
- * An open letter's page: how many have signed, over the crowd of them;
+ * An open letter's page: a switch to the other universities'; how many have signed, over the crowd of them;
  * the letter, its form beside it, which `ask` answers; who has signed; and
  * who sent it.
  */
@@ -42,6 +49,9 @@ export default function OpenLetterPage({
       {justSigned && <SignedBanner />}
       <section className={styles.hero}>
         <div className="container">
+          <div className={styles.switch}>
+            <SegmentedLinks label={copy.switch} links={LETTERS} current={letter.path} />
+          </div>
           <div className={styles.top}>
             <h1>{copy.title(university)}</h1>
             <div className={styles.ask}>
@@ -53,7 +63,7 @@ export default function OpenLetterPage({
               </ButtonAnchor>
             </div>
           </div>
-          <Crowd spells={spells} signatures={signatures} />
+          <Crowd name={name} spells={spells} signatures={signatures} />
         </div>
       </section>
       <Section>
