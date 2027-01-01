@@ -103,7 +103,7 @@ describeWithDatabase("POST /register/… at March to Freeze AI's address", () =>
         return HttpResponse.json({ skipped: [] });
       }),
     );
-    const sent = { ...person, phone: "+47 22 12 34 56", postcode: "0150", consent: true };
+    const sent = { ...person, phone: "22 12 34 56", phoneCountry: "NO", postcode: "0150", consent: true };
     expect(await register("oslo", sent)).toEqual({ ok: true });
     expect(await entries(ALLIANCE_ORGANISATION)).toMatchObject([
       { form: "march-freeze", email: "jane.smith@example.com", phone: "+4722123456", postcode: null, consent: true },

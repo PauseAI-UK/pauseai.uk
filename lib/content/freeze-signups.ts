@@ -55,11 +55,7 @@ export const freezeFormCopy: MarchFormCopy = {
   wrong: {
     name: marchFormCopy.wrong.name,
     email: marchFormCopy.wrong.email,
-    // A number it can't read: ten digits for the US, or + and its country code for anywhere else.
-    phone: {
-      invalid:
-        "Please check your phone number. Give all ten digits for a US number, or start with + and the country code.",
-    },
+    phone: { invalid: marchFormErrors.check("phone number") },
     postcode: {
       missing: "Please enter your ZIP code.",
       invalid: "Please enter a five-digit ZIP code.",
@@ -92,6 +88,8 @@ export const freezeChoiceCopy = {
   country: "Country",
   countryHint: "Type to search, or pick from the list.",
   noCountry: "No country found.",
+  /** The phone number's own country, a list beside its box, as a screen reader says it. */
+  callingCode: "Calling code",
 };
 
 /**

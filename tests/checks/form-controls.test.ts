@@ -24,6 +24,8 @@ const OWN_CONTROLS: Record<string, string> = {
     "the honeypot field, hidden from people for bots to fill",
   "app/(sites)/_components/FreezeSignupForm.tsx":
     "the March to Freeze AI's form's own fields, drawn to match the site's, its lozenges and its honeypot",
+  "app/(sites)/_components/FreezePhoneField.tsx":
+    "the March to Freeze AI's form's phone number, with its calling code, drawn as the form's other fields are",
   "app/(sites)/_components/FreezeCombo.tsx":
     "the March to Freeze AI's form's country and city fields, a box that searches a list, which the kit hasn't",
   "app/(sites)/pauseai-uk/(site)/global-ai-sentiment-2026/_components/CountryExplorer.tsx":

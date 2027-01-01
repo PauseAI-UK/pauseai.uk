@@ -123,6 +123,18 @@ describe("checkMarchRegistration", () => {
     });
   });
 
+  it("reads a phone number as one of the country the form says it's from, unless it has a country code of its own", () => {
+    const from = (phoneCountry: unknown, phone: string) =>
+      checkAlliance({ ...valid, postcode: "94103", phoneCountry, phone });
+    for (const phone of ["412 34 567", "+47 412 34 567", "0047 412 34 567", "4741234567"])
+      expect(from("NO", phone), phone).toMatchObject({ registration: { phone: "+4741234567" } });
+    expect(from("NO", "+44 7700 900000")).toMatchObject({ registration: { phone: "+447700900000" } });
+    expect(from("NO", "412 34")).toMatchObject({ fields: { phone: "invalid" } });
+    // One that's no country's is left out, and the number read as the organisation's country's.
+    for (const odd of ["XX", 7, undefined])
+      expect(from(odd, "(415) 555-0100")).toMatchObject({ registration: { phone: "+14155550100" } });
+  });
+
   it("keeps a ZIP code's five digits, and no city, which a form that asks a ZIP code doesn't ask", () => {
     expect(checkAlliance({ ...valid, country: "US", city: 5391959, postcode: " 94103-1234 ", consent: true })).toEqual({
       ok: true,

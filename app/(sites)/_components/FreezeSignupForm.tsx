@@ -16,6 +16,7 @@ import {
   countriesOf,
   FREEZE_SIGNUPS,
   lozengesAt,
+  phoneCountryOf,
   signupIn,
   startingOn,
   type FreezeChosen,
@@ -32,6 +33,7 @@ import styles from "./freeze-form.module.css";
 import { useFreezeChoice } from "./FreezeChoice";
 import FreezeCityField, { type FindCities } from "./FreezeCityField";
 import FreezeCountryField from "./FreezeCountryField";
+import FreezePhoneField from "./FreezePhoneField";
 
 type FormError = { message: string; offerLuma: boolean };
 
@@ -81,7 +83,7 @@ function errorFor(
  * `findCities` asks the site for, and sent without one it says so at the
  * city's box, and sends nothing. A name and an email stay as typed from one
  * choice to the next, and so does a phone number between sign-ups that ask
- * one, and the rest starts again, so a tick given to one organisation is
+ * one, with the country it's from (phoneCountryOf()) once it's typed, and the rest starts again, so a tick given to one organisation is
  * never taken as another's. `register` sends it; once it's taken,
  * `onRegistered` moves on, with the email they gave and the sign-up made.
  */
@@ -112,6 +114,8 @@ export default function FreezeSignupForm({
   const [city, setCity] = useState<OfferedCity | null>(null);
   const [cityMissing, setCityMissing] = useState(false);
   const cityBox = useRef<HTMLInputElement>(null);
+  // The country the phone number is from, once it's picked or a number is typed: until then, the choice's own.
+  const [phoneFrom, setPhoneFrom] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
   const [token, setToken] = useState("");
@@ -124,6 +128,7 @@ export default function FreezeSignupForm({
   const words: FreezeSignupWords = freezeSignupWordsAt(marches)[id];
   const copy = words.form;
   const { asks } = signup;
+  const phoneCountry = phoneFrom ?? phoneCountryOf(chosen);
   const needsPostcode = mustHavePostcode(asks);
   // The countries the lozenge is offered in, and which of them is chosen.
   const offered = countriesOf(lozenge, countries);
@@ -156,6 +161,7 @@ export default function FreezeSignupForm({
       name: value("name"),
       email: value("email"),
       phone: value("phone"),
+      phoneCountry,
       postcode: value("postcode"),
       country: chosen.country,
       city: city && city.id,
@@ -261,13 +267,14 @@ export default function FreezeSignupForm({
       </div>
 
       {asks.phone && (
-        <div className={m("field")}>
-          <label htmlFor="phone">
-            {copy.phone} <span className={m("optional")}>{copy.optional}</span>
-          </label>
-          <input id="phone" name="phone" type="tel" autoComplete="tel" />
-          {copy.phoneHint && <p className={m("hint")}>{copy.phoneHint}</p>}
-        </div>
+        <FreezePhoneField
+          label={copy.phone}
+          optional={copy.optional}
+          hint={copy.phoneHint}
+          countries={countries}
+          country={phoneCountry}
+          onCountry={setPhoneFrom}
+        />
       )}
 
       {/* What only this sign-up asks, which starts again when another is chosen, or another country. */}

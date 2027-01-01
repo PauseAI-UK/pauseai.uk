@@ -78,6 +78,8 @@ type MarchEntry = {
   /** Where it starts and ends: null until that's settled. */
   route: { start: MarchStop; end: MarchStop } | null;
   city: string;
+  /** The country it's in, by its two-letter code (ISO 3166), which needn't be its organisation's. */
+  country: string;
   /** A picture of it, for search engines' event listings. */
   image: string;
   /** Its sign-up, null once it's over. */
@@ -276,6 +278,7 @@ export const MARCHES = {
       end: { name: "Downing Street", area: "London SW1A 2AA", postcode: "SW1A 2AA" },
     },
     city: "Central London",
+    country: "GB",
     // The Luma event's cover photo.
     image: "/pauseai-uk/images/march-nov-26/luma-cover.webp",
     signup: null,
@@ -307,6 +310,7 @@ export const MARCHES = {
     timeZone: "Europe/London",
     route: null,
     city: "London",
+    country: "GB",
     // The sign-up's hero photo.
     image: "/pauseai-uk/images/march-signup/hero-march.jpg",
     signup: {
@@ -324,6 +328,7 @@ export const MARCHES = {
     endAt: "2027-03-13T23:00:00Z",
     timeZone: "America/Los_Angeles",
     city: "San Francisco",
+    country: "US",
   }),
   "freeze-new-york": dated({
     ...US_FREEZE_MARCH,
@@ -332,6 +337,7 @@ export const MARCHES = {
     endAt: "2027-03-13T20:00:00Z",
     timeZone: "America/New_York",
     city: "New York",
+    country: "US",
   }),
   "freeze-oslo": dated({
     ...US_FREEZE_MARCH,
@@ -340,6 +346,7 @@ export const MARCHES = {
     endAt: "2027-03-13T14:00:00Z",
     timeZone: "Europe/Oslo",
     city: "Oslo",
+    country: "NO",
     // No ZIP code, which is for the US alone.
     signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
   }),

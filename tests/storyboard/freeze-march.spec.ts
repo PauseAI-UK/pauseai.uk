@@ -164,7 +164,7 @@ async function chooseWhere(page: Page, name: string) {
 
 test("Signing up for Oslo's march", { tag: "@phone" }, async ({ page }) => {
   story(
-    "Kari chooses Oslo. The form asks her name, her email and a phone number she needn't give, with a tick for texts, and no ZIP code, and a line by the button says she'll get March to Freeze AI's emails.",
+    "Kari chooses Oslo. The form asks her name, her email and a phone number she needn't give, starting on Norway's calling code, with a tick for texts, and no ZIP code, and a line by the button says she'll get March to Freeze AI's emails.",
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -175,7 +175,7 @@ test("Signing up for Oslo's march", { tag: "@phone" }, async ({ page }) => {
   await expect(page.locator("form").getByText(oslo.privacy)).toBeVisible();
   await page.getByLabel(oslo.name).fill("Kari Hansen");
   await page.getByLabel(oslo.email).fill("kari.hansen@example.com");
-  await page.getByLabel(new RegExp(`^${oslo.phone}\\b`)).fill("+47 22 12 34 56");
+  await page.getByLabel(new RegExp(`^${oslo.phone}\\b`)).fill("22 12 34 56");
   await page.getByRole("checkbox", { name: oslo.consent }).check();
   await inView(page.locator("form"), { at: "start" });
   await frame(page, "The form, on Oslo, filled in");

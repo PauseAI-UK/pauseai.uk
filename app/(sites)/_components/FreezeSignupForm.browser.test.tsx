@@ -259,6 +259,7 @@ describe("FreezeSignupForm", () => {
       "United Kingdom",
       "France",
       "Germany",
+      "Norway",
     ]);
     await page.getByRole("option", { name: "Germany" }).click();
     await expect.element(country()).toHaveValue("Germany");
@@ -300,6 +301,7 @@ describe("FreezeSignupForm", () => {
             name: "Jane Smith",
             email: "jane.smith@example.com",
             phone: "",
+            phoneCountry: "DE",
             postcode: "",
             country: "DE",
             city: exampleCities[0].id,
@@ -363,6 +365,34 @@ describe("FreezeSignupForm", () => {
     await expect.element(page.getByRole("checkbox", { name: freezeFormCopy.consent })).not.toBeChecked();
   });
 
+  it("starts the phone number's calling code on the country of the march chosen, and sends the one picked", async () => {
+    const sent: unknown[] = [];
+    await render(
+      form(async (_, input) => {
+        sent.push(input);
+        return { ok: true };
+      }),
+    );
+    const code = page.getByRole("combobox", { name: freezeChoiceCopy.callingCode });
+    await expect.element(code).toHaveValue("US");
+    await london().click();
+    await expect.element(code).toHaveValue("GB");
+    await lozenge(marchPlaceNames.oslo).click();
+    await expect.element(code).toHaveValue("NO");
+    expect(code.element().parentElement!.querySelector("span")!.textContent).toBe("+47");
+    // A number typed keeps its country, whichever march is chosen after, until it's emptied.
+    await page.getByLabelText(/Phone/).fill("412 34 567");
+    await sanFrancisco().click();
+    await expect.element(code).toHaveValue("NO");
+    await page.getByLabelText(/Phone/).fill("");
+    await expect.element(code).toHaveValue("US");
+    await code.selectOptions("Germany (+49)");
+    await page.getByLabelText(/Phone/).fill("030 123456");
+    await fillIn();
+    await page.getByRole("button", { name: freezeFormCopy.submit }).click();
+    await expect.poll(() => sent).toEqual([expect.objectContaining({ phone: "030 123456", phoneCountry: "DE" })]);
+  });
+
   it("sends each choice as its own sign-up, with what it asks, then tells GA and moves on with the email and the sign-up made", async () => {
     const sent: [FreezeSignupId, unknown][] = [];
     const onRegistered = vi.fn();
@@ -390,6 +420,7 @@ describe("FreezeSignupForm", () => {
             name: "Jane Smith",
             email: "jane.smith@example.com",
             phone: "",
+            phoneCountry: "US",
             postcode: "94103",
             country: "US",
             city: null,

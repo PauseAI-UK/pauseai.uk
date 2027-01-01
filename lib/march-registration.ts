@@ -8,7 +8,7 @@ import type { SpamReason } from "@/lib/content/spam-check";
 import { CONTROL_CHARS, emailWrong, nameWrong } from "@/lib/form-fields";
 import type { Refused, RefusedFields } from "@/lib/form-result";
 import type { Country } from "@/lib/organisations";
-import { phoneNumber, type PhoneNumber } from "@/lib/phone";
+import { phoneCountry, phoneNumber, type PhoneNumber } from "@/lib/phone";
 import { postalCode } from "@/lib/postal-codes";
 
 /** What a march's form asks, beyond a name, an email and a phone number, which every march's does. */
@@ -144,7 +144,9 @@ function cityPicked(raw: Record<string, unknown>): MarchRegistration["city"] {
 
 /**
  * A sign-up as a form that asks `asks` sent it, read by `country`'s rules:
- * what to keep, or what's wrong with each field. What the form doesn't ask
+ * what to keep, or what's wrong with each field. A phone number is read as
+ * one of the country the form says it's from (`phoneCountry`), where it asks
+ * that, and as one of `country`'s otherwise. What the form doesn't ask
  * isn't read, whatever was sent.
  */
 export function checkMarchRegistration(input: unknown, asks: SignupAsks, country: Country): MarchRegistrationCheck {
@@ -154,7 +156,7 @@ export function checkMarchRegistration(input: unknown, asks: SignupAsks, country
   const fields: MarchInvalid["fields"] = {};
   // A number is kept in international format, or the person is asked to fix it: one that can't be texted is no use.
   const typedPhone = asks.phone ? text(raw.phone) : "";
-  const phone = typedPhone ? phoneNumber(typedPhone, country) : null;
+  const phone = typedPhone ? phoneNumber(typedPhone, phoneCountry(text(raw.phoneCountry)) ?? country) : null;
   // A postal code that's optional and can't be kept is left out, as any optional field is.
   const typedPostcode = asksPostcode(asks) ? optional(raw.postcode) : null;
   const postcode = typedPostcode === null ? null : postalCode(typedPostcode, country);

@@ -20,6 +20,7 @@ import {
   FREEZE_SIGNUPS,
   freezeSignupNamed,
   lozengesAt,
+  phoneCountryOf,
   signupIn,
   startingOn,
   type FreezeSignup,
@@ -131,6 +132,18 @@ it("starts on a place's lozenge, in the first country it has on that page", () =
   expect(startingOn("san-francisco", "elsewhere")).toEqual({ lozenge: elsewhere, country: "US" });
   expect(startingOn("san-francisco", "london")).toEqual({ lozenge: london, country: "GB" });
   expect(startingOn("london", "elsewhere").country).toBe("GB");
+});
+
+it("takes a phone number to be from the country the march chosen is in, or with no march, the country chosen", () => {
+  const places = ["san-francisco", "new-york", "london", "oslo", "elsewhere"] as const;
+  expect(places.map((place) => phoneCountryOf(startingOn("san-francisco", place)))).toEqual([
+    "US",
+    "US",
+    "GB",
+    "NO",
+    "US",
+  ]);
+  expect(phoneCountryOf({ lozenge: elsewhere, country: "GB" })).toBe("GB");
 });
 
 it("offers a lozenge in its own countries, in its order, and one with a sign-up for anywhere else in every other after them", () => {

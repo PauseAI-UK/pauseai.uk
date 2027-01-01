@@ -5,8 +5,10 @@
 // rules are Google's phone number library's (libphonenumber-js).
 import {
   getCountryCallingCode,
+  isSupportedCountry,
   parsePhoneNumberFromString,
   validatePhoneNumberLength,
+  type CountryCode,
   type PhoneNumber as ParsedNumber,
 } from "libphonenumber-js";
 import type { Country } from "./organisations";
@@ -45,7 +47,7 @@ export function isInternational(number: string): number is PhoneNumber {
  * number would pass for one of the UK's few seven-digit numbers, and
  * "07700 9001" for a nine-digit one that starts with 0.
  */
-function read(typed: string, country: Country): ParsedNumber | null {
+function read(typed: string, country: CountryCode): ParsedNumber | null {
   const parsed = parsePhoneNumberFromString(typed, country);
   if (!parsed || parsed.ext || !parsed.isPossible()) return null;
   return isFullLength(parsed) || parsed.isValid() ? parsed : null;
@@ -67,8 +69,17 @@ function hasGroups(parsed: ParsedNumber): boolean {
  * a UK number from 0 gets +44, and ten digits in the US get +1. Spaces,
  * brackets, dots and dashes go.
  */
-export function phoneNumber(typed: string, country: Country): PhoneNumber | null {
+export function phoneNumber(typed: string, country: CountryCode): PhoneNumber | null {
   return (read(typed, country)?.number as PhoneNumber | undefined) ?? null;
+}
+
+/** The country with the code `code`, such as "NO", if the library knows how its numbers are written. */
+export const phoneCountry = (code: string): CountryCode | null => (isSupportedCountry(code) ? code : null);
+
+/** What a number of the country with the code `code` starts with from abroad, such as "+47", or null for one the library doesn't know. */
+export function callingCode(code: string): string | null {
+  const country = phoneCountry(code);
+  return country && `+${getCountryCallingCode(country)}`;
 }
 
 /** Rows whose numbers have been read (withNumbersRead()). */
