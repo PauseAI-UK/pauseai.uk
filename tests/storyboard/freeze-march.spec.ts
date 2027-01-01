@@ -54,6 +54,10 @@ const zipCodes = jobsCopy.postalCodes(postalCodeNameOf(alliance));
 /** The form's ZIP code, on San Francisco's march, where its label says it's optional. */
 const zipCode = (page: Page) => page.getByLabel(new RegExp(`^${form.postcode}\\b`));
 
+/** What the country's or city's box lists, without the calling codes, which are options too. */
+const listed = (page: Page, options?: { name: string | RegExp }) =>
+  page.getByRole("listbox").getByRole("option", options);
+
 /** The march's page, its form in view, filled in as Jane Smith, with no ZIP code. */
 async function fillIn(page: Page) {
   await fakeTurnstile(page);
@@ -319,10 +323,10 @@ test("My city, at pauseai.uk", { tag: "@phone" }, async ({ page }) => {
     "He's moving to Berlin, so he picks Germany. The form asks his city, and lists the ones that match what he types.",
   );
   await country.fill("ger");
-  await page.getByRole("option", { name: "Germany" }).click();
+  await listed(page, { name: "Germany" }).click();
   const city = page.getByRole("combobox", { name: cityWords.label });
   await city.fill("ber");
-  const berlin = page.getByRole("option", { name: /^Berlin/ });
+  const berlin = listed(page, { name: /^Berlin/ });
   await expect(berlin).toBeVisible();
   await inView(city);
   await frame(page, "Germany's cities that match", { window: true });
@@ -397,14 +401,14 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await chooseWhere(page, places.elsewhere);
   const country = page.getByRole("combobox", { name: choice.country });
   await country.fill("ger");
-  await expect(page.getByRole("option")).toHaveText(["Germany"]);
+  await expect(listed(page)).toHaveText(["Germany"]);
   await inView(country);
   await frame(page, "The country that matches", { window: true });
 
   story(
     "She picks Germany. The form now asks her city, in place of a phone number and a ZIP code. She gives her name and email and sends it without her city. The form sends nothing, and asks her to pick her city, with the keys in its box.",
   );
-  await page.getByRole("option", { name: "Germany" }).click();
+  await listed(page, { name: "Germany" }).click();
   await expect(country).toHaveValue("Germany");
   const words = signups["elsewhere-world"];
   await expect(page.getByLabel(form.phone)).toHaveCount(0);
@@ -421,9 +425,9 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
 
   story("She types the start of its name, and the form lists Germany's cities that match, the biggest first.");
   await city.fill("ber");
-  const berlin = page.getByRole("option", { name: /^Berlin/ });
+  const berlin = listed(page, { name: /^Berlin/ });
   await expect(berlin).toBeVisible();
-  await expect(page.getByRole("option").first()).toHaveText(/^Berlin/);
+  await expect(listed(page).first()).toHaveText(/^Berlin/);
   await inView(city);
   await frame(page, "Germany's cities that match", { window: true });
 
@@ -480,14 +484,14 @@ test("Somewhere else, in the UK", { tag: "@phone" }, async ({ page, flowDatabase
   await chooseWhere(page, places.elsewhere);
   const country = page.getByRole("combobox", { name: choice.country });
   await country.click();
-  await expect(page.getByRole("option", { name: "United Kingdom" })).toBeVisible();
+  await expect(listed(page, { name: "United Kingdom" })).toBeVisible();
   await inView(country);
   await frame(page, "The countries", { window: true });
 
   story(
     "He picks the United Kingdom. The form now asks what London's march's form asks, but that it has to have his postcode, and says PauseAI UK keeps his details.",
   );
-  await page.getByRole("option", { name: "United Kingdom" }).click();
+  await listed(page, { name: "United Kingdom" }).click();
   await expect(country).toHaveValue("United Kingdom");
   const words = signups["elsewhere-gb"];
   await expect(page.getByRole("link", { name: words.form.privacyLink })).toBeVisible();
