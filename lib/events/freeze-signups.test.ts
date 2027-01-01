@@ -51,11 +51,11 @@ it("makes a march's sign-up that march's own: its organisation's, kept as its fo
     ...FREEZE_SIGNUPS["san-francisco"],
     lumaEventId: MARCHES["freeze-new-york"].lumaEventId,
   });
-  // Outside the US and the UK, a name and an email alone.
+  // Outside the US and the UK, no ZIP code.
   expect(FREEZE_SIGNUPS.oslo).toEqual({
     ...FREEZE_SIGNUPS["san-francisco"],
     lumaEventId: MARCHES["freeze-oslo"].lumaEventId,
-    asks: { phone: false, postcode: "none", city: false, consent: "none" },
+    asks: { phone: true, postcode: "none", city: false, consent: "texts" },
   });
 });
 

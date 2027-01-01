@@ -10,7 +10,7 @@ import {
   marchTitle,
   type March,
 } from "./marches";
-import { NAME_AND_EMAIL } from "./march-registration";
+import { ABROAD_ASKS } from "./march-registration";
 import { PAUSEAI_UK_ORGANISATION } from "./organisations";
 
 const all: March[] = Object.values(MARCHES);
@@ -125,11 +125,11 @@ describe("the marches", () => {
 
   // What a yes on a form means is its row of `forms`, one for each organisation that has it, so marches of two
   // organisations can share a form and ask different things.
-  it("gives every march an event of its own, and has an organisation's marches that share a form ask the same, but for one that asks a name and an email alone", () => {
+  it("gives every march an event of its own, and has an organisation's marches that share a form ask the same, but for one outside its country", () => {
     expect(new Set(all.map((one) => one.lumaEventId)).size).toBe(all.length);
     for (const one of all)
       for (const other of all.filter((o) => o.form === one.form && o.organisation === one.organisation))
-        if (one.signup?.asks !== NAME_AND_EMAIL && other.signup?.asks !== NAME_AND_EMAIL)
+        if (one.signup?.asks !== ABROAD_ASKS && other.signup?.asks !== ABROAD_ASKS)
           expect(other.signup).toEqual(one.signup);
   });
 

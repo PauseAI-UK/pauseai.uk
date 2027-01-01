@@ -1156,7 +1156,7 @@ the march's event. Its form is on its own site and on PauseAI UK's page for the
 march, and a sign-up is kept the same way from either. It takes the same from someone in the US with no
 march near them, to be told of one (`march-interest`), always with a ZIP code,
 registered for no event. For a march outside the US and the UK, such as Oslo's,
-it takes a name and an email alone. From someone in any other country with no
+it takes the same but a ZIP code. From someone in any other country with no
 march near them it takes less
 (`march-interest-city`): name and email, the city they picked from the list of
 the world's cities, by its name and its GeoNames id. What the form takes for

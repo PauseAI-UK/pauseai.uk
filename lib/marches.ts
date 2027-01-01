@@ -14,7 +14,7 @@
 // Luma: after changing them, here or on Luma, run `npm run march:preview`.
 import { marchFormAsks } from "./content/march-form";
 import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
-import { NAME_AND_EMAIL, type MarchFormAsks, type SignupAsks } from "./march-registration";
+import { ABROAD_ASKS, type MarchFormAsks, type SignupAsks } from "./march-registration";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Country, type Organisation } from "./organisations";
 import { ALLIANCE_IMAGES } from "./site-hosts";
 import { zoneName } from "./staff-time";
@@ -340,8 +340,8 @@ export const MARCHES = {
     endAt: "2027-03-13T14:00:00Z",
     timeZone: "Europe/Oslo",
     city: "Oslo",
-    // A name and an email, as its ZIP code and its tick for texts are for the US alone.
-    signup: { ...US_FREEZE_MARCH.signup, asks: NAME_AND_EMAIL },
+    // No ZIP code, which is for the US alone.
+    signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
   }),
 } satisfies Record<string, March>;
 

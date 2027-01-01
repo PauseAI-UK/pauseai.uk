@@ -87,7 +87,7 @@ A Berlin sign-up is then kept like this:
 
 ## Questions
 
-- **Q3, other countries:** is a name and an email enough from someone in Berlin, or do organisers need phone numbers too?
+- **Q3, other countries:** is a name and an email enough from someone in Berlin, or do organisers need phone numbers too? Oslo's form asks for one, optional, with a tick for texts.
 - **Q4, telling people nearby:** do staff press Send, or does the site send by itself? The plan says staff, as a mistake on Luma could otherwise email everyone nearby.
 - **Q6, pauseai.uk:** does its London page list every city on its form, and keep its own hero? The plan says yes.
 

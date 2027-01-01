@@ -4,7 +4,7 @@
 // privacy policy a sign-up is under.
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCH_CITIES, marchIn, type MarchCity, type PageCity } from "@/lib/events/march-places";
-import { asksOfMarch } from "@/lib/march-registration";
+import { asksPostcode } from "@/lib/march-registration";
 import { MARCHES, marchSaid, type MarchSaid } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, pageElsewhere, type Country, type Organisation } from "@/lib/organisations";
 import { keptBy, marchFormCopy, marchFormErrors, type MarchFormCopy } from "./march-form";
@@ -143,14 +143,14 @@ export type FreezeSignupWords = {
 /** The words of a march's sign-up, by the country whose organisation it is. */
 const MARCH_FORM_COPY: Record<Country, MarchFormCopy> = { US: freezeFormCopy, GB: marchFormCopy };
 
-/** The line by the button of a sign-up to March to Freeze AI with no box, where signing up is the yes to its emails. */
+/** The line by the button of a sign-up to March to Freeze AI from outside the US and the UK, where signing up is the yes to its emails. */
 const YES_TO_EMAILS = "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its";
 
-/** The words of the sign-up of the march in `city`: its organisation's, but that one with no box says what signing up is a yes to. */
+/** The words of the sign-up of the march in `city`: its organisation's, but that one outside its country, which asks no postal code, says signing up is a yes to emails. */
 function marchCopyOf(city: MarchCity): MarchFormCopy {
   const { organisation, signup } = marchIn(city);
   const copy = MARCH_FORM_COPY[organisation.country];
-  return asksOfMarch(signup.asks).consent === "none" ? { ...copy, privacy: YES_TO_EMAILS } : copy;
+  return !asksPostcode(signup.asks) ? { ...copy, privacy: YES_TO_EMAILS } : copy;
 }
 
 /**

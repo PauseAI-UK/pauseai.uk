@@ -158,8 +158,8 @@ is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
 | Somewhere else, in any other country | March to Freeze AI | `march-interest-city`    |
 
-- **Oslo's** asks a name and an email alone, with no box, as a line by its
-  button says signing up is for March to Freeze AI's emails.
+- **Oslo's** asks what the US ones do but a ZIP code, and a line by its button
+  says signing up is for March to Freeze AI's emails.
 - **`march-interest`** is for someone who wants to be told of a march near
   them. It asks what that organisation's march sign-up asks, and a yes on it
   means the same.

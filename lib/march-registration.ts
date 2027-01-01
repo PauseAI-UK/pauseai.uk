@@ -56,8 +56,8 @@ export type SignupAsks = {
   consent: MarchFormAsks["consent"] | "none";
 };
 
-/** What a sign-up asks that asks a name and an email alone, with no box, as signing up is the yes. */
-export const NAME_AND_EMAIL: SignupAsks = { phone: false, postcode: "none", city: false, consent: "none" };
+/** What a march's sign-up asks outside the US and the UK: a phone number, with a tick for texts under it, and no postal code. */
+export const ABROAD_ASKS: SignupAsks = { phone: true, postcode: "none", city: false, consent: "texts" };
 
 /** What a march's sign-up asks, each part said: unless its `asks` says otherwise, a phone number, and no city. */
 export const asksOfMarch = (asks: MarchFormAsks | SignupAsks): SignupAsks => ({ phone: true, city: false, ...asks });
