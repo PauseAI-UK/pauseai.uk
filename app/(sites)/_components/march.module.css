@@ -995,7 +995,7 @@ svg:has(+ .marked-highlight) path {
 .signup {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   padding: 32px;
   border-radius: var(--radius-xl);
   background: var(--surface);
@@ -1006,13 +1006,20 @@ svg:has(+ .marked-highlight) path {
   font-weight: 600;
   line-height: 1.3;
 }
+/* A label, its box and its hint. The room between them is margins, not a
+   gap, as a password manager puts an empty element of its own beside a box,
+   which a gap would make room for too. */
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 .field label {
+  margin-bottom: 8px;
   color: var(--text);
+  line-height: 1.3;
+}
+.field .hint {
+  margin-top: 8px;
 }
 /* "Phone (optional)": the word the copy gives, as the label goes on. */
 .optional {
