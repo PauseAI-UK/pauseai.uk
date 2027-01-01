@@ -18,8 +18,13 @@ describe("GET /signups at March to Freeze AI", () => {
       }),
     );
     const res = await GET();
-    expect(await res.json()).toEqual({ count: 1854 });
-    expect(asked.toSorted()).toEqual(["evt-ADJ9BD4zE6hpLZs", "evt-KUmBRhl5Kha9DKj", "evt-bIbpR6iCtyjwORE"]);
+    expect(await res.json()).toEqual({ count: 2164 });
+    expect(asked.toSorted()).toEqual([
+      "evt-ADJ9BD4zE6hpLZs",
+      "evt-HZj5wbZc1USncJM",
+      "evt-KUmBRhl5Kha9DKj",
+      "evt-bIbpR6iCtyjwORE",
+    ]);
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=60, stale-while-revalidate=60");
   });
 

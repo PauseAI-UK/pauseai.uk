@@ -72,9 +72,9 @@ describe("cityById", () => {
 describe("cityCountries", () => {
   it("lists every country with a city, by its code and its name in English, in the order of their names", () => {
     const countries = cityCountries();
-    expect(countries).toContainEqual({ code: "DE", name: "Germany" });
-    expect(countries).toContainEqual({ code: "US", name: "United States" });
-    expect(countries).toContainEqual({ code: "GB", name: "United Kingdom" });
+    expect(countries).toContainEqual({ code: "DE", name: "Germany", callingCode: "+49" });
+    expect(countries).toContainEqual({ code: "US", name: "United States", callingCode: "+1" });
+    expect(countries).toContainEqual({ code: "GB", name: "United Kingdom", callingCode: "+44" });
     const names = countries.map((country) => country.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
     // Each has a city to pick.

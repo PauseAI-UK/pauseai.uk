@@ -18,6 +18,7 @@ import FreezeCityField from "@/app/(sites)/_components/FreezeCityField";
 import { exampleCities, exampleCountries, findExampleCities } from "@/app/(sites)/_components/FreezeCityField.examples";
 import FreezeCombo from "@/app/(sites)/_components/FreezeCombo";
 import FreezeCountryField from "@/app/(sites)/_components/FreezeCountryField";
+import FreezePhoneField from "@/app/(sites)/_components/FreezePhoneField";
 import FreezeRegisterForm from "@/app/(sites)/_components/FreezeRegisterForm";
 import FreezeSignupForm from "@/app/(sites)/_components/FreezeSignupForm";
 import { exampleCounts } from "@/app/(sites)/_components/FreezeSignupForm.examples";
@@ -200,6 +201,28 @@ export function FreezeCountryFieldExample() {
               options={countries}
               chosen={chosen}
               onChoose={setChosen}
+            />
+          )}
+        </Controlled>,
+      )}
+    </div>
+  );
+}
+
+/** The phone number, holding its country: Norway till another is picked. */
+export function FreezePhoneFieldExample() {
+  return (
+    <div className={freeze.colours}>
+      {card(
+        <Controlled<string | null> initial="NO" show={(code) => code ?? "The place's own"}>
+          {(code, setCode) => (
+            <FreezePhoneField
+              label="Phone"
+              optional="Optional"
+              hint="For text updates"
+              countries={exampleCountries}
+              country={code ?? "NO"}
+              onCountry={setCode}
             />
           )}
         </Controlled>,

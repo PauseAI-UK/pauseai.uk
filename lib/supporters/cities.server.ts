@@ -1,5 +1,6 @@
 import "server-only";
 import list from "@/data/geonames-cities.json";
+import { callingCode } from "@/lib/phone";
 import {
   biggestBeginning,
   biggestNamed,
@@ -125,9 +126,9 @@ export function cityNamed(typed: string, home: string, regions: Readonly<Record<
   return country ? named(citiesOf(country), name) : null;
 }
 
-/** Every country with a city in the list, by its code and its name in English, in the order of their names. */
+/** Every country with a city in the list, by its code and its name in English, with its calling code, in the order of their names. */
 export function cityCountries(): ListedCountry[] {
   return Object.entries(LIST.countries)
-    .map(([code, name]) => ({ code, name }))
+    .map(([code, name]) => ({ code, name, callingCode: callingCode(code) }))
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }

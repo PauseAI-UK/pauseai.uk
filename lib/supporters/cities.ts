@@ -27,8 +27,8 @@ export type ListedCity = {
 /** A city as a form offers it: what tells it from another of its name, and the id to send back. */
 export type OfferedCity = Pick<ListedCity, "id" | "name" | "english" | "region">;
 
-/** A country as a form offers it: its two-letter code (ISO 3166), and its name in English. */
-export type ListedCountry = { code: string; name: string };
+/** A country as a form offers it: its two-letter code (ISO 3166), its name in English, and what its phone numbers start with from abroad, "+47", or null where that isn't known. */
+export type ListedCountry = { code: string; name: string; callingCode: string | null };
 
 /**
  * Where an offered city is, to tell it from another of its name: its name

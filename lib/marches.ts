@@ -14,7 +14,7 @@
 // Luma: after changing them, here or on Luma, run `npm run march:preview`.
 import { marchFormAsks } from "./content/march-form";
 import { MARCH_PATH } from "./content/pauseai-uk/redirect-addresses";
-import type { MarchFormAsks } from "./march-registration";
+import { ABROAD_ASKS, type MarchFormAsks, type SignupAsks } from "./march-registration";
 import { PAUSEAI_UK_ORGANISATION, ALLIANCE_ORGANISATION, type Country, type Organisation } from "./organisations";
 import { ALLIANCE_IMAGES } from "./site-hosts";
 import { zoneName } from "./staff-time";
@@ -39,7 +39,7 @@ export type MarchFilm = { src: string; poster: string; label: string };
  * (RETRY_REGISTERING_FOR).
  */
 export type MarchSignup = {
-  asks: MarchFormAsks;
+  asks: MarchFormAsks | SignupAsks;
   /** A hidden field alone, or with Turnstile too. */
   guard: "honeypot" | "honeypot-and-turnstile";
   /** Its form, if its box is a yes to email, for the email to someone who has stopped our bulk email. */
@@ -78,6 +78,8 @@ type MarchEntry = {
   /** Where it starts and ends: null until that's settled. */
   route: { start: MarchStop; end: MarchStop } | null;
   city: string;
+  /** The country it's in, by its two-letter code (ISO 3166), which needn't be its organisation's. */
+  country: string;
   /** A picture of it, for search engines' event listings. */
   image: string;
   /** Its sign-up, null once it's over. */
@@ -256,7 +258,8 @@ const US_FREEZE_MARCH = {
 
 /**
  * Every march, by when it is and whose: PauseAI UK's Marches Against AI
- * Extinction, and the March to Freeze AI in each US city, at the root
+ * Extinction, and the March to Freeze AI in each city March to Freeze AI
+ * runs it in, with what a US one's has unless it says otherwise, at the root
  * of March to Freeze AI's site.
  */
 export const MARCHES = {
@@ -275,6 +278,7 @@ export const MARCHES = {
       end: { name: "Downing Street", area: "London SW1A 2AA", postcode: "SW1A 2AA" },
     },
     city: "Central London",
+    country: "GB",
     // The Luma event's cover photo.
     image: "/pauseai-uk/images/march-nov-26/luma-cover.webp",
     signup: null,
@@ -306,6 +310,7 @@ export const MARCHES = {
     timeZone: "Europe/London",
     route: null,
     city: "London",
+    country: "GB",
     // The sign-up's hero photo.
     image: "/pauseai-uk/images/march-signup/hero-march.jpg",
     signup: {
@@ -323,6 +328,7 @@ export const MARCHES = {
     endAt: "2027-03-13T23:00:00Z",
     timeZone: "America/Los_Angeles",
     city: "San Francisco",
+    country: "US",
   }),
   "freeze-new-york": dated({
     ...US_FREEZE_MARCH,
@@ -331,6 +337,18 @@ export const MARCHES = {
     endAt: "2027-03-13T20:00:00Z",
     timeZone: "America/New_York",
     city: "New York",
+    country: "US",
+  }),
+  "freeze-oslo": dated({
+    ...US_FREEZE_MARCH,
+    lumaEventId: "evt-HZj5wbZc1USncJM",
+    startAt: "2027-03-13T11:00:00Z",
+    endAt: "2027-03-13T14:00:00Z",
+    timeZone: "Europe/Oslo",
+    city: "Oslo",
+    country: "NO",
+    // No ZIP code, which is for the US alone.
+    signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
   }),
 } satisfies Record<string, March>;
 

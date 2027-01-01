@@ -4,6 +4,7 @@
 // privacy policy a sign-up is under.
 import type { FreezeSignupId } from "@/lib/events/freeze-signups";
 import { MARCH_CITIES, marchIn, type MarchCity, type PageCity } from "@/lib/events/march-places";
+import { asksPostcode } from "@/lib/march-registration";
 import { MARCHES, marchSaid, type MarchSaid } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, pageElsewhere, type Country, type Organisation } from "@/lib/organisations";
 import { keptBy, marchFormCopy, marchFormErrors, type MarchFormCopy } from "./march-form";
@@ -54,11 +55,7 @@ export const freezeFormCopy: MarchFormCopy = {
   wrong: {
     name: marchFormCopy.wrong.name,
     email: marchFormCopy.wrong.email,
-    // A number it can't read: ten digits for the US, or + and its country code for anywhere else.
-    phone: {
-      invalid:
-        "Please check your phone number. Give all ten digits for a US number, or start with + and the country code.",
-    },
+    phone: { invalid: marchFormErrors.check("phone number") },
     postcode: {
       missing: "Please enter your ZIP code.",
       invalid: "Please enter a five-digit ZIP code.",
@@ -91,6 +88,8 @@ export const freezeChoiceCopy = {
   country: "Country",
   countryHint: "Type to search, or pick from the list.",
   noCountry: "No country found.",
+  /** The phone number's own country, a list beside its box, as a screen reader says it. */
+  callingCode: "Calling code",
 };
 
 /**
@@ -142,9 +141,20 @@ export type FreezeSignupWords = {
 /** The words of a march's sign-up, by the country whose organisation it is. */
 const MARCH_FORM_COPY: Record<Country, MarchFormCopy> = { US: freezeFormCopy, GB: marchFormCopy };
 
+/** The line by the button of a sign-up to March to Freeze AI from outside the US and the UK, where signing up is the yes to its emails. */
+const YES_TO_EMAILS = "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its";
+
+/** The words of the sign-up of the march in `city`: its organisation's, but that one outside its country, which asks no postal code, says signing up is a yes to emails. */
+function marchCopyOf(city: MarchCity): MarchFormCopy {
+  const { organisation, signup } = marchIn(city);
+  const copy = MARCH_FORM_COPY[organisation.country];
+  return !asksPostcode(signup.asks) ? { ...copy, privacy: YES_TO_EMAILS } : copy;
+}
+
 /**
  * The words of each sign-up the form makes (FREEZE_SIGNUPS). A march's in the
- * US are March to Freeze AI's (freezeFormCopy), and in the US one for no march
+ * US are March to Freeze AI's (freezeFormCopy), and so are one's outside the
+ * US and the UK, with its line by the button (marchCopyOf()). In the US one for no march
  * has them too, but that its ZIP code's hint says what it's for there. So has
  * one for no march in any other country, which has no tick: its line by the
  * button says they'll get March to Freeze AI's emails. The UK's are PauseAI
@@ -160,7 +170,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         {
           about: aboutMarch(marches[id]),
           title: null,
-          form: MARCH_FORM_COPY[marchIn(id).organisation.country],
+          form: marchCopyOf(id),
           done: registeredFor(marches[id]),
         },
       ]),
@@ -206,7 +216,7 @@ export const freezeSignupWordsAt = (marches: FreezeMarches) =>
         ...freezeFormCopy,
         name: noMarch.name,
         submit: noMarch.submit,
-        privacy: "You’ll get emails from March to Freeze AI, and can unsubscribe at any time. See its",
+        privacy: YES_TO_EMAILS,
         submitting: noMarch.submitting,
         wrong: { ...freezeFormCopy.wrong, name: noMarch.wrongName },
       },

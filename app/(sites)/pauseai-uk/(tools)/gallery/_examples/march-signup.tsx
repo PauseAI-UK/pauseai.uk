@@ -43,6 +43,7 @@ import {
   FreezeCityFieldExample,
   FreezeComboExample,
   FreezeCountryFieldExample,
+  FreezePhoneFieldExample,
   FreezeRegisterFormExample,
   FreezeSignupFormExample,
   SignupWhereExample,
@@ -468,6 +469,16 @@ export const marchSignup: Group = {
         {
           label: "The form's country field, typed to search or picked from its list",
           render: () => <FreezeCountryFieldExample />,
+        },
+      ],
+    },
+    {
+      name: "FreezePhoneField",
+      file: "app/(sites)/_components/FreezePhoneField.tsx",
+      variants: [
+        {
+          label: "The form's phone number, its country's calling code picked from a list beside it",
+          render: () => <FreezePhoneFieldExample />,
         },
       ],
     },

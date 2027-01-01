@@ -20,6 +20,7 @@ import {
   FREEZE_SIGNUPS,
   freezeSignupNamed,
   lozengesAt,
+  phoneCountryOf,
   signupIn,
   startingOn,
   type FreezeSignup,
@@ -50,6 +51,12 @@ it("makes a march's sign-up that march's own: its organisation's, kept as its fo
   expect(FREEZE_SIGNUPS["new-york"]).toEqual({
     ...FREEZE_SIGNUPS["san-francisco"],
     lumaEventId: MARCHES["freeze-new-york"].lumaEventId,
+  });
+  // Outside the US and the UK, no ZIP code.
+  expect(FREEZE_SIGNUPS.oslo).toEqual({
+    ...FREEZE_SIGNUPS["san-francisco"],
+    lumaEventId: MARCHES["freeze-oslo"].lumaEventId,
+    asks: { phone: true, postcode: "none", city: false, consent: "texts" },
   });
 });
 
@@ -100,7 +107,7 @@ it("reaches every sign-up from one lozenge: a country's own in the country whose
   expect(anywhereElse).toEqual(["elsewhere-world"]);
 });
 
-const [sanFrancisco, newYork, london, elsewhere] = lozengesAt("san-francisco");
+const [sanFrancisco, newYork, london, oslo, elsewhere] = lozengesAt("san-francisco");
 const all = [
   { code: "DE", name: "Germany" },
   { code: "GB", name: "United Kingdom" },
@@ -108,22 +115,35 @@ const all = [
 ];
 
 it("has each page's own march's lozenge first, and its own country first somewhere else", () => {
-  expect([sanFrancisco, newYork, london, elsewhere].map((lozenge) => lozenge.id)).toEqual([
+  expect([sanFrancisco, newYork, london, oslo, elsewhere].map((lozenge) => lozenge.id)).toEqual([
     "san-francisco",
     "new-york",
     "london",
+    "oslo",
     "elsewhere",
   ]);
   expect(elsewhere.places.map((place) => place.country)).toEqual(["US", "GB"]);
   const uk = lozengesAt("london");
-  expect(uk.map((lozenge) => lozenge.id)).toEqual(["london", "san-francisco", "new-york", "elsewhere"]);
-  expect(uk[3].places.map((place) => place.country)).toEqual(["GB", "US"]);
+  expect(uk.map((lozenge) => lozenge.id)).toEqual(["london", "san-francisco", "new-york", "oslo", "elsewhere"]);
+  expect(uk[4].places.map((place) => place.country)).toEqual(["GB", "US"]);
 });
 
 it("starts on a place's lozenge, in the first country it has on that page", () => {
   expect(startingOn("san-francisco", "elsewhere")).toEqual({ lozenge: elsewhere, country: "US" });
   expect(startingOn("san-francisco", "london")).toEqual({ lozenge: london, country: "GB" });
   expect(startingOn("london", "elsewhere").country).toBe("GB");
+});
+
+it("takes a phone number to be from the country the march chosen is in, or with no march, the country chosen", () => {
+  const places = ["san-francisco", "new-york", "london", "oslo", "elsewhere"] as const;
+  expect(places.map((place) => phoneCountryOf(startingOn("san-francisco", place)))).toEqual([
+    "US",
+    "US",
+    "GB",
+    "NO",
+    "US",
+  ]);
+  expect(phoneCountryOf({ lozenge: elsewhere, country: "GB" })).toBe("GB");
 });
 
 it("offers a lozenge in its own countries, in its order, and one with a sign-up for anywhere else in every other after them", () => {
@@ -147,6 +167,7 @@ it("asks the country of a lozenge offered in more than one, and of no other", ()
     ["san-francisco", false],
     ["new-york", false],
     ["london", false],
+    ["oslo", false],
     ["elsewhere", true],
   ]);
 });
@@ -184,7 +205,7 @@ it("says when its march is, and every city there's one in, to a search engine", 
     "March to Freeze AI — Sat Mar 20, 2027",
   );
   expect(freezeDescription({ dateLong: "Saturday, March 20, 2027" })).toContain(
-    "Saturday, March 20, 2027, in San Francisco, New York and London.",
+    "Saturday, March 20, 2027, in San Francisco, New York, London and Oslo.",
   );
 });
 
@@ -232,6 +253,7 @@ it("links to the keeper's privacy policy, a page of its own site, and at its own
 
 it("says by the button, from any other country, that they'll get March to Freeze AI's emails, and has words for a city it won't take", () => {
   const { form } = freezeSignupWords["elsewhere-world"];
+  expect(freezeSignupWords.oslo.form.privacy).toBe(form.privacy);
   expect(form.privacy).toMatch(/emails from March to Freeze AI/);
   expect(form.privacy).toMatch(/unsubscribe/);
   expect(form.privacy).not.toMatch(/passed/);

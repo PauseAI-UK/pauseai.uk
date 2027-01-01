@@ -10,10 +10,14 @@
 .places {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
+}
+/* Its march's line, in lines of a length, so no word is alone on its own. */
+.places p {
+  text-wrap: balance;
 }
 .places legend {
   margin-bottom: 12px;
@@ -31,7 +35,7 @@
 .lozenges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 8px;
 }
 /* A lozenge in the form, with how many have registered for its march
    under it, in small. */
@@ -53,11 +57,12 @@
   gap: 6px;
   /* As tall as a finger needs. */
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 2px solid var(--march-orange);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--march-lozenge-text, var(--text));
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -99,6 +104,50 @@
   }
 }
 
+/* The phone number: its country's calling code, in a box of its own like a
+   field's, beside the number's. */
+.phone {
+  display: flex;
+  gap: 8px;
+}
+.phone input {
+  flex: 1;
+  min-width: 0;
+}
+.phone-code {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 48px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+}
+.phone-code svg {
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+}
+.phone-code select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 16px; /* iOS zooms the page on focus below 16px */
+}
+.phone-code:focus-within {
+  border-color: var(--march-orange);
+  outline: 1px solid var(--march-orange);
+}
+
 /* The country field: its box, a mark at its end that says it has a list,
    and the list under it. */
 .combo {
@@ -117,6 +166,7 @@
 }
 /* What's wrong with what the box holds, over it, and the box edged to match. */
 .combo-problem {
+  margin-bottom: 8px;
   color: var(--danger);
   font-size: 14px;
   font-weight: 600;
@@ -184,6 +234,7 @@
 /* The city picked, under the field: a tick, which city it is, and the
    button to pick another, at the end. */
 .city-picked {
+  margin-top: 8px;
   display: flex;
   gap: 8px;
   align-items: center;

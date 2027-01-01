@@ -176,6 +176,12 @@ export function startingOn(own: PageCity, place: MarchPlaceId): FreezeChosen {
   return { lozenge, country: lozenge.places[0].country };
 }
 
+/** The country someone who chose `chosen` most likely has a phone number of, by its code: their march's, or with no march, the one they chose. */
+export function phoneCountryOf({ lozenge, country }: FreezeChosen): string {
+  const city = MARCH_CITIES.find(({ id }) => id === lozenge.id);
+  return city ? MARCHES[city.march].country : country;
+}
+
 /**
  * The countries a lozenge is offered in, of `all`, every country there is,
  * each with its `code`: those with a sign-up of their own first, in the

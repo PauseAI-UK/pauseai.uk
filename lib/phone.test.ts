@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInternational, phoneNumber, phoneWords, withNumbersRead } from "./phone";
+import { callingCode, isInternational, phoneCountry, phoneNumber, phoneWords, withNumbersRead } from "./phone";
 import { PHONE_NUMBERS, US_PHONE_NUMBERS } from "@/tests/phone-numbers";
 
 describe("phoneNumber", () => {
@@ -15,6 +15,19 @@ describe("phoneNumber", () => {
     for (const [, number] of [...PHONE_NUMBERS, ...US_PHONE_NUMBERS]) {
       if (number) expect([phoneNumber(number, "GB"), phoneNumber(number, "US")]).toEqual([number, number]);
     }
+  });
+});
+
+describe("phoneCountry and callingCode", () => {
+  it("knows a country by its code, and what its numbers start with from abroad", () => {
+    expect(phoneCountry("NO")).toBe("NO");
+    expect(["NO", "GB", "US"].map(callingCode)).toEqual(["+47", "+44", "+1"]);
+    expect(phoneNumber("412 34 567", "NO")).toBe("+4741234567");
+  });
+
+  it("knows none for a code that's no country's", () => {
+    expect(phoneCountry("toString")).toBeNull();
+    expect(callingCode("XX")).toBeNull();
   });
 });
 
