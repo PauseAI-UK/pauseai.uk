@@ -46,13 +46,13 @@ export const freezeInvolved = (
   </p>
 );
 
-/** Who organises the marches, each with where they do, a city or a country, and their photo, a square. */
+/** Who organises the marches, each with their city and their photo, a square. */
 export const freezeOrganisers = [
-  { name: "Joseph Miller", place: "London", photo: "joseph-miller.jpg" },
-  { name: "Jan-Erik Vinje", place: "Oslo", photo: "jan-erik-vinje.jpg" },
-  { name: "Armin Gruber", place: "Germany", photo: "armin-gruber.jpg" },
-  { name: "Markus Weiss", place: "Germany", photo: "markus-weiss.jpg" },
-  { name: "Peter Horniak", place: "Canberra", photo: "peter-horniak.jpg" },
+  { name: "Joseph Miller", city: "London", photo: "joseph-miller.jpg" },
+  { name: "Jan-Erik Vinje", city: "Oslo", photo: "jan-erik-vinje.jpg" },
+  { name: "Armin Gruber", city: "Berlin", photo: "armin-gruber.jpg" },
+  { name: "Markus Weiss", city: "Berlin", photo: "markus-weiss.jpg" },
+  { name: "Peter Horniak", city: "Canberra", photo: "peter-horniak.jpg" },
 ].map((organiser) => ({
   ...organiser,
   photo: readyPhoto(`${ALLIANCE_IMAGES}/organisers/${organiser.photo}`, ORGANISER_WIDTHS),

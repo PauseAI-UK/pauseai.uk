@@ -363,8 +363,8 @@ export const MARCHES = {
   "freeze-munich": dated({
     ...US_FREEZE_MARCH,
     lumaEventId: "evt-VRrJvQJGZCmR2lx",
-    startAt: "2027-03-13T12:00:00Z",
-    endAt: "2027-03-13T15:00:00Z",
+    startAt: "2027-03-13T11:00:00Z",
+    endAt: "2027-03-13T14:00:00Z",
     timeZone: "Europe/Berlin",
     city: "Munich",
     country: "DE",

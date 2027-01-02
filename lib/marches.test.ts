@@ -59,6 +59,7 @@ describe("the marches", () => {
       time: MARCHES["freeze-2027-02"].time,
       zone: "Germany Time",
     });
+    expect(marchDates(MARCHES["freeze-munich"])).toEqual(marchDates(MARCHES["freeze-berlin"]));
     expect(MARCHES["freeze-canberra"]).toMatchObject({
       // The same day there, though the evening before in the US.
       dateLong: "Saturday, March 13, 2027",
