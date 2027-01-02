@@ -153,12 +153,12 @@ is and which form it's kept as, whichever page it's made on (`FREEZE_SIGNUPS` in
 | ------------------------------------ | ------------------ | ------------------------ |
 | London                               | PauseAI UK         | that march's own sign-up |
 | San Francisco, or another US city    | March to Freeze AI | one form for them all    |
-| Oslo or Canberra                     | March to Freeze AI | the same one form        |
+| A city outside the US and the UK     | March to Freeze AI | the same one form        |
 | Somewhere else, in the US            | March to Freeze AI | `march-interest`         |
 | Somewhere else, in the UK            | PauseAI UK         | `march-interest`         |
 | Somewhere else, in any other country | March to Freeze AI | `march-interest-city`    |
 
-- **Oslo's and Canberra's** ask what the US ones do but a ZIP code, and a line by its button
+- **One outside the US and the UK**, such as Oslo's, asks what the US ones do but a ZIP code, and a line by its button
   says signing up is for March to Freeze AI's emails.
 - **`march-interest`** is for someone who wants to be told of a march near
   them. It asks what that organisation's march sign-up asks, and a yes on it

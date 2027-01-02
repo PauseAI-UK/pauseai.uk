@@ -3,7 +3,7 @@ import Marker from "../../_components/Marker";
 import { freezeOrganisers } from "@/lib/content/safeai-us/march";
 import styles from "../freeze.module.css";
 
-/** Meet the organisers: who organises the marches, each under their city, by their photo and name. */
+/** Meet the organisers: who organises the marches, each under where they do, by their photo and name. */
 export default function FreezeOrganisers() {
   return (
     <section id="organisers" className={m("band")} aria-labelledby="organisers-title">
@@ -12,9 +12,9 @@ export default function FreezeOrganisers() {
           <Marker type="highlight">Meet the organisers</Marker>
         </h2>
         <ul className={styles.organisers}>
-          {freezeOrganisers.map(({ name, city, photo }) => (
+          {freezeOrganisers.map(({ name, place, photo }) => (
             <li key={name} className={styles.organiser}>
-              <h3 className={styles["organiser-city"]}>{city}</h3>
+              <h3 className={styles["organiser-place"]}>{place}</h3>
               <picture>
                 <source type="image/avif" srcSet={photo.avif} sizes="160px" />
                 <img

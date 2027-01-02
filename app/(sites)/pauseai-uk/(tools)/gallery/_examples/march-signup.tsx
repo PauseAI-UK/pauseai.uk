@@ -195,7 +195,7 @@ export const marchSignup: Group = {
       file: "app/(sites)/safeai-us/_components/FreezeOrganisers.tsx",
       variants: [
         {
-          label: "Who organises the marches, each under their city, by their photo and name",
+          label: "Who organises the marches, each under where they do, by their photo and name",
           render: () => inAlliance(<FreezeOrganisers />),
         },
       ],

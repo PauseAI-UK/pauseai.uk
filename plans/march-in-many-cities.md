@@ -1,6 +1,6 @@
 # A march in many cities
 
-The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco, New York, London and Oslo, and from 11 AM for 45 minutes in Canberra. About ten cities are expected by 8 January 2027, five of them in the US. This plan is for adding a city by making its event on Luma, with no developer, and for a page that looks good with that many.
+The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San Francisco, New York, London, Oslo, Berlin and Munich, and from 11 AM for 45 minutes in Canberra. About ten cities are expected by 8 January 2027, five of them in the US. This plan is for adding a city by making its event on Luma, with no developer, and for a page that looks good with that many.
 
 ## What changes
 
@@ -11,7 +11,7 @@ The March to Freeze AI is on 13 March 2027, from noon to 3 PM local time, in San
 | A link to one city | None | `marchtofreeze.ai/#berlin` opens the page with Berlin chosen |
 | The film | Partway down the page | In the hero |
 | The date and time in the hero | San Francisco's, with no time zone | The chosen city's |
-| Someone outside the US and UK | Can only sign up for Oslo's or Canberra's march, or ask to be told of one nearby | Can sign up for their city's march, with a name and an email |
+| Someone outside the US and UK | Can only sign up for Oslo's, Berlin's, Munich's or Canberra's march, or ask to be told of one nearby | Can sign up for their city's march, with a name and an email |
 | Telling people near a new march | Staff find them on Supporters' People by tag and distance, and write a broadcast | The site drafts the broadcast, and staff check it and send it |
 
 ## Adding a city
@@ -87,7 +87,7 @@ A Berlin sign-up is then kept like this:
 
 ## Questions
 
-- **Q3, other countries:** is a name and an email enough from someone in Berlin, or do organisers need phone numbers too? Oslo's and Canberra's forms ask for one, optional, with a tick for texts.
+- **Q3, other countries:** is a name and an email enough from someone in Berlin, or do organisers need phone numbers too? The forms of the marches there now ask for one, optional, with a tick for texts.
 - **Q4, telling people nearby:** do staff press Send, or does the site send by itself? The plan says staff, as a mistake on Luma could otherwise email everyone nearby.
 - **Q6, pauseai.uk:** does its London page list every city on its form, and keep its own hero? The plan says yes.
 

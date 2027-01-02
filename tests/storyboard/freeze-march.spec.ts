@@ -195,7 +195,7 @@ test("Signing up for Oslo's march", { tag: "@phone" }, async ({ page }) => {
 
 test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    `The top of the page at ${ALLIANCE_HOST} says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London, Oslo, Canberra and their own city. San Francisco's is filled in.`,
+    `The top of the page at ${ALLIANCE_HOST} says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London, Oslo, Berlin, Munich, Canberra and their own city. San Francisco's is filled in.`,
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -207,6 +207,8 @@ test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, a
     new RegExp(`^${places["new-york"]}`),
     new RegExp(`^${places.london}`),
     new RegExp(`^${places.oslo}`),
+    new RegExp(`^${places.berlin}`),
+    new RegExp(`^${places.munich}`),
     new RegExp(`^${places.canberra}`),
     new RegExp(`^${places.elsewhere}`),
   ]);
@@ -251,7 +253,7 @@ test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, a
 
 test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Ana opens PauseAI UK's page for the march. It asks where she'll march, with London's button filled in, beside San Francisco's, New York's, Oslo's, Canberra's and My city's.",
+    "Ana opens PauseAI UK's page for the march. It asks where she'll march, with London's button filled in, beside San Francisco's, New York's, Oslo's, Berlin's, Munich's, Canberra's and My city's.",
   );
   await fakeTurnstile(page);
   await page.goto(`${BASE}${MARCHES["uk-2027-04"].path}`);
@@ -263,6 +265,8 @@ test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, as
     new RegExp(`^${places["san-francisco"]}`),
     new RegExp(`^${places["new-york"]}`),
     new RegExp(`^${places.oslo}`),
+    new RegExp(`^${places.berlin}`),
+    new RegExp(`^${places.munich}`),
     new RegExp(`^${places.canberra}`),
     new RegExp(`^${places.elsewhere}`),
   ]);
@@ -322,19 +326,19 @@ test("My city, at pauseai.uk", { tag: "@phone" }, async ({ page }) => {
   await frame(page, "The form, on My city");
 
   story(
-    "He's moving to Berlin, so he picks Germany. The form asks his city, and lists the ones that match what he types.",
+    "He's moving to Hamburg, so he picks Germany. The form asks his city, and lists the ones that match what he types.",
   );
   await country.fill("ger");
   await listed(page, { name: "Germany" }).click();
   const city = page.getByRole("combobox", { name: cityWords.label });
-  await city.fill("ber");
-  const berlin = listed(page, { name: /^Berlin/ });
-  await expect(berlin).toBeVisible();
+  await city.fill("ham");
+  const hamburg = listed(page, { name: /^Hamburg/ });
+  await expect(hamburg).toBeVisible();
   await inView(city);
   await frame(page, "Germany's cities that match", { window: true });
 
-  story("He picks Berlin and sends it, and is told he'll hear when there's a march near him.");
-  await berlin.click();
+  story("He picks Hamburg and sends it, and is told he'll hear when there's a march near him.");
+  await hamburg.click();
   const words = signups["elsewhere-world"];
   await page.getByLabel(words.form.name).fill("Tom Brown");
   await page.getByLabel(words.form.email).fill("tom.brown@example.com");
@@ -398,7 +402,7 @@ test("Somewhere else, in the US", { tag: "@phone" }, async ({ page, flowDatabase
 
 test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Lena lives in Berlin. She chooses My city, and types the start of her country's name in the country box, which lists the one country that matches.",
+    "Lena lives in Hamburg. She chooses My city, and types the start of her country's name in the country box, which lists the one country that matches.",
   );
   await chooseWhere(page, places.elsewhere);
   const country = page.getByRole("combobox", { name: choice.country });
@@ -426,18 +430,18 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await frame(page, "Asked to pick her city", { window: true });
 
   story("She types the start of its name, and the form lists Germany's cities that match, the biggest first.");
-  await city.fill("ber");
-  const berlin = listed(page, { name: /^Berlin/ });
-  await expect(berlin).toBeVisible();
-  await expect(listed(page).first()).toHaveText(/^Berlin/);
+  await city.fill("ham");
+  const hamburg = listed(page, { name: /^Hamburg/ });
+  await expect(hamburg).toBeVisible();
+  await expect(listed(page).first()).toHaveText(/^Hamburg/);
   await inView(city);
   await frame(page, "Germany's cities that match", { window: true });
 
   story(
-    "She picks Berlin, which the form says under the box. There's no box to tick: the line by the button says she'll get March to Freeze AI's emails, and links to its privacy policy.",
+    "She picks Hamburg, which the form says under the box. There's no box to tick: the line by the button says she'll get March to Freeze AI's emails, and links to its privacy policy.",
   );
-  await berlin.click();
-  await expect(city).toHaveValue("Berlin");
+  await hamburg.click();
+  await expect(city).toHaveValue("Hamburg");
   await expect(page.getByRole("button", { name: cityWords.change })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByText(words.form.privacy)).toBeVisible();
@@ -461,16 +465,16 @@ test("Somewhere else, in another country", { tag: "@phone" }, async ({ page, flo
   await logInAsStaff(page, addressOf(alliance), staffEmail(), staffHref.supporters);
   const lena = page.getByRole("row").filter({ hasText: "Lena Meyer" });
   await expect(lena).toContainText(supportersCopy.supporters.badges.marchNearby);
-  await expect(lena).toContainText("Berlin");
+  await expect(lena).toContainText("Hamburg");
   await frame(page, "March to Freeze AI's supporters, with Lena");
 
   story(
-    "A march is set up in Berlin. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
+    "A march is set up in Hamburg. They filter the list to everyone within 50 miles of it, by Near, which finds a city anywhere by its name and says which it found. Lena is there.",
   );
-  await page.goto(`${addressOf(alliance)}${staffHref.supporters}?near=Berlin&within=50`);
-  await expect(page.getByRole("button", { name: /Berlin, State of Berlin, Germany/ })).toBeVisible();
+  await page.goto(`${addressOf(alliance)}${staffHref.supporters}?near=Hamburg&within=50`);
+  await expect(page.getByRole("button", { name: /Hamburg,.* Germany/ })).toBeVisible();
   await expect(lena).toBeVisible();
-  await frame(page, "Everyone near Berlin");
+  await frame(page, "Everyone near Hamburg");
 
   story("Her page says she came by asking to be told of a march near her.");
   await page.getByRole("link", { name: "Lena Meyer" }).click();
@@ -565,14 +569,14 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    `Once March to Freeze AI has a Luma key, the march's page at ${ALLIANCE_HOST} says how many have registered for the march in every city, the Luma events of San Francisco, New York, London, Oslo and Canberra added together, with some of their faces, under the choice of where to march.`,
+    `Once March to Freeze AI has a Luma key, the march's page at ${ALLIANCE_HOST} says how many have registered for the march in every city, the Luma events of San Francisco, New York, London, Oslo, Berlin, Munich and Canberra added together, with some of their faces, under the choice of where to march.`,
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
   // The fixture's approved guests, 1,234 an event, of every march's event.
-  const going = `${marchPlacesCopy.going.before} 6,170+ ${marchPlacesCopy.going.after}`;
+  const going = `${marchPlacesCopy.going.before} 8,638+ ${marchPlacesCopy.going.after}`;
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
@@ -581,7 +585,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  expect(await (await asked).json()).toEqual({ count: 6170 });
+  expect(await (await asked).json()).toEqual({ count: 8638 });
   await expect(hero).toContainText(going);
 });
 

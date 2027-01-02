@@ -58,10 +58,11 @@ it("makes a march's sign-up that march's own: its organisation's, kept as its fo
     lumaEventId: MARCHES["freeze-oslo"].lumaEventId,
     asks: { phone: true, postcode: "none", city: false, consent: "texts" },
   });
-  expect(FREEZE_SIGNUPS.canberra).toEqual({
-    ...FREEZE_SIGNUPS.oslo,
-    lumaEventId: MARCHES["freeze-canberra"].lumaEventId,
-  });
+  for (const city of ["berlin", "munich", "canberra"] as const)
+    expect(FREEZE_SIGNUPS[city]).toEqual({
+      ...FREEZE_SIGNUPS.oslo,
+      lumaEventId: MARCHES[`freeze-${city}`].lumaEventId,
+    });
 });
 
 it("keeps one for no march as the form every organisation has for it, for no Luma event, asking what its organisation's march asks, but a postal code it must have: in the US one of the list's", () => {
@@ -111,7 +112,7 @@ it("reaches every sign-up from one lozenge: a country's own in the country whose
   expect(anywhereElse).toEqual(["elsewhere-world"]);
 });
 
-const [sanFrancisco, newYork, london, oslo, canberra, elsewhere] = lozengesAt("san-francisco");
+const [sanFrancisco, newYork, london, oslo, berlin, munich, canberra, elsewhere] = lozengesAt("san-francisco");
 const all = [
   { code: "DE", name: "Germany" },
   { code: "GB", name: "United Kingdom" },
@@ -119,14 +120,9 @@ const all = [
 ];
 
 it("has each page's own march's lozenge first, and its own country first somewhere else", () => {
-  expect([sanFrancisco, newYork, london, oslo, canberra, elsewhere].map((lozenge) => lozenge.id)).toEqual([
-    "san-francisco",
-    "new-york",
-    "london",
-    "oslo",
-    "canberra",
-    "elsewhere",
-  ]);
+  expect(
+    [sanFrancisco, newYork, london, oslo, berlin, munich, canberra, elsewhere].map((lozenge) => lozenge.id),
+  ).toEqual(["san-francisco", "new-york", "london", "oslo", "berlin", "munich", "canberra", "elsewhere"]);
   expect(elsewhere.places.map((place) => place.country)).toEqual(["US", "GB"]);
   const uk = lozengesAt("london");
   expect(uk.map((lozenge) => lozenge.id)).toEqual([
@@ -134,10 +130,12 @@ it("has each page's own march's lozenge first, and its own country first somewhe
     "san-francisco",
     "new-york",
     "oslo",
+    "berlin",
+    "munich",
     "canberra",
     "elsewhere",
   ]);
-  expect(uk[5].places.map((place) => place.country)).toEqual(["GB", "US"]);
+  expect(uk[7].places.map((place) => place.country)).toEqual(["GB", "US"]);
 });
 
 it("starts on a place's lozenge, in the first country it has on that page", () => {
@@ -147,12 +145,14 @@ it("starts on a place's lozenge, in the first country it has on that page", () =
 });
 
 it("takes a phone number to be from the country the march chosen is in, or with no march, the country chosen", () => {
-  const places = ["san-francisco", "new-york", "london", "oslo", "canberra", "elsewhere"] as const;
+  const places = ["san-francisco", "new-york", "london", "oslo", "berlin", "munich", "canberra", "elsewhere"] as const;
   expect(places.map((place) => phoneCountryOf(startingOn("san-francisco", place)))).toEqual([
     "US",
     "US",
     "GB",
     "NO",
+    "DE",
+    "DE",
     "AU",
     "US",
   ]);
@@ -181,6 +181,8 @@ it("asks the country of a lozenge offered in more than one, and of no other", ()
     ["new-york", false],
     ["london", false],
     ["oslo", false],
+    ["berlin", false],
+    ["munich", false],
     ["canberra", false],
     ["elsewhere", true],
   ]);
@@ -219,7 +221,7 @@ it("says when its march is, and every city there's one in, to a search engine", 
     "March to Freeze AI — Sat Mar 20, 2027",
   );
   expect(freezeDescription({ dateLong: "Saturday, March 20, 2027" })).toContain(
-    "Saturday, March 20, 2027, in San Francisco, New York, London, Oslo and Canberra.",
+    "Saturday, March 20, 2027, in San Francisco, New York, London, Oslo, Berlin, Munich and Canberra.",
   );
 });
 
