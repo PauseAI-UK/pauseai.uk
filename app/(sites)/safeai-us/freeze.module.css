@@ -19,6 +19,15 @@
   /* The hero's dark, on the words' side, a little darker. */
   --hero-shade-dark: 0.95;
   --hero-shade-mid: 0.55;
+  /* On a desktop, its places to march are in rows of about four, which end
+     about two fifths of the way across, clear of the photos, and its words
+     are closer together, so they all fit on a laptop's screen. */
+  --where-width: 540px;
+  --hero-padding: 48px;
+  --hero-gap: 20px;
+  /* My city is dashed and lighter, as it's no march to register for. */
+  --where-none-line: dashed;
+  --where-none-fill: rgb(var(--white-rgb) / 0.2);
   /* On a phone the hero's words start below its four photos, a little
      clear of them, as the busy photos would show through the title. */
   --hero-words-overlap: -16px;
