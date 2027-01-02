@@ -195,7 +195,7 @@ test("Signing up for Oslo's march", { tag: "@phone" }, async ({ page }) => {
 
 test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    `The top of the page at ${ALLIANCE_HOST} says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London, Oslo and their own city. San Francisco's is filled in.`,
+    `The top of the page at ${ALLIANCE_HOST} says when the march is, with no place and no time zone, as it's at those times in more than one city, and asks where someone will march, with a button for San Francisco, New York, London, Oslo, Canberra and their own city. San Francisco's is filled in.`,
   );
   await fakeTurnstile(page);
   await page.goto(`${addressOf(alliance)}/`);
@@ -207,6 +207,7 @@ test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, a
     new RegExp(`^${places["new-york"]}`),
     new RegExp(`^${places.london}`),
     new RegExp(`^${places.oslo}`),
+    new RegExp(`^${places.canberra}`),
     new RegExp(`^${places.elsewhere}`),
   ]);
   // Its foot at the window's, as on a phone it's taller than the window.
@@ -250,7 +251,7 @@ test("Signing up for London's march at March to Freeze AI", { tag: "@phone" }, a
 
 test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    "Ana opens PauseAI UK's page for the march. It asks where she'll march, with London's button filled in, beside San Francisco's, New York's, Oslo's and My city's.",
+    "Ana opens PauseAI UK's page for the march. It asks where she'll march, with London's button filled in, beside San Francisco's, New York's, Oslo's, Canberra's and My city's.",
   );
   await fakeTurnstile(page);
   await page.goto(`${BASE}${MARCHES["uk-2027-04"].path}`);
@@ -262,6 +263,7 @@ test("Signing up for San Francisco's march at pauseai.uk", { tag: "@phone" }, as
     new RegExp(`^${places["san-francisco"]}`),
     new RegExp(`^${places["new-york"]}`),
     new RegExp(`^${places.oslo}`),
+    new RegExp(`^${places.canberra}`),
     new RegExp(`^${places.elsewhere}`),
   ]);
   await inView(hero, { at: "end" });
@@ -563,14 +565,14 @@ test("A march is moved and renamed on Luma", async ({ page, flowDatabase }) => {
 
 test("How many have registered for the March to Freeze AI", { tag: "@phone" }, async ({ page, flowDatabase }) => {
   story(
-    `Once March to Freeze AI has a Luma key, the march's page at ${ALLIANCE_HOST} says how many have registered for the march in every city, the Luma events of San Francisco, New York, London and Oslo added together, with some of their faces, under the choice of where to march.`,
+    `Once March to Freeze AI has a Luma key, the march's page at ${ALLIANCE_HOST} says how many have registered for the march in every city, the Luma events of San Francisco, New York, London, Oslo and Canberra added together, with some of their faces, under the choice of where to march.`,
   );
   addLumaKeyAt(flowDatabase, alliance);
   await page.goto(`${addressOf(alliance)}/`);
   await hydrated(page);
   const hero = page.locator("section").filter({ has: page.getByRole("heading", { level: 1 }) });
-  // The fixture's approved guests, 1,234 an event, of each of the three marches' events.
-  const going = `${marchPlacesCopy.going.before} 4,936+ ${marchPlacesCopy.going.after}`;
+  // The fixture's approved guests, 1,234 an event, of every march's event.
+  const going = `${marchPlacesCopy.going.before} 6,170+ ${marchPlacesCopy.going.after}`;
   await inView(hero.getByText(going));
   await scrollSettled(page);
   await expect(hero.getByText(going)).toBeInViewport();
@@ -579,7 +581,7 @@ test("How many have registered for the March to Freeze AI", { tag: "@phone" }, a
   story("When someone comes back to the page from another tab, it gets the latest count at once.");
   const asked = page.waitForResponse((res) => new URL(res.url()).pathname === "/signups" && res.ok());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  expect(await (await asked).json()).toEqual({ count: 4936 });
+  expect(await (await asked).json()).toEqual({ count: 6170 });
   await expect(hero).toContainText(going);
 });
 

@@ -51,7 +51,6 @@ export default async function FreezePage() {
           <SignupPhotos photos={freezeStaircasePhotos} press={freezePress} />
           <div className={styles["white-on-marks"]}>
             <SignupDay march={march} involved={freezeInvolved} />
-            <FreezeOrganisers />
           </div>
           <div className={styles["blue-band"]}>
             <SignupRegister
@@ -67,6 +66,9 @@ export default async function FreezePage() {
               }
               movement="We are"
             />
+          </div>
+          <div className={styles["white-on-marks"]}>
+            <FreezeOrganisers />
           </div>
         </FreezeChoice>
       </MarchSignups>

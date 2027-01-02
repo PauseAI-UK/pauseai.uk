@@ -41,11 +41,25 @@ describe("SignupWhere", () => {
   it.each([
     [
       "london",
-      ["London Register", "San Francisco Register", "New York Register", "Oslo Register", "My city Tell me when"],
+      [
+        "London Register",
+        "San Francisco Register",
+        "New York Register",
+        "Oslo Register",
+        "Canberra Register",
+        "My city Tell me when",
+      ],
     ],
     [
       "san-francisco",
-      ["San Francisco Register", "New York Register", "London Register", "Oslo Register", "My city Tell me when"],
+      [
+        "San Francisco Register",
+        "New York Register",
+        "London Register",
+        "Oslo Register",
+        "Canberra Register",
+        "My city Tell me when",
+      ],
     ],
   ] as const)(
     "asks where they'll march on the page of %s's, its own first, each button saying what it does",

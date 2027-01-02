@@ -13,6 +13,7 @@ export const MARCH_PLACES = [
   { id: "new-york", march: "freeze-new-york" },
   { id: "london", march: "uk-2027-04" },
   { id: "oslo", march: "freeze-oslo" },
+  { id: "canberra", march: "freeze-canberra" },
   { id: "elsewhere", march: null },
 ] as const satisfies readonly { id: string; march: SigningUpMarchId | null }[];
 

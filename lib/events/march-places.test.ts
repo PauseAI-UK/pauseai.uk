@@ -5,22 +5,31 @@ import { FREEZE_LOZENGES } from "./freeze-signups";
 import { MARCH_CITIES, MARCH_PLACES, marchIn, placesAt } from "./march-places";
 
 it("offers every place on each march's page, its own first", () => {
-  expect(placesAt("london").map(({ id }) => id)).toEqual(["london", "san-francisco", "new-york", "oslo", "elsewhere"]);
+  expect(placesAt("london").map(({ id }) => id)).toEqual([
+    "london",
+    "san-francisco",
+    "new-york",
+    "oslo",
+    "canberra",
+    "elsewhere",
+  ]);
   expect(placesAt("san-francisco").map(({ id }) => id)).toEqual([
     "san-francisco",
     "new-york",
     "london",
     "oslo",
+    "canberra",
     "elsewhere",
   ]);
 });
 
 it("gives each city's march", () => {
-  expect(MARCH_CITIES.map(({ id }) => id)).toEqual(["san-francisco", "new-york", "london", "oslo"]);
+  expect(MARCH_CITIES.map(({ id }) => id)).toEqual(["san-francisco", "new-york", "london", "oslo", "canberra"]);
   expect(marchIn("london")).toBe(MARCHES["uk-2027-04"]);
   expect(marchIn("san-francisco")).toBe(MARCHES["freeze-2027-02"]);
   expect(marchIn("new-york")).toBe(MARCHES["freeze-new-york"]);
   expect(marchIn("oslo")).toBe(MARCHES["freeze-oslo"]);
+  expect(marchIn("canberra")).toBe(MARCHES["freeze-canberra"]);
 });
 
 it("has a lozenge on the form for every place, and no other", () => {
@@ -32,5 +41,5 @@ it("names every march's city, on its button and in the count of everyone going",
     expect(marchPlaceNames[id]).toBe(marchIn(id).city);
     expect(marchPlacesCopy.going.after).toContain(marchIn(id).city);
   }
-  expect(marchPlacesCopy.going.after).toBe("people registered in London, San Francisco, New York and Oslo");
+  expect(marchPlacesCopy.going.after).toBe("people registered in London, San Francisco, New York, Oslo and Canberra");
 });
