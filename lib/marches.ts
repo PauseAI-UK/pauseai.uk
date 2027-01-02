@@ -350,6 +350,36 @@ export const MARCHES = {
     // No ZIP code, which is for the US alone.
     signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
   }),
+  "freeze-berlin": dated({
+    ...US_FREEZE_MARCH,
+    lumaEventId: "evt-jxwXfhyXDORjgnA",
+    startAt: "2027-03-13T11:00:00Z",
+    endAt: "2027-03-13T14:00:00Z",
+    timeZone: "Europe/Berlin",
+    city: "Berlin",
+    country: "DE",
+    signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
+  }),
+  "freeze-munich": dated({
+    ...US_FREEZE_MARCH,
+    lumaEventId: "evt-VRrJvQJGZCmR2lx",
+    startAt: "2027-03-13T11:00:00Z",
+    endAt: "2027-03-13T14:00:00Z",
+    timeZone: "Europe/Berlin",
+    city: "Munich",
+    country: "DE",
+    signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
+  }),
+  "freeze-canberra": dated({
+    ...US_FREEZE_MARCH,
+    lumaEventId: "evt-WDA6t60FDVsOmMy",
+    startAt: "2027-03-13T00:00:00Z",
+    endAt: "2027-03-13T00:45:00Z",
+    timeZone: "Australia/Sydney",
+    city: "Canberra",
+    country: "AU",
+    signup: { ...US_FREEZE_MARCH.signup, asks: ABROAD_ASKS },
+  }),
 } satisfies Record<string, March>;
 
 export type MarchId = keyof typeof MARCHES;

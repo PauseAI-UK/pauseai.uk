@@ -19,6 +19,15 @@
   /* The hero's dark, on the words' side, a little darker. */
   --hero-shade-dark: 0.95;
   --hero-shade-mid: 0.55;
+  /* On a desktop, its places to march are in rows of about four, which end
+     about two fifths of the way across, clear of the photos, and its words
+     are closer together, so they all fit on a laptop's screen. */
+  --where-width: 540px;
+  --hero-padding: 48px;
+  --hero-gap: 20px;
+  /* My city is dashed and lighter, as it's no march to register for. */
+  --where-none-line: dashed;
+  --where-none-fill: rgb(var(--white-rgb) / 0.2);
   /* On a phone the hero's words start below its four photos, a little
      clear of them, as the busy photos would show through the title. */
   --hero-words-overlap: -16px;
@@ -149,6 +158,64 @@
   }
   .group-logo {
     height: calc(var(--logo-phone-h) * var(--phone-px));
+  }
+}
+
+/* Who organises the marches: three across beside the heading, each their
+   city over a round photo and their name, which on a phone is beside the
+   photo. */
+.organisers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.organiser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.organiser-photo {
+  display: block;
+  width: 160px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.organiser-name {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.organiser-city {
+  color: var(--freeze-blue);
+  font-family: var(--font-display), "Lato", system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+@media (max-width: 767px) {
+  .organisers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .organiser {
+    flex-flow: row wrap;
+    gap: 12px 16px;
+    text-align: start;
+  }
+  .organiser-city {
+    flex-basis: 100%;
+  }
+  .organiser-photo {
+    width: 96px;
   }
 }
 

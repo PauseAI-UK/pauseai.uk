@@ -10,7 +10,7 @@ import { useFreezeChoice } from "./FreezeChoice";
 /**
  * A hero's choice of where to march: a button for each place (placesAt()),
  * with its name and what pressing it does. The page's own march is filled in
- * its site's colour, and the rest are outlined. Each goes down to the form,
+ * its site's colour, and the rest are outlined, the one for no march as its site says. Each goes down to the form,
  * where its place is chosen too (FreezeChoice).
  */
 export default function SignupWhere() {
@@ -25,7 +25,9 @@ export default function SignupWhere() {
         {placesAt(own).map(({ id, march }) => (
           <a
             key={id}
-            className={m(id === own ? "where-place where-own" : "where-place")}
+            className={m(
+              id === own ? "where-place where-own" : march === null ? "where-place where-none" : "where-place",
+            )}
             href="#register"
             onClick={() => choose(startingOn(own, id))}
           >

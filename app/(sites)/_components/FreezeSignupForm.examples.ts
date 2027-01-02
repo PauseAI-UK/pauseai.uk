@@ -8,6 +8,9 @@ export const exampleCounts: Record<MarchPlaceId, number | null> = {
   "new-york": 150,
   london: 420,
   oslo: 13,
+  berlin: 21,
+  munich: 9,
+  canberra: 7,
   elsewhere: null,
 };
 
@@ -16,5 +19,8 @@ export const noCounts: Record<MarchPlaceId, number | null> = {
   "new-york": null,
   london: null,
   oslo: null,
+  berlin: null,
+  munich: null,
+  canberra: null,
   elsewhere: null,
 };

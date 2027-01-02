@@ -72,16 +72,25 @@ describe("freezeSignupCount", () => {
   const sanFrancisco = MARCHES["freeze-2027-02"].lumaEventId;
   const newYork = MARCHES["freeze-new-york"].lumaEventId;
   const oslo = MARCHES["freeze-oslo"].lumaEventId;
+  const berlin = MARCHES["freeze-berlin"].lumaEventId;
+  const munich = MARCHES["freeze-munich"].lumaEventId;
+  const canberra = MARCHES["freeze-canberra"].lumaEventId;
 
   it("adds together the guests of each place's march, each asked with its own organisation's key", async () => {
     const keys = {};
-    countsOf({ [london]: 1234, [sanFrancisco]: 310, [newYork]: 56, [oslo]: 13 }, keys);
-    expect(await freezeSignupCount()).toBe(1613);
+    countsOf(
+      { [london]: 1234, [sanFrancisco]: 310, [newYork]: 56, [oslo]: 13, [berlin]: 21, [munich]: 9, [canberra]: 7 },
+      keys,
+    );
+    expect(await freezeSignupCount()).toBe(1650);
     expect(keys).toEqual({
       [london]: "key-for-pauseai-uk",
       [sanFrancisco]: "key-for-safeai-us",
       [newYork]: "key-for-safeai-us",
       [oslo]: "key-for-safeai-us",
+      [berlin]: "key-for-safeai-us",
+      [munich]: "key-for-safeai-us",
+      [canberra]: "key-for-safeai-us",
     });
   });
 
@@ -92,6 +101,9 @@ describe("freezeSignupCount", () => {
       "new-york": null,
       london: null,
       oslo: null,
+      berlin: null,
+      munich: null,
+      canberra: null,
       elsewhere: null,
     });
   });
@@ -305,6 +317,27 @@ describe("freezeMarchesNow", () => {
         dateLong: "Saturday, March 13, 2027",
         time: MARCHES["freeze-oslo"].time,
         zone: "Norway Time",
+      },
+      berlin: {
+        name: "March to Freeze AI",
+        city: "Berlin",
+        dateLong: "Saturday, March 13, 2027",
+        time: MARCHES["freeze-berlin"].time,
+        zone: "Germany Time",
+      },
+      munich: {
+        name: "March to Freeze AI",
+        city: "Munich",
+        dateLong: "Saturday, March 13, 2027",
+        time: MARCHES["freeze-munich"].time,
+        zone: "Germany Time",
+      },
+      canberra: {
+        name: "March to Freeze AI",
+        city: "Canberra",
+        dateLong: "Saturday, March 13, 2027",
+        time: MARCHES["freeze-canberra"].time,
+        zone: "Sydney Time",
       },
     });
   });

@@ -292,7 +292,8 @@ svg:has(+ .marked-highlight) path {
   flex-direction: column;
   justify-content: flex-end;
   min-height: clamp(600px, calc(100svh - var(--site-header-h, 77px)), 780px);
-  padding-block: 120px 96px;
+  /* A site whose words need more of the screen sets less, as --hero-padding, and --hero-gap between them. */
+  padding-block: var(--hero-padding, 120px 96px);
   overflow: hidden;
   background: var(--text);
   color: var(--white);
@@ -330,7 +331,7 @@ svg:has(+ .marked-highlight) path {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 24px;
+  gap: var(--hero-gap, 24px);
   width: 100%;
 }
 /* The container's sides are the hero's edge, not its own. */
@@ -445,6 +446,8 @@ svg:has(+ .marked-highlight) path {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  /* How wide its rows are, if a site says: across the hero without. */
+  max-width: var(--where-width, none);
 }
 .where-place,
 .where-place:hover {
@@ -471,6 +474,14 @@ svg:has(+ .marked-highlight) path {
   border-color: var(--march-button, var(--march-orange));
   background: var(--march-button, var(--march-orange));
   color: var(--march-button-text, var(--text));
+}
+/* The place with no march yet, which a site can set apart from the cities,
+   with --where-none-line and --where-none-fill. */
+.where-none {
+  border-style: var(--where-none-line, solid);
+}
+.where-none:not(:hover) {
+  background: var(--where-none-fill, rgb(var(--text-rgb) / 0.5));
 }
 .where-name {
   font-size: 19px;
@@ -656,6 +667,7 @@ svg:has(+ .marked-highlight) path {
   /* The places one under another, what each does at its end. */
   .where-places {
     flex-direction: column;
+    max-width: none;
   }
   .where-place {
     flex-direction: row;

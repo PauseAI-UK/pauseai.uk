@@ -5,7 +5,7 @@ import { MARCHES, type March } from "@/lib/marches";
 import { ALLIANCE_ORGANISATION, siteMailbox } from "@/lib/organisations";
 import { ALLIANCE_IMAGES, ALLIANCE_ORIGIN } from "@/lib/site-hosts";
 import { everyCity } from "../march-places";
-import { readyPhoto, STAIRCASE_WIDTHS } from "./photos";
+import { ORGANISER_WIDTHS, readyPhoto, STAIRCASE_WIDTHS } from "./photos";
 
 /** The March to Freeze AI, at the root of its organisation's site. Its route isn't settled, and its page links to no Luma event. */
 export const freezeMarch = MARCHES["freeze-2027-02"];
@@ -45,6 +45,18 @@ export const freezeInvolved = (
     the word.
   </p>
 );
+
+/** Who organises the marches, each with their city and their photo, a square. */
+export const freezeOrganisers = [
+  { name: "Joseph Miller", city: "London", photo: "joseph-miller.jpg" },
+  { name: "Jan-Erik Vinje", city: "Oslo", photo: "jan-erik-vinje.jpg" },
+  { name: "Armin Gruber", city: "Berlin", photo: "armin-gruber.jpg" },
+  { name: "Markus Weiss", city: "Berlin", photo: "markus-weiss.jpg" },
+  { name: "Peter Horniak", city: "Canberra", photo: "peter-horniak.jpg" },
+].map((organiser) => ({
+  ...organiser,
+  photo: readyPhoto(`${ALLIANCE_IMAGES}/organisers/${organiser.photo}`, ORGANISER_WIDTHS),
+}));
 
 /**
  * The photo staircase's four columns, of two photos each, from Ban RSI's and

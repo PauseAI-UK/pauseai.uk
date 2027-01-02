@@ -18,12 +18,15 @@ describe("GET /api/march/signups", () => {
       }),
     );
     const res = await GET();
-    expect(await res.json()).toEqual({ count: 2164 });
+    expect(await res.json()).toEqual({ count: 3094 });
     expect(asked.toSorted()).toEqual([
       "evt-ADJ9BD4zE6hpLZs",
       "evt-HZj5wbZc1USncJM",
       "evt-KUmBRhl5Kha9DKj",
+      "evt-VRrJvQJGZCmR2lx",
+      "evt-WDA6t60FDVsOmMy",
       "evt-bIbpR6iCtyjwORE",
+      "evt-jxwXfhyXDORjgnA",
     ]);
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=60, stale-while-revalidate=60");
   });

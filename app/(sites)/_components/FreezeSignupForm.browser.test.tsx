@@ -187,6 +187,9 @@ describe("FreezeSignupForm", () => {
       marchPlaceNames["san-francisco"],
       marchPlaceNames["new-york"],
       marchPlaceNames.oslo,
+      marchPlaceNames.berlin,
+      marchPlaceNames.munich,
+      marchPlaceNames.canberra,
       marchPlaceNames.elsewhere,
     ]);
     await expect.element(london()).toBeChecked();
