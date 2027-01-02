@@ -30,6 +30,7 @@ import SignupWhere from "@/app/(sites)/_components/SignupWhere";
 import FreezeFilm from "@/app/(sites)/safeai-us/_components/FreezeFilm";
 import FreezeHero from "@/app/(sites)/safeai-us/_components/FreezeHero";
 import FreezeMarching from "@/app/(sites)/safeai-us/_components/FreezeMarching";
+import FreezeOrganisers from "@/app/(sites)/safeai-us/_components/FreezeOrganisers";
 import FreezeProse from "@/app/(sites)/safeai-us/_components/FreezeProse";
 import { exampleSettings } from "@/app/(sites)/_components/contact-preferences/EmailSettings.examples";
 import { ALLIANCE_ORGANISATION } from "@/lib/organisations";
@@ -186,6 +187,16 @@ export const marchSignup: Group = {
         {
           label: "The groups marching, each by its logo on a black band, under the march's film",
           render: () => inAlliance(<FreezeMarching />),
+        },
+      ],
+    },
+    {
+      name: "FreezeOrganisers",
+      file: "app/(sites)/safeai-us/_components/FreezeOrganisers.tsx",
+      variants: [
+        {
+          label: "Who organises the marches, each under their city, by their photo and name",
+          render: () => inAlliance(<FreezeOrganisers />),
         },
       ],
     },

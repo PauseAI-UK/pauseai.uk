@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALLIANCE_IMAGES } from "@/lib/site-hosts";
-import { freezeHeroPhotos, freezeStaircasePhotos } from "./march";
+import { freezeHeroPhotos, freezeOrganisers, freezeStaircasePhotos } from "./march";
 import { FILM_WIDTHS, HERO_WIDTHS, readyLogo, readyPhoto } from "./photos";
 
 /** Every file a `srcset` names, without its widths. */
@@ -34,6 +34,7 @@ describe("March to Freeze AI's ready-made photos", () => {
     const ready = [
       ...freezeHeroPhotos.map(({ src }) => readyPhoto(src, HERO_WIDTHS)),
       ...freezeStaircasePhotos.flat(),
+      ...freezeOrganisers.map(({ photo }) => photo),
       readyPhoto(`${ALLIANCE_IMAGES}/film/march-to-freeze-ai.jpg`, FILM_WIDTHS),
     ];
     const named = ready.flatMap(({ avif, webp, src }) => [...files(avif), ...files(webp), src]);
